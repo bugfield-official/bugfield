@@ -1,0 +1,1903 @@
+{
+"Activity": {
+"datas": [
+{
+"ID": 5047,
+"OpeningTime": "2026-03-19 00:00:00",
+"ClosingTime": "2026-04-01 23:59:59",
+"TextID": 5047,
+"IconID": 5047,
+"Index": 229,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 5050,
+"OpeningTime": "2026-02-26 00:00:00",
+"ClosingTime": "2026-03-11 23:59:59",
+"TextID": 5050,
+"IconID": 5050,
+"Index": 232,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 5056,
+"OpeningTime": "2026-04-29 00:00:00",
+"ClosingTime": "2026-05-13 23:59:59",
+"TextID": 5056,
+"IconID": 5056,
+"Index": 238,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 5065,
+"OpeningTime": "2026-04-29 00:00:00",
+"ClosingTime": "2026-05-31 23:59:59",
+"TextID": 5065,
+"IconID": 5065,
+"Index": 242,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 5069,
+"OpeningTime": "2026-04-26 00:00:00",
+"ClosingTime": "2026-05-20 23:59:59",
+"TextID": 5069,
+"IconID": 5069,
+"Index": 246,
+"NewActivityType": 5
+},
+{
+"ID": 5071,
+"OpeningTime": "2026-04-29 00:00:00",
+"ClosingTime": "2026-05-31 23:59:59",
+"TextID": 5071,
+"IconID": 5071,
+"Index": 227,
+"ActivityID": 5071,
+"NewActivityType": 4
+},
+{
+"ID": 2010,
+"OpeningTime": "2026-05-06 00:00:00",
+"ClosingTime": "2026-05-10 23:59:59",
+"TextID": 2010,
+"IconID": 2010,
+"Index": 406,
+"ActivityID": 2010,
+"NewActivityType": 1
+},
+{
+"ID": 2011,
+"OpeningTime": "2026-04-29 00:00:00",
+"ClosingTime": "2026-05-20 23:59:59",
+"TextID": 2011,
+"IconID": 2011,
+"Index": 407,
+"ActivityID": 2011,
+"NewActivityType": 1
+},
+{
+"ID": 2012,
+"OpeningTime": "2026-05-15 00:00:00",
+"ClosingTime": "2026-06-06 23:59:59",
+"TextID": 2012,
+"IconID": 2012,
+"Index": 408,
+"ActivityID": 2012,
+"NewActivityType": 1
+},
+{
+"ID": 2013,
+"OpeningTime": "2026-05-06 00:00:00",
+"ClosingTime": "2026-05-20 23:59:59",
+"TextID": 2013,
+"IconID": 2013,
+"Index": 409,
+"ActivityID": 2013,
+"NewActivityType": 1
+},
+{
+"ID": 7008,
+"OpeningTime": "2026-04-29 05:00:00",
+"ClosingTime": "2026-05-28 23:59:59",
+"TextID": 7008,
+"IconID": 7008,
+"Index": 93,
+"ActivityID": 7008,
+"NewActivityType": 6
+},
+{
+"ID": 1001,
+"OpeningTime": "2025-11-06 05:00:00",
+"TextID": 1001,
+"IconID": 1001,
+"Index": 400,
+"ActivityID": 1001
+},
+{
+"ID": 2001,
+"TextID": 2001,
+"IconID": 2001,
+"Index": 401,
+"ActivityID": 2001,
+"NewActivityType": 1
+},
+{
+"ID": 2002,
+"OpeningTime": "2025-11-06 05:00:00",
+"ClosingTime": "2025-11-27 23:59:59",
+"TextID": 2002,
+"IconID": 2002,
+"Index": 500,
+"ActivityID": 2002,
+"NewActivityType": 1
+},
+{
+"ID": 2003,
+"TextID": 2003,
+"IconID": 2003,
+"Index": 1400,
+"ActivityID": 2003,
+"NewActivityType": 1
+},
+{
+"ID": 3001,
+"ActivityID": 3001,
+"NewActivityType": 2
+},
+{
+"ID": 4001,
+"OpeningTime": "2025-11-09 05:00:00",
+"ClosingTime": "2025-11-19 23:59:59",
+"TextID": 4001,
+"IconID": 4001,
+"Index": 300,
+"DialogID": 1014,
+"ActivityID": 4001,
+"NewActivityType": 4
+},
+{
+"ID": 4004,
+"OpeningTime": "2026-01-01 05:00:00",
+"ClosingTime": "2026-01-21 23:59:59",
+"TextID": 4004,
+"IconID": 4004,
+"Index": 301,
+"DialogID": 1017,
+"ActivityID": 4004,
+"NewActivityType": 4
+},
+{
+"ID": 4008,
+"TextID": 4008,
+"IconID": 4008,
+"Index": 305,
+"ActivityID": 4008,
+"NewActivityType": 4
+},
+{
+"ID": 4010,
+"OpeningTime": "2026-02-19 08:00:00",
+"ClosingTime": "2026-03-11 23:59:59",
+"TextID": 4010,
+"IconID": 4010,
+"Index": 201,
+"ActivityID": 4010,
+"NewActivityType": 4
+},
+{
+"ID": 5002,
+"OpeningTime": "2025-11-01 05:00:00",
+"ClosingTime": "2025-11-30 23:59:59",
+"TextID": 5002,
+"IconID": 5002,
+"Index": 1100,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 5005,
+"OpeningTime": "2025-11-06 05:00:00",
+"ClosingTime": "2025-11-26 23:59:59",
+"TextID": 5005,
+"IconID": 5005,
+"Index": 1200,
+"ActivityID": 7,
+"NewActivityType": 5
+},
+{
+"ID": 5006,
+"OpeningTime": "2025-11-06 05:00:00",
+"ClosingTime": "2025-11-13 23:59:59",
+"TextID": 5006,
+"IconID": 5006,
+"Index": 202,
+"NewActivityType": 5
+},
+{
+"ID": 5007,
+"OpeningTime": "2025-11-06 05:00:00",
+"ClosingTime": "2025-11-09 04:59:59",
+"TextID": 5007,
+"IconID": 5007,
+"Index": 200,
+"NewActivityType": 5
+},
+{
+"ID": 5009,
+"OpeningTime": "2025-11-14 00:00:00",
+"ClosingTime": "2025-11-16 23:59:59",
+"TextID": 5009,
+"IconID": 5009,
+"Index": 203,
+"NewActivityType": 5
+},
+{
+"ID": 5010,
+"OpeningTime": "2025-11-10 05:00:00",
+"ClosingTime": "2025-11-19 23:59:59",
+"TextID": 5010,
+"IconID": 5010,
+"Index": 201,
+"NewActivityType": 5
+},
+{
+"ID": 5029,
+"OpeningTime": "2025-11-06 00:00:00",
+"ClosingTime": "2025-11-26 23:59:59",
+"TextID": 5029,
+"IconID": 5029,
+"Index": 210,
+"ActivityID": 4,
+"NewActivityType": 5
+},
+{
+"ID": 5036,
+"OpeningTime": "2025-11-06 00:00:00",
+"ClosingTime": "2025-11-19 23:59:59",
+"TextID": 5036,
+"IconID": 5036,
+"Index": 217,
+"QuestID": 3000,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 5067,
+"OpeningTime": "2025-11-06 00:00:00",
+"ClosingTime": "2025-11-19 23:59:59",
+"TextID": 5067,
+"IconID": 5067,
+"Index": 244,
+"ActivityID": 3,
+"NewActivityType": 5
+},
+{
+"ID": 5014,
+"OpeningTime": "2025-11-20 05:00:00",
+"ClosingTime": "2025-12-03 23:59:59",
+"TextID": 5014,
+"IconID": 5014,
+"Index": 1,
+"QuestID": 3001,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 5033,
+"OpeningTime": "2025-11-20 05:00:00",
+"ClosingTime": "2025-12-03 23:59:59",
+"TextID": 5033,
+"IconID": 5033,
+"Index": 214,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 1101,
+"OpeningTime": "2025-12-01 00:00:00",
+"ClosingTime": "2025-12-31 23:59:59",
+"TextID": 5024,
+"IconID": 5024,
+"Index": 1101,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 5052,
+"OpeningTime": "2025-12-04 00:00:00",
+"ClosingTime": "2025-12-17 23:59:59",
+"TextID": 5052,
+"IconID": 5052,
+"Index": 234,
+"QuestID": 3002,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 5011,
+"OpeningTime": "2025-12-04 00:00:00",
+"ClosingTime": "2025-12-14 23:59:59",
+"TextID": 5011,
+"IconID": 5011,
+"Index": 204,
+"NewActivityType": 5
+},
+{
+"ID": 5082,
+"OpeningTime": "2026-04-09 00:00:00",
+"ClosingTime": "2026-04-29 23:59:59",
+"TextID": 5082,
+"IconID": 5082,
+"Index": 201,
+"DialogID": 1014,
+"ActivityID": 5082,
+"NewActivityType": 4
+},
+{
+"ID": 5084,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2025-12-31 23:59:59",
+"TextID": 5084,
+"IconID": 5084,
+"Index": 203,
+"QuestID": 3003,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 5086,
+"OpeningTime": "2026-04-29 05:00:00",
+"ClosingTime": "2026-05-28 23:59:59",
+"TextID": 5086,
+"IconID": 5086,
+"Index": 206,
+"ActivityID": 9,
+"NewActivityType": 5
+},
+{
+"ID": 5087,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2025-12-24 23:59:59",
+"TextID": 5087,
+"IconID": 5087,
+"Index": 210,
+"ActivityID": 4,
+"NewActivityType": 5
+},
+{
+"ID": 5088,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2025-12-31 23:59:59",
+"TextID": 5088,
+"IconID": 5088,
+"Index": 244,
+"ActivityID": 3,
+"NewActivityType": 5
+},
+{
+"ID": 5089,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2026-01-18 23:59:59",
+"TextID": 5089,
+"IconID": 5089,
+"Index": 210,
+"ActivityID": 4,
+"NewActivityType": 5
+},
+{
+"ID": 5090,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2025-12-31 23:59:59",
+"TextID": 5090,
+"IconID": 5090,
+"Index": 210,
+"ActivityID": 5,
+"NewActivityType": 5
+},
+{
+"ID": 5091,
+"OpeningTime": "2025-12-11 00:00:00",
+"ClosingTime": "2025-12-18 23:59:59",
+"TextID": 5091,
+"IconID": 5091,
+"Index": 207,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 2015,
+"OpeningTime": "2026-01-01 00:00:00",
+"ClosingTime": "2026-01-03 23:59:59",
+"TextID": 2015,
+"IconID": 2015,
+"Index": 401,
+"ActivityID": 2015,
+"NewActivityType": 1
+},
+{
+"ID": 2016,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2025-12-28 23:59:59",
+"TextID": 2016,
+"IconID": 2016,
+"Index": 402,
+"ActivityID": 2016,
+"NewActivityType": 1
+},
+{
+"ID": 2017,
+"OpeningTime": "2026-01-01 00:00:00",
+"ClosingTime": "2026-01-10 23:59:59",
+"TextID": 2017,
+"IconID": 2017,
+"Index": 403,
+"ActivityID": 2017,
+"NewActivityType": 1
+},
+{
+"ID": 2018,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2026-01-08 23:59:59",
+"TextID": 2018,
+"IconID": 2018,
+"Index": 403,
+"ActivityID": 2018,
+"NewActivityType": 1
+},
+{
+"ID": 3003,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2026-01-17 23:59:59",
+"ActivityID": 3003,
+"NewActivityType": 2
+},
+{
+"ID": 3004,
+"OpeningTime": "2025-12-31 00:00:00",
+"ClosingTime": "2026-01-06 23:59:59",
+"ActivityID": 3004,
+"NewActivityType": 2
+},
+{
+"ID": 6001,
+"OpeningTime": "2025-11-19 00:00:00",
+"ClosingTime": "2026-01-31 23:59:59",
+"TextID": 6001,
+"IconID": 6001,
+"Index": 1402,
+"ActivityID": 6001,
+"NewActivityType": 8
+},
+{
+"ID": 7001,
+"OpeningTime": "2025-10-09 05:00:00",
+"ClosingTime": "2025-10-31 23:59:59",
+"TextID": 7001,
+"IconID": 7001,
+"Index": 100,
+"ActivityID": 7001,
+"NewActivityType": 6
+},
+{
+"ID": 7009,
+"OpeningTime": "2025-11-06 05:00:00",
+"ClosingTime": "2025-12-06 23:59:59",
+"TextID": 7009,
+"IconID": 7009,
+"Index": 99,
+"ActivityID": 7009,
+"NewActivityType": 6
+},
+{
+"ID": 7010,
+"OpeningTime": "2025-11-06 05:00:00",
+"ClosingTime": "2025-12-06 23:59:59",
+"TextID": 7010,
+"IconID": 7010,
+"Index": 98,
+"ActivityID": 7010,
+"NewActivityType": 6
+},
+{
+"ID": 7011,
+"OpeningTime": "2025-12-04 05:00:00",
+"ClosingTime": "2026-01-03 23:59:59",
+"TextID": 7011,
+"IconID": 7011,
+"Index": 98,
+"ActivityID": 7011,
+"NewActivityType": 6
+},
+{
+"ID": 7012,
+"OpeningTime": "2026-04-09 00:00:00",
+"ClosingTime": "2026-04-29 23:59:59",
+"TextID": 7012,
+"IconID": 7012,
+"Index": 3,
+"ActivityID": 7012,
+"NewActivityType": 6
+},
+{
+"ID": 7004,
+"OpeningTime": "2025-11-20 05:00:00",
+"ClosingTime": "2025-12-20 23:59:59",
+"TextID": 7004,
+"IconID": 7004,
+"Index": 97,
+"ActivityID": 7004,
+"NewActivityType": 6
+},
+{
+"ID": 7013,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2026-02-15 23:59:59",
+"TextID": 7013,
+"IconID": 7013,
+"Index": 88,
+"ActivityID": 7013,
+"NewActivityType": 6
+},
+{
+"ID": 7014,
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2026-01-16 23:59:59",
+"TextID": 7014,
+"IconID": 7014,
+"Index": 87,
+"ActivityID": 7014,
+"NewActivityType": 6
+},
+{
+"ID": 8011,
+"OpeningTime": "2025-12-31 00:00:00",
+"ClosingTime": "2026-01-22 23:59:59",
+"TextID": 80111,
+"IconID": 8011,
+"Index": 1300,
+"ActivityID": 8011,
+"NewActivityType": 9
+},
+{
+"ID": 10000,
+"OpeningTime": "2025-11-01 00:00:00",
+"ClosingTime": "2025-11-30 23:59:59",
+"IconID": 10000,
+"ActivityID": 10000,
+"NewActivityType": 3
+},
+{
+"ID": 10001,
+"OpeningTime": "2025-12-01 00:00:00",
+"ClosingTime": "2025-12-31 23:59:59",
+"IconID": 10001,
+"ActivityID": 10001,
+"NewActivityType": 3
+},
+{
+"ID": 5015,
+"OpeningTime": "2026-01-01 05:00:00",
+"ClosingTime": "2026-01-21 23:59:59",
+"TextID": 5015,
+"IconID": 5015,
+"Index": 1,
+"ActivityID": 5015,
+"NewActivityType": 5
+},
+{
+"ID": 10002,
+"OpeningTime": "2026-01-01 00:00:00",
+"ClosingTime": "2026-01-31 23:59:59",
+"IconID": 10002,
+"ActivityID": 10002,
+"NewActivityType": 3
+},
+{
+"ID": 5092,
+"OpeningTime": "2026-01-01 00:00:00",
+"ClosingTime": "2026-01-14 23:59:59",
+"TextID": 5092,
+"IconID": 5092,
+"Index": 204,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 7016,
+"OpeningTime": "2026-01-01 00:00:00",
+"ClosingTime": "2026-02-01 23:59:59",
+"TextID": 7016,
+"IconID": 7016,
+"Index": 87,
+"ActivityID": 7016,
+"NewActivityType": 6
+},
+{
+"ID": 5026,
+"OpeningTime": "2026-01-01 00:00:00",
+"ClosingTime": "2026-01-31 23:59:59",
+"TextID": 5026,
+"IconID": 5026,
+"Index": 1102,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 26012230,
+"OpeningTime": "2026-01-22 00:00:00",
+"ClosingTime": "2026-02-04 23:59:59",
+"TextID": 26012230,
+"IconID": 26012230,
+"Index": 200,
+"QuestID": 3005,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 26012220,
+"OpeningTime": "2026-01-22 00:00:00",
+"ClosingTime": "2026-02-21 23:59:59",
+"TextID": 26012220,
+"IconID": 26012220,
+"Index": 220,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 26012210,
+"OpeningTime": "2026-01-22 00:00:00",
+"ClosingTime": "2026-02-21 23:59:59",
+"TextID": 26012210,
+"IconID": 26012210,
+"Index": 100,
+"ActivityID": 7005,
+"NewActivityType": 6
+},
+{
+"ID": 26012211,
+"OpeningTime": "2026-01-22 00:00:00",
+"ClosingTime": "2026-02-21 23:59:59",
+"TextID": 26012211,
+"IconID": 26012211,
+"Index": 100,
+"ActivityID": 7003,
+"NewActivityType": 6
+},
+{
+"ID": 26012270,
+"OpeningTime": "2026-02-01 00:00:00",
+"ClosingTime": "2026-02-28 23:59:59",
+"IconID": 26012270,
+"ActivityID": 10003,
+"NewActivityType": 3
+},
+{
+"ID": 26020530,
+"OpeningTime": "2026-02-05 00:00:00",
+"ClosingTime": "2026-02-18 23:59:59",
+"TextID": 5042,
+"IconID": 26020530,
+"Index": 200,
+"QuestID": 3006,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 26020510,
+"OpeningTime": "2026-02-05 00:00:00",
+"ClosingTime": "2026-03-05 23:59:59",
+"TextID": 7001,
+"IconID": 26020510,
+"Index": 100,
+"ActivityID": 7001,
+"NewActivityType": 6
+},
+{
+"ID": 26020560,
+"OpeningTime": "2026-02-05 00:00:00",
+"ClosingTime": "2026-03-05 23:59:59",
+"TextID": 5039,
+"IconID": 26020560,
+"Index": 210,
+"ActivityID": 4,
+"NewActivityType": 5
+},
+{
+"ID": 260212010,
+"OpeningTime": "2026-02-12 00:00:00",
+"ClosingTime": "2026-04-15 23:59:59",
+"TextID": 7009,
+"IconID": 260212010,
+"Index": 100,
+"ActivityID": 7018,
+"NewActivityType": 6
+},
+{
+"ID": 260212011,
+"OpeningTime": "2026-02-12 00:00:00",
+"ClosingTime": "2026-04-15 23:59:59",
+"TextID": 7009,
+"IconID": 260212011,
+"Index": 101,
+"ActivityID": 7019,
+"NewActivityType": 6
+},
+{
+"ID": 260212012,
+"OpeningTime": "2026-02-26 00:00:00",
+"ClosingTime": "2026-03-27 23:59:59",
+"TextID": 7010,
+"IconID": 260212012,
+"Index": 102,
+"ActivityID": 7020,
+"NewActivityType": 6
+},
+{
+"ID": 260212013,
+"OpeningTime": "2026-03-05 00:00:00",
+"ClosingTime": "2026-04-05 23:59:59",
+"TextID": 7002,
+"IconID": 7002,
+"Index": 104,
+"ActivityID": 7002,
+"NewActivityType": 6
+},
+{
+"ID": 260212100,
+"OpeningTime": "2026-02-12 00:00:00",
+"ClosingTime": "2026-02-21 23:59:59",
+"TextID": 260212100,
+"IconID": 260212100,
+"Index": 400,
+"ActivityID": 2019,
+"NewActivityType": 1
+},
+{
+"ID": 260212101,
+"OpeningTime": "2026-02-26 00:00:00",
+"ClosingTime": "2026-03-07 23:59:59",
+"TextID": 260212101,
+"IconID": 260212101,
+"Index": 401,
+"ActivityID": 2020,
+"NewActivityType": 1
+},
+{
+"ID": 260212102,
+"OpeningTime": "2026-02-16 00:00:00",
+"ClosingTime": "2026-02-18 23:59:59",
+"TextID": 260212102,
+"IconID": 260212102,
+"Index": 402,
+"ActivityID": 2021,
+"NewActivityType": 1
+},
+{
+"ID": 260212103,
+"OpeningTime": "2026-02-12 00:00:00",
+"ClosingTime": "2026-03-04 23:59:59",
+"TextID": 260212103,
+"IconID": 260212103,
+"Index": 403,
+"ActivityID": 2022,
+"NewActivityType": 1
+},
+{
+"ID": 260212104,
+"OpeningTime": "2026-02-19 00:00:00",
+"ClosingTime": "2026-03-04 23:59:59",
+"TextID": 260212104,
+"IconID": 260212104,
+"Index": 403,
+"ActivityID": 2023,
+"NewActivityType": 1
+},
+{
+"ID": 260212040,
+"OpeningTime": "2026-02-12 00:00:00",
+"ClosingTime": "2026-08-15 23:59:59",
+"TextID": 260212040,
+"IconID": 260212040,
+"Index": 202,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260212110,
+"OpeningTime": "2026-02-12 00:00:00",
+"ClosingTime": "2026-03-04 23:59:59",
+"ActivityID": 3006,
+"NewActivityType": 2
+},
+{
+"ID": 260212111,
+"OpeningTime": "2026-02-16 00:00:00",
+"ClosingTime": "2026-03-04 23:59:59",
+"ActivityID": 3005,
+"NewActivityType": 2
+},
+{
+"ID": 8012,
+"OpeningTime": "2026-02-16 00:00:00",
+"ClosingTime": "2026-03-04 23:59:59",
+"TextID": 260212040,
+"IconID": 260212040,
+"Index": 500,
+"ActivityID": 8012,
+"NewActivityType": 9
+},
+{
+"ID": 260212030,
+"OpeningTime": "2026-02-19 00:00:00",
+"ClosingTime": "2026-03-18 23:59:59",
+"TextID": 260212030,
+"IconID": 260212030,
+"Index": 203,
+"QuestID": 3007,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 4011,
+"OpeningTime": "2026-03-05 00:00:00",
+"ClosingTime": "2026-03-18 23:59:59",
+"TextID": 260212130,
+"IconID": 260212130,
+"Index": 200,
+"ActivityID": 4011,
+"NewActivityType": 4
+},
+{
+"ID": 26022670,
+"OpeningTime": "2026-03-01 00:00:00",
+"ClosingTime": "2026-03-31 23:59:59",
+"IconID": 26022670,
+"ActivityID": 10004,
+"NewActivityType": 3
+},
+{
+"ID": 26022690,
+"OpeningTime": "2026-03-01 00:00:00",
+"ClosingTime": "2026-03-31 23:59:59",
+"TextID": 5037,
+"IconID": 5037,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 26031970,
+"OpeningTime": "2026-04-01 00:00:00",
+"ClosingTime": "2026-04-30 23:59:59",
+"IconID": 26031970,
+"ActivityID": 10005,
+"NewActivityType": 3
+},
+{
+"ID": 26031990,
+"OpeningTime": "2026-04-01 00:00:00",
+"ClosingTime": "2026-04-30 23:59:59",
+"TextID": 5046,
+"IconID": 5046,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260319030,
+"OpeningTime": "2026-03-19 00:00:00",
+"ClosingTime": "2026-04-08 23:59:59",
+"TextID": 5048,
+"IconID": 5048,
+"Index": 203,
+"QuestID": 3008,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260409010,
+"OpeningTime": "2026-04-09 00:00:00",
+"ClosingTime": "2026-04-29 23:59:59",
+"TextID": 260409010,
+"IconID": 260409010,
+"Index": 1,
+"ActivityID": 7017,
+"NewActivityType": 6
+},
+{
+"ID": 260409070,
+"OpeningTime": "2026-05-01 00:00:00",
+"ClosingTime": "2026-05-31 23:59:59",
+"TextID": 260409070,
+"IconID": 260409070,
+"Index": 5,
+"ActivityID": 10006,
+"NewActivityType": 3
+},
+{
+"ID": 260409090,
+"OpeningTime": "2026-05-01 00:00:00",
+"ClosingTime": "2026-05-31 23:59:59",
+"TextID": 5068,
+"IconID": 5068,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260409012,
+"OpeningTime": "2026-04-09 00:00:00",
+"ClosingTime": "2026-04-29 23:59:59",
+"TextID": 260409012,
+"IconID": 260409012,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260430140,
+"OpeningTime": "2026-04-29 00:00:00",
+"ClosingTime": "2026-06-06 23:59:59",
+"TextID": 260430140,
+"IconID": 260430140,
+"Index": 244,
+"ActivityID": 3,
+"NewActivityType": 5
+},
+{
+"ID": 260610040,
+"OpeningTime": "2026-06-10 00:00:00",
+"ClosingTime": "2026-07-01 23:59:59",
+"TextID": 5061,
+"IconID": 5061,
+"Index": 202,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260610041,
+"OpeningTime": "2026-06-10 00:00:00",
+"ClosingTime": "2026-07-01 23:59:59",
+"TextID": 5033,
+"IconID": 5033,
+"Index": 203,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260610042,
+"OpeningTime": "2026-06-17 00:00:00",
+"ClosingTime": "2026-07-08 23:59:59",
+"TextID": 260610042,
+"IconID": 260610042,
+"Index": 5,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260610043,
+"OpeningTime": "2026-06-17 00:00:00",
+"ClosingTime": "2026-07-08 23:59:59",
+"TextID": 260610043,
+"IconID": 260610043,
+"Index": 5,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260610030,
+"OpeningTime": "2026-06-04 00:00:00",
+"ClosingTime": "2026-07-18 23:59:59",
+"TextID": 5027,
+"IconID": 5027,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260610010,
+"OpeningTime": "2026-06-10 00:00:00",
+"ClosingTime": "2026-07-01 23:59:59",
+"TextID": 7012,
+"IconID": 260610010,
+"Index": 100,
+"ActivityID": 7022,
+"NewActivityType": 6
+},
+{
+"ID": 260610020,
+"OpeningTime": "2026-06-10 05:00:00",
+"ClosingTime": "2026-06-24 23:59:59",
+"TextID": 2006,
+"IconID": 2006,
+"Index": 402,
+"ActivityID": 2006,
+"NewActivityType": 1
+},
+{
+"ID": 260610021,
+"OpeningTime": "2026-06-10 05:00:00",
+"ClosingTime": "2026-07-08 23:59:59",
+"TextID": 4007,
+"IconID": 4007,
+"Index": 304,
+"ActivityID": 4007,
+"NewActivityType": 4
+},
+{
+"ID": 260610022,
+"OpeningTime": "2026-06-10 00:00:00",
+"ClosingTime": "2026-07-01 05:00:00",
+"TextID": 5032,
+"IconID": 5032,
+"Index": 213,
+"NewActivityType": 5
+},
+{
+"ID": 260610070,
+"OpeningTime": "2026-06-01 00:00:00",
+"ClosingTime": "2026-06-30 23:59:59",
+"IconID": 10070,
+"Index": 5,
+"ActivityID": 10007,
+"NewActivityType": 3
+},
+{
+"ID": 260610090,
+"OpeningTime": "2026-06-01 00:00:00",
+"ClosingTime": "2026-06-30 23:59:59",
+"TextID": 260610090,
+"IconID": 260610090,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628070,
+"OpeningTime": "2026-07-01 00:00:00",
+"ClosingTime": "2026-07-31 23:59:59",
+"IconID": 10080,
+"Index": 5,
+"ActivityID": 10008,
+"NewActivityType": 3
+},
+{
+"ID": 260628090,
+"OpeningTime": "2026-07-01 00:00:00",
+"ClosingTime": "2026-07-31 23:59:59",
+"TextID": 260628090,
+"IconID": 260628090,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628040,
+"OpeningTime": "2026-07-01 00:00:00",
+"ClosingTime": "2026-07-28 23:59:59",
+"TextID": 5064,
+"IconID": 5064,
+"Index": 10,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260628041,
+"OpeningTime": "2026-07-01 00:00:00",
+"ClosingTime": "2026-07-28 23:59:59",
+"TextID": 260628041,
+"IconID": 260610042,
+"Index": 10,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260628010,
+"OpeningTime": "2026-07-09 00:00:00",
+"ClosingTime": "2026-07-29 23:59:59",
+"TextID": 7009,
+"IconID": 260628010,
+"Index": 2,
+"ActivityID": 7023,
+"NewActivityType": 6
+},
+{
+"ID": 260628030,
+"OpeningTime": "2026-07-09 00:00:00",
+"ClosingTime": "2026-07-29 23:59:59",
+"TextID": 260628030,
+"IconID": 260628030,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260628071,
+"OpeningTime": "2026-08-01 00:00:00",
+"ClosingTime": "2026-08-31 23:59:59",
+"IconID": 10090,
+"Index": 5,
+"ActivityID": 10009,
+"NewActivityType": 3
+},
+{
+"ID": 260628091,
+"OpeningTime": "2026-08-01 00:00:00",
+"ClosingTime": "2026-08-31 23:59:59",
+"TextID": 260628091,
+"IconID": 260628091,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628072,
+"OpeningTime": "2026-09-01 00:00:00",
+"ClosingTime": "2026-09-30 23:59:59",
+"IconID": 260628072,
+"Index": 5,
+"ActivityID": 10010,
+"NewActivityType": 3
+},
+{
+"ID": 260628092,
+"OpeningTime": "2026-09-01 00:00:00",
+"ClosingTime": "2026-09-30 23:59:59",
+"TextID": 260628092,
+"IconID": 260628092,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628073,
+"OpeningTime": "2026-10-01 00:00:00",
+"ClosingTime": "2026-10-31 23:59:59",
+"IconID": 260628073,
+"Index": 5,
+"ActivityID": 10110,
+"NewActivityType": 3
+},
+{
+"ID": 260628093,
+"OpeningTime": "2026-10-01 00:00:00",
+"ClosingTime": "2026-10-31 23:59:59",
+"TextID": 260628093,
+"IconID": 260628093,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628074,
+"OpeningTime": "2026-11-01 00:00:00",
+"ClosingTime": "2026-11-30 23:59:59",
+"IconID": 260628074,
+"Index": 5,
+"ActivityID": 10120,
+"NewActivityType": 3
+},
+{
+"ID": 260628094,
+"OpeningTime": "2026-11-01 00:00:00",
+"ClosingTime": "2026-11-30 23:59:59",
+"TextID": 260628094,
+"IconID": 260628094,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628075,
+"OpeningTime": "2026-12-01 00:00:00",
+"ClosingTime": "2026-12-31 23:59:59",
+"IconID": 260628075,
+"Index": 5,
+"ActivityID": 10130,
+"NewActivityType": 3
+},
+{
+"ID": 260628095,
+"OpeningTime": "2026-12-01 00:00:00",
+"ClosingTime": "2026-12-31 23:59:59",
+"TextID": 260628095,
+"IconID": 260628095,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628076,
+"OpeningTime": "2027-01-01 00:00:00",
+"ClosingTime": "2027-01-31 23:59:59",
+"IconID": 260628076,
+"Index": 5,
+"ActivityID": 10140,
+"NewActivityType": 3
+},
+{
+"ID": 260628096,
+"OpeningTime": "2027-01-01 00:00:00",
+"ClosingTime": "2027-01-31 23:59:59",
+"TextID": 260628096,
+"IconID": 260628096,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260628077,
+"OpeningTime": "2027-02-01 00:00:00",
+"ClosingTime": "2027-02-28 23:59:59",
+"IconID": 260628077,
+"Index": 5,
+"ActivityID": 10150,
+"NewActivityType": 3
+},
+{
+"ID": 260628097,
+"OpeningTime": "2027-02-01 00:00:00",
+"ClosingTime": "2027-02-28 23:59:59",
+"TextID": 260628097,
+"IconID": 260628097,
+"Index": 5,
+"ActivityID": 2,
+"NewActivityType": 5
+},
+{
+"ID": 260715021,
+"OpeningTime": "2026-07-15 00:00:00",
+"ClosingTime": "2026-08-04 23:59:59",
+"TextID": 260715021,
+"IconID": 260715021,
+"Index": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715040,
+"OpeningTime": "2026-07-21 00:00:00",
+"ClosingTime": "2026-08-17 23:59:59",
+"TextID": 5066,
+"IconID": 5066,
+"Index": 10,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260715030,
+"OpeningTime": "2026-07-27 00:00:00",
+"ClosingTime": "2026-08-16 23:59:59",
+"TextID": 260715030,
+"IconID": 260715030,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715010,
+"OpeningTime": "2026-07-27 00:00:00",
+"ClosingTime": "2026-08-16 23:59:59",
+"TextID": 7006,
+"IconID": 7006,
+"Index": 4,
+"ActivityID": 7006,
+"NewActivityType": 6
+},
+{
+"ID": 260715011,
+"OpeningTime": "2026-07-27 00:00:00",
+"ClosingTime": "2026-08-16 23:59:59",
+"TextID": 7007,
+"IconID": 7007,
+"Index": 4,
+"ActivityID": 7007,
+"NewActivityType": 6
+},
+{
+"ID": 260715031,
+"OpeningTime": "2026-07-30 00:00:00",
+"ClosingTime": "2026-08-19 23:59:59",
+"TextID": 260715031,
+"IconID": 260715031,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715032,
+"OpeningTime": "2026-08-20 00:00:00",
+"ClosingTime": "2026-09-09 23:59:59",
+"TextID": 260715032,
+"IconID": 260715032,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715033,
+"OpeningTime": "2026-09-10 00:00:00",
+"ClosingTime": "2026-09-30 23:59:59",
+"TextID": 260715033,
+"IconID": 260715033,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715034,
+"OpeningTime": "2026-10-01 00:00:00",
+"ClosingTime": "2026-10-21 23:59:59",
+"TextID": 260715034,
+"IconID": 260715034,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715035,
+"OpeningTime": "2026-10-22 00:00:00",
+"ClosingTime": "2026-11-11 23:59:59",
+"TextID": 260715035,
+"IconID": 260715035,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260715036,
+"OpeningTime": "2026-11-12 00:00:00",
+"ClosingTime": "2026-12-02 23:59:59",
+"TextID": 260715036,
+"IconID": 260715036,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260730010,
+"OpeningTime": "2026-07-30 00:00:00",
+"ClosingTime": "2026-08-19 23:59:59",
+"TextID": 7009,
+"IconID": 260730010,
+"Index": 2,
+"ActivityID": 7021,
+"NewActivityType": 6
+},
+{
+"ID": 260730040,
+"OpeningTime": "2026-08-10 00:00:00",
+"ClosingTime": "2026-09-06 23:59:59",
+"TextID": 260730040,
+"IconID": 260730040,
+"Index": 110,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260730011,
+"OpeningTime": "2026-08-20 00:00:00",
+"ClosingTime": "2026-09-16 23:59:59",
+"TextID": 7002,
+"IconID": 7002,
+"Index": 4,
+"ActivityID": 7002,
+"NewActivityType": 6
+},
+{
+"ID": 260730012,
+"OpeningTime": "2026-08-20 00:00:00",
+"ClosingTime": "2026-09-16 23:59:59",
+"TextID": 7007,
+"IconID": 260730012,
+"Index": 4,
+"ActivityID": 7024,
+"NewActivityType": 6
+},
+{
+"ID": 260730041,
+"OpeningTime": "2026-08-30 00:00:00",
+"ClosingTime": "2026-09-26 23:59:59",
+"TextID": 260730041,
+"IconID": 260730041,
+"Index": 100,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260730013,
+"OpeningTime": "2026-09-10 00:00:00",
+"ClosingTime": "2026-10-07 23:59:59",
+"TextID": 26012211,
+"IconID": 26012211,
+"Index": 4,
+"ActivityID": 7003,
+"NewActivityType": 6
+},
+{
+"ID": 260730014,
+"OpeningTime": "2026-09-10 00:00:00",
+"ClosingTime": "2026-10-07 23:59:59",
+"TextID": 7009,
+"IconID": 260730014,
+"Index": 4,
+"ActivityID": 7026,
+"NewActivityType": 6
+},
+{
+"ID": 260730015,
+"OpeningTime": "2026-10-01 00:00:00",
+"ClosingTime": "2026-10-28 23:59:59",
+"TextID": 7004,
+"IconID": 7004,
+"Index": 4,
+"ActivityID": 7004,
+"NewActivityType": 6
+},
+{
+"ID": 260730016,
+"OpeningTime": "2026-10-01 00:00:00",
+"ClosingTime": "2026-10-28 23:59:59",
+"TextID": 7006,
+"IconID": 260730016,
+"Index": 4,
+"ActivityID": 7025,
+"NewActivityType": 6
+},
+{
+"ID": 260730017,
+"OpeningTime": "2026-10-22 00:00:00",
+"ClosingTime": "2026-11-18 23:59:59",
+"TextID": 26012210,
+"IconID": 26012210,
+"Index": 4,
+"ActivityID": 7005,
+"NewActivityType": 6
+},
+{
+"ID": 260730018,
+"OpeningTime": "2026-11-12 00:00:00",
+"ClosingTime": "2026-12-09 23:59:59",
+"TextID": 7009,
+"IconID": 7009,
+"Index": 4,
+"ActivityID": 7009,
+"NewActivityType": 6
+},
+{
+"ID": 260730030,
+"OpeningTime": "2026-12-03 00:00:00",
+"ClosingTime": "2026-12-23 23:59:59",
+"TextID": 260730030,
+"IconID": 260730030,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260730031,
+"OpeningTime": "2026-12-24 00:00:00",
+"ClosingTime": "2027-01-13 23:59:59",
+"TextID": 260730031,
+"IconID": 260730031,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260730032,
+"OpeningTime": "2027-01-14 00:00:00",
+"ClosingTime": "2027-02-03 23:59:59",
+"TextID": 260730032,
+"IconID": 260730032,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260730033,
+"OpeningTime": "2027-02-04 00:00:00",
+"ClosingTime": "2027-02-24 23:59:59",
+"TextID": 260730033,
+"IconID": 260730033,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260730034,
+"OpeningTime": "2027-02-25 00:00:00",
+"ClosingTime": "2027-03-17 23:59:59",
+"TextID": 260730034,
+"IconID": 260730034,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260730035,
+"OpeningTime": "2027-03-18 00:00:00",
+"ClosingTime": "2027-04-07 23:59:59",
+"TextID": 260730035,
+"IconID": 260730035,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260815020,
+"OpeningTime": "2026-09-24 05:00:00",
+"ClosingTime": "2026-10-08 23:59:59",
+"TextID": 260815020,
+"IconID": 260815020,
+"Index": 1,
+"ActivityID": 260815020,
+"NewActivityType": 4
+},
+{
+"ID": 260815010,
+"OpeningTime": "2026-12-03 00:00:00",
+"ClosingTime": "2026-12-30 23:59:59",
+"TextID": 7010,
+"IconID": 7010,
+"Index": 4,
+"ActivityID": 7010,
+"NewActivityType": 6
+},
+{
+"ID": 260815011,
+"OpeningTime": "2026-12-03 00:00:00",
+"ClosingTime": "2026-12-30 23:59:59",
+"TextID": 7011,
+"IconID": 7011,
+"Index": 4,
+"ActivityID": 7011,
+"NewActivityType": 6
+},
+{
+"ID": 260815012,
+"OpeningTime": "2026-12-24 00:00:00",
+"ClosingTime": "2027-01-20 23:59:59",
+"TextID": 7013,
+"IconID": 7013,
+"Index": 4,
+"ActivityID": 7013,
+"NewActivityType": 6
+},
+{
+"ID": 260815013,
+"OpeningTime": "2026-12-24 00:00:00",
+"ClosingTime": "2027-01-20 23:59:59",
+"TextID": 7014,
+"IconID": 7014,
+"Index": 4,
+"ActivityID": 7014,
+"NewActivityType": 6
+},
+{
+"ID": 260815014,
+"OpeningTime": "2027-01-14 00:00:00",
+"ClosingTime": "2027-02-10 23:59:59",
+"TextID": 7016,
+"IconID": 7016,
+"Index": 4,
+"ActivityID": 7016,
+"NewActivityType": 6
+},
+{
+"ID": 260815015,
+"OpeningTime": "2027-01-14 00:00:00",
+"ClosingTime": "2027-02-10 23:59:59",
+"TextID": 7012,
+"IconID": 7012,
+"Index": 4,
+"ActivityID": 7012,
+"NewActivityType": 6
+},
+{
+"ID": 260815016,
+"OpeningTime": "2027-02-04 00:00:00",
+"ClosingTime": "2027-03-03 23:59:59",
+"TextID": 7009,
+"IconID": 260212011,
+"Index": 4,
+"ActivityID": 7019,
+"NewActivityType": 6
+},
+{
+"ID": 260815017,
+"OpeningTime": "2027-02-04 00:00:00",
+"ClosingTime": "2027-03-03 23:59:59",
+"TextID": 7010,
+"IconID": 260212012,
+"Index": 4,
+"ActivityID": 7020,
+"NewActivityType": 6
+},
+{
+"ID": 260815018,
+"OpeningTime": "2027-02-25 00:00:00",
+"ClosingTime": "2027-03-24 23:59:59",
+"TextID": 7008,
+"IconID": 7008,
+"Index": 4,
+"ActivityID": 7008,
+"NewActivityType": 6
+},
+{
+"ID": 260815019,
+"OpeningTime": "2027-02-25 00:00:00",
+"ClosingTime": "2027-03-24 23:59:59",
+"TextID": 260409010,
+"IconID": 260409010,
+"Index": 4,
+"ActivityID": 7017,
+"NewActivityType": 6
+},
+{
+"ID": 260830100,
+"OpeningTime": "2026-08-31 00:00:00",
+"ClosingTime": "2026-09-24 23:59:59",
+"TextID": 260830100,
+"IconID": 260830100,
+"Index": 3,
+"ActivityID": 2026,
+"NewActivityType": 1
+},
+{
+"ID": 260830030,
+"OpeningTime": "2026-09-04 00:00:00",
+"ClosingTime": "2026-09-24 23:59:59",
+"TextID": 260830030,
+"IconID": 260830030,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260830101,
+"OpeningTime": "2026-09-25 00:00:00",
+"ClosingTime": "2026-10-08 23:59:59",
+"TextID": 260830101,
+"IconID": 260830101,
+"Index": 3,
+"ActivityID": 2027,
+"NewActivityType": 1
+},
+{
+"ID": 260830031,
+"OpeningTime": "2026-10-02 00:00:00",
+"ClosingTime": "2026-10-22 23:59:59",
+"TextID": 260830031,
+"IconID": 260830031,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+},
+{
+"ID": 260830102,
+"OpeningTime": "2026-10-09 00:00:00",
+"ClosingTime": "2026-10-22 23:59:59",
+"TextID": 260830100,
+"IconID": 260830100,
+"Index": 3,
+"ActivityID": 2026,
+"NewActivityType": 1
+},
+{
+"ID": 260830103,
+"OpeningTime": "2026-10-23 00:00:00",
+"ClosingTime": "2026-11-05 23:59:59",
+"TextID": 260830101,
+"IconID": 260830101,
+"Index": 3,
+"ActivityID": 2027,
+"NewActivityType": 1
+},
+{
+"ID": 260830020,
+"OpeningTime": "2026-10-29 15:00:00",
+"ClosingTime": "2026-11-11 23:59:59",
+"TextID": 260830020,
+"IconID": 260830020,
+"Index": 1,
+"QuestID": 910101,
+"DialogID": 1011,
+"ActivityID": 5075,
+"NewActivityType": 4
+},
+{
+"ID": 260830104,
+"OpeningTime": "2026-11-06 00:00:00",
+"ClosingTime": "2026-11-19 23:59:59",
+"TextID": 260830100,
+"IconID": 260830100,
+"Index": 3,
+"ActivityID": 2026,
+"NewActivityType": 1
+},
+{
+"ID": 260830105,
+"OpeningTime": "2026-11-20 00:00:00",
+"ClosingTime": "2026-12-03 23:59:59",
+"TextID": 260830101,
+"IconID": 260830101,
+"Index": 3,
+"ActivityID": 2027,
+"NewActivityType": 1
+},
+{
+"ID": 260830106,
+"OpeningTime": "2026-12-04 00:00:00",
+"ClosingTime": "2026-12-17 23:59:59",
+"TextID": 260830100,
+"IconID": 260830100,
+"Index": 3,
+"ActivityID": 2026,
+"NewActivityType": 1
+},
+{
+"ID": 260830107,
+"OpeningTime": "2026-12-18 00:00:00",
+"ClosingTime": "2026-12-31 23:59:59",
+"TextID": 260830101,
+"IconID": 260830101,
+"Index": 3,
+"ActivityID": 2027,
+"NewActivityType": 1
+},
+{
+"ID": 260830108,
+"OpeningTime": "2027-01-01 00:00:00",
+"ClosingTime": "2027-01-14 23:59:59",
+"TextID": 260830100,
+"IconID": 260830100,
+"Index": 3,
+"ActivityID": 2026,
+"NewActivityType": 1
+},
+{
+"ID": 260830109,
+"OpeningTime": "2027-01-15 00:00:00",
+"ClosingTime": "2027-01-28 23:59:59",
+"TextID": 260830101,
+"IconID": 260830101,
+"Index": 3,
+"ActivityID": 2027,
+"NewActivityType": 1
+},
+{
+"ID": 260830010,
+"OpeningTime": "2027-03-18 00:00:00",
+"ClosingTime": "2027-04-14 23:59:59",
+"TextID": 7012,
+"IconID": 260610010,
+"Index": 4,
+"ActivityID": 7022,
+"NewActivityType": 6
+},
+{
+"ID": 260830011,
+"OpeningTime": "2027-04-08 00:00:00",
+"ClosingTime": "2027-05-05 23:59:59",
+"TextID": 7009,
+"IconID": 260628010,
+"Index": 4,
+"ActivityID": 7023,
+"NewActivityType": 6
+},
+{
+"ID": 260830012,
+"OpeningTime": "2027-04-29 00:00:00",
+"ClosingTime": "2027-05-26 23:59:59",
+"TextID": 7006,
+"IconID": 7006,
+"Index": 4,
+"ActivityID": 7006,
+"NewActivityType": 6
+},
+{
+"ID": 260830013,
+"OpeningTime": "2027-04-29 00:00:00",
+"ClosingTime": "2027-05-26 23:59:59",
+"TextID": 7007,
+"IconID": 7007,
+"Index": 4,
+"ActivityID": 7007,
+"NewActivityType": 6
+},
+{
+"ID": 260830014,
+"OpeningTime": "2027-05-20 00:00:00",
+"ClosingTime": "2027-06-16 23:59:59",
+"TextID": 7009,
+"IconID": 260730010,
+"Index": 4,
+"ActivityID": 7021,
+"NewActivityType": 6
+},
+{
+"ID": 260830015,
+"OpeningTime": "2027-05-20 00:00:00",
+"ClosingTime": "2027-06-16 23:59:59",
+"TextID": 7007,
+"IconID": 260730012,
+"Index": 4,
+"ActivityID": 7024,
+"NewActivityType": 6
+},
+{
+"ID": 260830016,
+"OpeningTime": "2027-06-10 00:00:00",
+"ClosingTime": "2027-07-07 23:59:59",
+"TextID": 7009,
+"IconID": 260730014,
+"Index": 4,
+"ActivityID": 7026,
+"NewActivityType": 6
+},
+{
+"ID": 260830017,
+"OpeningTime": "2027-07-01 00:00:00",
+"ClosingTime": "2027-07-28 23:59:59",
+"TextID": 7006,
+"IconID": 260730016,
+"Index": 4,
+"ActivityID": 7025,
+"NewActivityType": 6
+},
+{
+"ID": 260915040,
+"OpeningTime": "2026-09-19 00:00:00",
+"ClosingTime": "2026-10-16 23:59:59",
+"TextID": 260915040,
+"IconID": 260915040,
+"Index": 110,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260915041,
+"OpeningTime": "2026-10-09 00:00:00",
+"ClosingTime": "2026-11-05 23:59:59",
+"TextID": 260915041,
+"IconID": 260915041,
+"Index": 100,
+"ActivityID": 6,
+"NewActivityType": 5
+},
+{
+"ID": 260915120,
+"OpeningTime": "2026-10-29 15:00:00",
+"ClosingTime": "2026-11-11 23:59:59",
+"TextID": 260915120,
+"IconID": 260915120,
+"Index": 1300,
+"ActivityID": 260915120,
+"NewActivityType": 9
+},
+{
+"ID": 260915121,
+"OpeningTime": "2026-10-29 15:00:00",
+"ClosingTime": "2026-11-11 23:59:59",
+"TextID": 260915121,
+"IconID": 260915121,
+"Index": 1300,
+"ActivityID": 260915120,
+"NewActivityType": 5
+},
+{
+"ID": 261029030,
+"OpeningTime": "2026-11-05 00:00:00",
+"ClosingTime": "2026-12-03 23:59:59",
+"TextID": 261029030,
+"IconID": 261029030,
+"Index": 1,
+"ActivityID": 1,
+"NewActivityType": 5
+}
+]
+}
+}

@@ -1,0 +1,148 @@
+//! Settings read from bugfield.toml.
+
+use bugfield::config::{BattleSettings, LogSettings, Settings};
+
+/// A won fight's EXP by player level: the two points (level 8: 225, level 50: 1012), a level
+/// between them interpolated, one outside the nearest point's.
+#[test]
+fn battle_exp_follows_the_player_level() {
+    let battle = BattleSettings::default();
+    let at = |level| battle.team_exp(level);
+    assert_eq!((at(1), at(8), at(50), at(60)), (225, 225, 1012, 1012));
+    assert_eq!(at(29), 619, "halfway: 225 + 787 / 2, rounded");
+}
+
+fn load(extra: &str) -> anyhow::Result<bugfield::config::Settings> {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("bugfield.toml");
+    let text = format!(
+        "[paths]\ndata = \"data\"\nvar = \"var\"\n[versions]\nprogram = \"p\"\ncontent = \"c\"\n{extra}"
+    );
+    std::fs::write(&path, text).unwrap();
+    bugfield::config::Settings::load(&path)
+}
+
+#[test]
+fn the_account_service_is_off_unless_set() {
+    assert!(load("").unwrap().account.is_none());
+}
+
+/// [fragments]: Stamina spends pay every time and fishing casts 17 in 100 unless set; setting
+/// one key keeps the other's default; the shipped bugfield.toml holds the same numbers.
+#[test]
+fn fragments_for_play_have_their_chances_unless_set() {
+    let f = load("").unwrap().fragments;
+    assert_eq!((f.stamina_percent, f.fishing_percent), (100, 17));
+    let f = load("[fragments]\nstamina_percent = 0\n")
+        .unwrap()
+        .fragments;
+    assert_eq!((f.stamina_percent, f.fishing_percent), (0, 17));
+    let f = load("[fragments]\nfishing_percent = 100\n")
+        .unwrap()
+        .fragments;
+    assert_eq!((f.stamina_percent, f.fishing_percent), (100, 100));
+    let shipped = concat!(env!("CARGO_MANIFEST_DIR"), "/bugfield.toml");
+    let f = bugfield::config::Settings::load(std::path::Path::new(shipped))
+        .unwrap()
+        .fragments;
+    assert_eq!((f.stamina_percent, f.fishing_percent), (100, 17));
+}
+
+#[test]
+fn the_token_lifetime_is_12_hours_unless_set() {
+    assert_eq!(load("[auth]\ntoken_ttl = 600\n").unwrap().token_ttl, 600);
+    assert_eq!(load("").unwrap().token_ttl, 12 * 3600);
+}
+
+#[test]
+fn the_account_service_reads_its_address_files_and_device_days() {
+    let s = load(
+        "[account]\nlisten = \"0.0.0.0:18443\"\ncert = \"tls/cert.pem\"\nkey = \"tls/key.pem\"\n",
+    )
+    .unwrap();
+    let a = s.account.unwrap();
+    assert_eq!(a.listen.to_string(), "0.0.0.0:18443");
+    assert_eq!(a.public_port, 18443, "the listened port unless told");
+    assert_eq!(
+        a.cert,
+        s.data.parent().unwrap().join("tls/cert.pem"),
+        "beside the file"
+    );
+    assert_eq!(a.device_ttl, 30 * 86_400);
+    let s = load(
+        "[account]\nlisten = \"127.0.0.1:8443\"\npublic_port = 443\ncert = \"c\"\nkey = \"k\"\ndevice_days = 7\n",
+    )
+    .unwrap();
+    let a = s.account.unwrap();
+    assert_eq!((a.public_port, a.device_ttl), (443, 7 * 86_400));
+}
+
+#[test]
+fn a_wrong_account_section_stops_the_server() {
+    for wrong in [
+        "[account]\nlisten = \"nowhere\"\ncert = \"c\"\nkey = \"k\"\n",
+        "[account]\nlisten = \"0.0.0.0:1\"\ncert = \"c\"\n",
+        "[account]\nlisten = \"0.0.0.0:1\"\ncert = \"c\"\nkey = \"k\"\ndevice_days = 0\n",
+        "[account]\nlisten = \"0.0.0.0:1\"\ncert = \"c\"\nkey = \"k\"\nplain_http = true\n",
+    ] {
+        assert!(load(wrong).is_err(), "{wrong}");
+    }
+}
+
+/// `android_program` is optional; set, Android (os 1) is told it and everyone else the PC
+/// program, always with the shared content.
+#[test]
+fn each_platform_has_its_own_program() {
+    let plain = load("").unwrap();
+    assert_eq!(plain.android_program, None);
+    for os in ["0", "1", "2", ""] {
+        assert_eq!(
+            plain.version_for(os),
+            "p_c",
+            "no Android program, os {os:?}"
+        );
+    }
+    let both = load("android_program = \"a\"\n").unwrap();
+    assert_eq!(both.android_program.as_deref(), Some("a"));
+    assert_eq!(both.version_for("1"), "a_c");
+    for os in ["0", "2", "", "01"] {
+        assert_eq!(both.version_for(os), "p_c", "os {os:?}");
+    }
+}
+
+#[test]
+fn the_log_leaves_request_lines_out_and_keeps_seven_files_of_200_mb_unless_set() {
+    let usual = LogSettings {
+        requests: false,
+        max_mb: 200,
+        keep: 7,
+    };
+    assert_eq!(load("").unwrap().log, usual);
+    let set = load("[log]\nrequests = true\nmax_mb = 5\nkeep = 1").unwrap();
+    let want = LogSettings {
+        requests: true,
+        max_mb: 5,
+        keep: 1,
+    };
+    assert_eq!(set.log, want);
+    // One key alone leaves the others as they are.
+    let dev = load("[log]\nrequests = true").unwrap().log;
+    assert_eq!((dev.requests, dev.max_mb, dev.keep), (true, 200, 7));
+    // The shipped file spells out the defaults.
+    let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("bugfield.toml");
+    assert_eq!(Settings::load(&shipped).unwrap().log, usual);
+}
+
+#[test]
+fn a_wrong_log_section_stops_the_server() {
+    for wrong in [
+        "max_mb = 0",
+        "keep = 0",
+        "max_mb = -1",
+        "keep = -1",
+        "requests = \"no\"",
+        "request = false",
+    ] {
+        assert!(load(&format!("[log]\n{wrong}")).is_err(), "{wrong}");
+    }
+}

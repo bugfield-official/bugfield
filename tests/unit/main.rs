@@ -1,0 +1,39 @@
+//! Unit tests, one module per server module, through its public API.
+
+mod auth;
+mod bag;
+mod bless_trees;
+mod board;
+mod challenges;
+mod chat;
+mod chests;
+mod config;
+mod dungeon;
+mod dye;
+mod equipment;
+mod gacha;
+mod game_hall;
+mod gamedata;
+mod gate;
+mod handbook;
+mod http;
+mod inventory;
+mod life;
+mod limits;
+mod log;
+mod new_player;
+mod periods;
+mod plaza;
+mod proto;
+mod request;
+mod rewards;
+mod shop;
+mod store;
+mod visits;
+mod weather;
+mod wishing;
+mod world;
+
+#[path = "../common/mod.rs"]
+#[allow(dead_code)]
+mod common;

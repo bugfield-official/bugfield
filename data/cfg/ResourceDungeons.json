@@ -1,0 +1,686 @@
+{
+ "Stages": {
+  "datas": [
+   {
+    "ID": 120101,
+    "Open": true,
+    "Pool": 4010001
+   },
+   {
+    "ID": 120102,
+    "Open": true,
+    "Pool": 4010002
+   },
+   {
+    "ID": 120103,
+    "Open": true,
+    "Pool": 4010003
+   },
+   {
+    "ID": 120104,
+    "Open": true,
+    "Pool": 4010004
+   },
+   {
+    "ID": 120105,
+    "Open": true,
+    "Pool": 4010005
+   },
+   {
+    "ID": 120106,
+    "Open": true,
+    "Pool": 4010006
+   },
+   {
+    "ID": 120107,
+    "Open": true,
+    "Pool": 4010007
+   },
+   {
+    "ID": 120108,
+    "Open": false,
+    "Pool": 4010008
+   },
+   {
+    "ID": 120109,
+    "Open": false,
+    "Pool": 4010009
+   },
+   {
+    "ID": 120110,
+    "Open": false,
+    "Pool": 4010010
+   },
+   {
+    "ID": 120201,
+    "Open": true,
+    "Pool": 4020001
+   },
+   {
+    "ID": 120202,
+    "Open": true,
+    "Pool": 4020002
+   },
+   {
+    "ID": 120203,
+    "Open": true,
+    "Pool": 4020003
+   },
+   {
+    "ID": 120204,
+    "Open": true,
+    "Pool": 4020004
+   },
+   {
+    "ID": 120205,
+    "Open": true,
+    "Pool": 4020005
+   },
+   {
+    "ID": 120206,
+    "Open": true,
+    "Pool": 4020006
+   },
+   {
+    "ID": 120207,
+    "Open": true,
+    "Pool": 4020007
+   },
+   {
+    "ID": 120208,
+    "Open": false,
+    "Pool": 4020008
+   },
+   {
+    "ID": 120209,
+    "Open": false,
+    "Pool": 4020009
+   },
+   {
+    "ID": 120210,
+    "Open": false,
+    "Pool": 4020010
+   },
+   {
+    "ID": 120301,
+    "Open": true,
+    "Pool": 4030101
+   },
+   {
+    "ID": 120302,
+    "Open": true,
+    "Pool": 4030102
+   },
+   {
+    "ID": 120303,
+    "Open": true,
+    "Pool": 4030103
+   },
+   {
+    "ID": 120304,
+    "Open": true,
+    "Pool": 4030104
+   },
+   {
+    "ID": 120305,
+    "Open": false,
+    "Pool": 4030105
+   },
+   {
+    "ID": 120306,
+    "Open": false,
+    "Pool": 4030106
+   },
+   {
+    "ID": 120307,
+    "Open": false,
+    "Pool": 4030107
+   },
+   {
+    "ID": 120308,
+    "Open": false,
+    "Pool": 4030108
+   },
+   {
+    "ID": 120401,
+    "Open": true,
+    "Pool": 4030201
+   },
+   {
+    "ID": 120402,
+    "Open": true,
+    "Pool": 4030202
+   },
+   {
+    "ID": 120403,
+    "Open": true,
+    "Pool": 4030203
+   },
+   {
+    "ID": 120404,
+    "Open": true,
+    "Pool": 4030204
+   },
+   {
+    "ID": 120405,
+    "Open": false,
+    "Pool": 4030205
+   },
+   {
+    "ID": 120406,
+    "Open": false,
+    "Pool": 4030206
+   },
+   {
+    "ID": 120407,
+    "Open": false,
+    "Pool": 4030207
+   },
+   {
+    "ID": 120408,
+    "Open": false,
+    "Pool": 4030208
+   },
+   {
+    "ID": 120501,
+    "Open": true,
+    "Pool": 4030301
+   },
+   {
+    "ID": 120502,
+    "Open": true,
+    "Pool": 4030302
+   },
+   {
+    "ID": 120503,
+    "Open": true,
+    "Pool": 4030303
+   },
+   {
+    "ID": 120504,
+    "Open": true,
+    "Pool": 4030304
+   },
+   {
+    "ID": 120505,
+    "Open": false,
+    "Pool": 4030305
+   },
+   {
+    "ID": 120506,
+    "Open": false,
+    "Pool": 4030306
+   },
+   {
+    "ID": 120507,
+    "Open": false,
+    "Pool": 4030307
+   },
+   {
+    "ID": 120508,
+    "Open": false,
+    "Pool": 4030308
+   },
+   {
+    "ID": 120601,
+    "Open": true,
+    "Pool": 4030401
+   },
+   {
+    "ID": 120602,
+    "Open": true,
+    "Pool": 4030402
+   },
+   {
+    "ID": 120603,
+    "Open": true,
+    "Pool": 4030403
+   },
+   {
+    "ID": 120604,
+    "Open": true,
+    "Pool": 4030404
+   },
+   {
+    "ID": 120605,
+    "Open": false,
+    "Pool": 4030405
+   },
+   {
+    "ID": 120606,
+    "Open": false,
+    "Pool": 4030406
+   },
+   {
+    "ID": 120607,
+    "Open": false,
+    "Pool": 4030407
+   },
+   {
+    "ID": 120608,
+    "Open": false,
+    "Pool": 4030408
+   },
+   {
+    "ID": 130601,
+    "Open": true,
+    "Pool": 4060101
+   },
+   {
+    "ID": 130602,
+    "Open": true,
+    "Pool": 4060102
+   },
+   {
+    "ID": 130603,
+    "Open": true,
+    "Pool": 4060103
+   },
+   {
+    "ID": 130604,
+    "Open": true,
+    "Pool": 4060104
+   },
+   {
+    "ID": 130605,
+    "Open": true,
+    "Pool": 4060105
+   },
+   {
+    "ID": 130606,
+    "Open": true,
+    "Pool": 4060106
+   },
+   {
+    "ID": 220101,
+    "Open": true,
+    "Pool": 4050101
+   },
+   {
+    "ID": 220102,
+    "Open": true,
+    "Pool": 4050102
+   },
+   {
+    "ID": 220103,
+    "Open": true,
+    "Pool": 4050103
+   },
+   {
+    "ID": 220104,
+    "Open": true,
+    "Pool": 4050104
+   },
+   {
+    "ID": 220105,
+    "Open": true,
+    "Pool": 4050105
+   },
+   {
+    "ID": 220106,
+    "Open": true,
+    "Pool": 4050106
+   },
+   {
+    "ID": 220107,
+    "Open": false
+   },
+   {
+    "ID": 220108,
+    "Open": false
+   },
+   {
+    "ID": 220109,
+    "Open": false
+   },
+   {
+    "ID": 220110,
+    "Open": false
+   },
+   {
+    "ID": 220111,
+    "Open": false
+   },
+   {
+    "ID": 220112,
+    "Open": false
+   },
+   {
+    "ID": 220201,
+    "Open": true,
+    "Pool": 4060201
+   },
+   {
+    "ID": 220202,
+    "Open": true,
+    "Pool": 4060202
+   },
+   {
+    "ID": 220203,
+    "Open": true,
+    "Pool": 4060203
+   },
+   {
+    "ID": 220204,
+    "Open": true,
+    "Pool": 4060204
+   },
+   {
+    "ID": 220205,
+    "Open": true,
+    "Pool": 4060205
+   },
+   {
+    "ID": 220206,
+    "Open": true,
+    "Pool": 4060206
+   },
+   {
+    "ID": 220207,
+    "Open": false
+   },
+   {
+    "ID": 220208,
+    "Open": false
+   },
+   {
+    "ID": 220209,
+    "Open": false
+   },
+   {
+    "ID": 220210,
+    "Open": false
+   },
+   {
+    "ID": 220211,
+    "Open": false
+   },
+   {
+    "ID": 220212,
+    "Open": false
+   },
+   {
+    "ID": 220301,
+    "Open": true,
+    "Pool": 4060301
+   },
+   {
+    "ID": 220302,
+    "Open": true,
+    "Pool": 4060302
+   },
+   {
+    "ID": 220303,
+    "Open": true,
+    "Pool": 4060303
+   },
+   {
+    "ID": 220304,
+    "Open": true,
+    "Pool": 4060304
+   },
+   {
+    "ID": 220305,
+    "Open": true,
+    "Pool": 4060305
+   },
+   {
+    "ID": 220306,
+    "Open": true,
+    "Pool": 4060306
+   },
+   {
+    "ID": 220307,
+    "Open": false
+   },
+   {
+    "ID": 220308,
+    "Open": false
+   },
+   {
+    "ID": 220309,
+    "Open": false
+   },
+   {
+    "ID": 220310,
+    "Open": false
+   },
+   {
+    "ID": 220311,
+    "Open": false
+   },
+   {
+    "ID": 220312,
+    "Open": false
+   },
+   {
+    "ID": 220401,
+    "Open": true,
+    "Pool": 4050201
+   },
+   {
+    "ID": 220402,
+    "Open": true,
+    "Pool": 4050202
+   },
+   {
+    "ID": 220403,
+    "Open": true,
+    "Pool": 4050203
+   },
+   {
+    "ID": 220404,
+    "Open": true,
+    "Pool": 4050204
+   },
+   {
+    "ID": 220405,
+    "Open": true,
+    "Pool": 4050205
+   },
+   {
+    "ID": 220406,
+    "Open": true,
+    "Pool": 4050206
+   },
+   {
+    "ID": 220407,
+    "Open": false
+   },
+   {
+    "ID": 220408,
+    "Open": false
+   },
+   {
+    "ID": 220409,
+    "Open": false
+   },
+   {
+    "ID": 220410,
+    "Open": false
+   },
+   {
+    "ID": 220411,
+    "Open": false
+   },
+   {
+    "ID": 220412,
+    "Open": false
+   },
+   {
+    "ID": 220501,
+    "Open": true,
+    "Pool": 4050401
+   },
+   {
+    "ID": 220502,
+    "Open": true,
+    "Pool": 4050402
+   },
+   {
+    "ID": 220503,
+    "Open": true,
+    "Pool": 4050403
+   },
+   {
+    "ID": 220504,
+    "Open": true,
+    "Pool": 4050404
+   },
+   {
+    "ID": 220505,
+    "Open": true,
+    "Pool": 4050405
+   },
+   {
+    "ID": 220506,
+    "Open": true,
+    "Pool": 4050406
+   },
+   {
+    "ID": 220507,
+    "Open": false
+   },
+   {
+    "ID": 220508,
+    "Open": false
+   },
+   {
+    "ID": 220509,
+    "Open": false
+   },
+   {
+    "ID": 220510,
+    "Open": false
+   },
+   {
+    "ID": 220511,
+    "Open": false
+   },
+   {
+    "ID": 220512,
+    "Open": false
+   },
+   {
+    "ID": 230101,
+    "Open": true,
+    "Pool": 4040101
+   },
+   {
+    "ID": 230102,
+    "Open": true,
+    "Pool": 4040102
+   },
+   {
+    "ID": 230103,
+    "Open": true,
+    "Pool": 4040103
+   },
+   {
+    "ID": 230201,
+    "Open": true,
+    "Pool": 4040201
+   },
+   {
+    "ID": 230202,
+    "Open": true,
+    "Pool": 4040202
+   },
+   {
+    "ID": 230203,
+    "Open": true,
+    "Pool": 4040203
+   },
+   {
+    "ID": 330701,
+    "Open": true,
+    "Pool": 4050301
+   },
+   {
+    "ID": 330702,
+    "Open": true,
+    "Pool": 4050302
+   },
+   {
+    "ID": 330703,
+    "Open": true,
+    "Pool": 4050303
+   },
+   {
+    "ID": 330704,
+    "Open": true,
+    "Pool": 4050304
+   },
+   {
+    "ID": 330705,
+    "Open": true,
+    "Pool": 4050305
+   },
+   {
+    "ID": 330706,
+    "Open": true,
+    "Pool": 4050306
+   },
+   {
+    "ID": 330801,
+    "Open": true,
+    "Pool": 4060401
+   },
+   {
+    "ID": 330802,
+    "Open": true,
+    "Pool": 4060402
+   },
+   {
+    "ID": 330803,
+    "Open": true,
+    "Pool": 4060403
+   },
+   {
+    "ID": 330804,
+    "Open": true,
+    "Pool": 4060404
+   },
+   {
+    "ID": 330805,
+    "Open": true,
+    "Pool": 4060405
+   },
+   {
+    "ID": 330806,
+    "Open": true,
+    "Pool": 4060406
+   },
+   {
+    "ID": 330901,
+    "Open": true,
+    "Pool": 4060501
+   },
+   {
+    "ID": 330902,
+    "Open": true,
+    "Pool": 4060502
+   },
+   {
+    "ID": 330903,
+    "Open": true,
+    "Pool": 4060503
+   },
+   {
+    "ID": 330904,
+    "Open": true,
+    "Pool": 4060504
+   },
+   {
+    "ID": 330905,
+    "Open": true,
+    "Pool": 4060505
+   },
+   {
+    "ID": 330906,
+    "Open": true,
+    "Pool": 4060506
+   }
+  ]
+ }
+}

@@ -1,0 +1,104 @@
+# Bugfield server configuration. Paths are relative to this file.
+
+[paths]
+data = "data"            # Game data the server ships with: proto/ and cfg/
+var = "var"              # Runtime: bugfield.db, log/
+
+[versions]
+program = "2026-10-24-12-00-58"            # PC
+android_program = "2026-10-24-14-26-45"
+# Bugfield's own patch: the official content with an older IFix hotfix, since the last one
+# blocks new accounts and payments. On PC also the Bugfield logo, and a logo screen that lets
+# its voice line finish.
+content = "2026-12-19-12-00-00"
+
+[game]
+region_name = "jp_global_prod"   # PlayerLoginRsp.region_name of the Global server
+time_zone = 28800                # Seconds east of UTC (UTC+8)
+temp_pack_max = 30               # Exploration bag slots to start with; Atlas boxes add more
+
+[auth]
+# Lifetime of a login token from the account login, in seconds. The game sends it to the gate
+# at login and again on every reconnect; after it expires, or after a newer login of the same
+# account, the gate refuses it (INVALID_TOKEN) and the game returns to the login screen.
+token_ttl = 43200
+
+# The launcher's account service: register, log in, a game token per start.
+# HTTPS only. Without this section, the account service doesn't run at all.
+[account]
+listen = "127.0.0.1:18443"
+cert = "var/tls/cert.pem"   # PEM; a renewed certificate is picked up without a restart
+key = "var/tls/key.pem"
+# public_port = 18443       # if players connect on another port than listen's (forwarded)
+# device_days = 30          # days a launcher stays logged in after its last use
+
+# Where each service listens. Players reach them by the addresses in [public]; the dispatch
+# by the address the launcher writes into the game.
+[listen]
+dispatch = "127.0.0.1:18881"
+gate = "127.0.0.1:11001"
+clientlog = "127.0.0.1:21001"
+pay = "127.0.0.1:19701"
+
+# What the dispatch tells the game: the services as players reach them (e.g.
+# play.bugfield.org:11001, not [listen]'s address), and where update files and pictures are.
+[public]
+gate = "127.0.0.1:11001"
+clientlog = "127.0.0.1:21001"
+pay_url = "http://127.0.0.1:19701"
+hot_oss_url = "http://127.0.0.1:18890/Resources"   # The update host (BugfieldTools server.sh updates)
+# photo_share_cdn_url = "http://127.0.10.3/photos"
+notice_pictures = "http://127.0.0.1:18881/Notices"   # Notice pictures, served by the dispatch
+
+# How players share a scene. How many players a channel takes is the game's own rule (its
+# GlobalConfig): matchmaking fills a public channel to 30, a channel picked by number takes up
+# to 50, following a player up to 70; the stage scene (1000, open 19-24 server time) 100/120/150.
+[world]
+view = 150               # Others one client is shown at once, the nearest; 150 = everyone
+view_slack = 8           # A shown player stays shown while among the nearest view + slack
+tick_ms = 250            # Movement is relayed in rounds this far apart (4 a second)
+view_every = 4           # Who sees whom is worked out again every this many rounds (1 s)
+tod_every_s = 61         # How often the time of day is pushed
+stage_always_open = false  # true: the stage scene at any hour
+
+# What one keychain (supply box) claim gives; no client table holds it. When the next reward
+# is ready is the game's own rule (GlobalConfig SupplyBox_Random_Time: 10-30 minutes).
+[keychain]
+rewards = [
+    { item = 101, min = 67, max = 813, chance = 0.75 },   # Gold
+    { item = 109, min = 190, max = 667, chance = 0.75 },
+    { item = 102, min = 1, max = 1, chance = 0.5 },       # Starstone
+]
+
+# The EXP each team character gets for a won field fight, by player level, as [level, EXP].
+# A level between two entries is interpolated linearly. It doesn't depend on the map, the
+# fight, the team or the world level. No client table holds it.
+# A monster killed in a field drops items kill_drop_percent times in 100 at the full kill drop
+# rate; a field encounter carries a chest encounter_chest_percent times in 100 each time it
+# appears. No client table holds them.
+[battle]
+team_exp = [[8, 225], [50, 1012]]
+kill_drop_percent = 35
+encounter_chest_percent = 10
+
+# Exploration fatigue: the Treasure Chest Spawn Points (item 115) and Combat Drop Points
+# (item 116) a game day raises a player to; each point is 1% of the chest / kill drop rate, up
+# to 100%.  No client table holds them.
+[fatigue]
+daily_chest_points = 140
+daily_kill_points = 235
+
+# Wish Fragments for play: a Stamina spend gives 20 stamina_percent times in 100, a fishing cast
+# 5 fishing_percent times in 100. No client table holds them.
+[fragments]
+stamina_percent = 100
+fishing_percent = 17
+
+# The server's log, var/log/server.log: one JSON line an event.  At max_mb megabytes the file
+# becomes server.log.1 (older ones move up a number) and a new one starts; keep of them stay.
+# requests: also the lines every request brings (gate-in, http, tcp-data), for development: they
+# grow with the players.  Refused requests and errors are logged either way.
+[log]
+requests = false
+max_mb = 200
+keep = 7

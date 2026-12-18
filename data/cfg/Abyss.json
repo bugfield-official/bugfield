@@ -1,0 +1,6416 @@
+{
+"AbyssSeason": {
+"datas": [
+{
+"ID": 1,
+"StartTime": "2025-11-06 08:00:00",
+"EndTime": "2025-11-26 22:00:00",
+"SeasonStage": 10001,
+"SeasonAchieve": 10001,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 2,
+"StartTime": "2025-11-27 08:00:00",
+"EndTime": "2025-12-17 22:00:00",
+"SeasonStage": 10002,
+"SeasonAchieve": 10002,
+"NpcID": 10006,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 3,
+"StartTime": "2025-12-18 08:00:00",
+"EndTime": "2026-01-07 22:00:00",
+"SeasonStage": 10003,
+"SeasonAchieve": 10003,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 4,
+"StartTime": "2026-01-08 08:00:00",
+"EndTime": "2026-01-30 22:00:00",
+"SeasonStage": 10004,
+"SeasonAchieve": 10004,
+"NpcID": 10006,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 5,
+"StartTime": "2026-01-31 08:00:00",
+"EndTime": "2026-02-20 22:00:00",
+"SeasonStage": 10005,
+"SeasonAchieve": 10005,
+"NpcID": 10006,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 6,
+"StartTime": "2026-02-21 08:00:00",
+"EndTime": "2026-03-13 22:00:00",
+"SeasonStage": 10006,
+"SeasonAchieve": 10006,
+"NpcID": 10007,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 7,
+"StartTime": "2026-03-14 08:00:00",
+"EndTime": "2026-04-03 22:00:00",
+"SeasonStage": 10007,
+"SeasonAchieve": 10007,
+"NpcID": 10008,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 8,
+"StartTime": "2026-04-04 08:00:00",
+"EndTime": "2026-04-24 22:00:00",
+"SeasonStage": 10008,
+"SeasonAchieve": 10008,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 9,
+"StartTime": "2026-04-25 08:00:00",
+"EndTime": "2026-05-15 22:00:00",
+"SeasonStage": 10009,
+"SeasonAchieve": 10009,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 10,
+"StartTime": "2026-05-16 08:00:00",
+"EndTime": "2026-06-05 22:00:00",
+"SeasonStage": 10010,
+"SeasonAchieve": 10010,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 11,
+"StartTime": "2026-06-06 08:00:00",
+"EndTime": "2026-06-26 22:00:00",
+"SeasonStage": 10011,
+"SeasonAchieve": 10011,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 12,
+"StartTime": "2026-06-27 08:00:00",
+"EndTime": "2026-07-17 22:00:00",
+"SeasonStage": 10012,
+"SeasonAchieve": 10012,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 13,
+"StartTime": "2026-07-18 08:00:00",
+"EndTime": "2026-08-07 22:00:00",
+"SeasonStage": 10013,
+"SeasonAchieve": 10013,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 14,
+"StartTime": "2026-08-08 08:00:00",
+"EndTime": "2026-08-28 22:00:00",
+"SeasonStage": 10014,
+"SeasonAchieve": 10014,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 15,
+"StartTime": "2026-08-29 08:00:00",
+"EndTime": "2026-09-18 22:00:00",
+"SeasonStage": 10015,
+"SeasonAchieve": 10015,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 16,
+"StartTime": "2026-09-19 08:00:00",
+"EndTime": "2026-10-09 22:00:00",
+"SeasonStage": 10016,
+"SeasonAchieve": 10016,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 17,
+"StartTime": "2026-10-10 08:00:00",
+"EndTime": "2026-10-30 22:00:00",
+"SeasonStage": 10017,
+"SeasonAchieve": 10017,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 18,
+"StartTime": "2026-10-31 08:00:00",
+"EndTime": "2026-11-20 22:00:00",
+"SeasonStage": 10018,
+"SeasonAchieve": 10018,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 19,
+"StartTime": "2026-11-21 08:00:00",
+"EndTime": "2026-12-11 22:00:00",
+"SeasonStage": 10019,
+"SeasonAchieve": 10019,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 20,
+"StartTime": "2026-12-12 08:00:00",
+"EndTime": "2027-01-01 22:00:00",
+"SeasonStage": 10020,
+"SeasonAchieve": 10020,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 21,
+"StartTime": "2027-01-02 22:00:00",
+"EndTime": "2027-01-22 22:00:00",
+"SeasonStage": 10021,
+"SeasonAchieve": 10021,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 22,
+"StartTime": "2027-01-23 08:00:00",
+"EndTime": "2027-02-12 22:00:00",
+"SeasonStage": 10022,
+"SeasonAchieve": 10022,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 23,
+"StartTime": "2027-02-13 08:00:00",
+"EndTime": "2027-03-05 22:00:00",
+"SeasonStage": 10023,
+"SeasonAchieve": 10023,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 24,
+"StartTime": "2027-03-06 08:00:00",
+"EndTime": "2027-03-26 22:00:00",
+"SeasonStage": 10024,
+"SeasonAchieve": 10024,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 25,
+"StartTime": "2027-03-27 08:00:00",
+"EndTime": "2027-04-16 22:00:00",
+"SeasonStage": 10025,
+"SeasonAchieve": 10025,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 26,
+"StartTime": "2027-04-17 08:00:00",
+"EndTime": "2027-05-07 22:00:00",
+"SeasonStage": 10026,
+"SeasonAchieve": 10026,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 27,
+"StartTime": "2027-05-08 08:00:00",
+"EndTime": "2027-05-28 22:00:00",
+"SeasonStage": 10027,
+"SeasonAchieve": 10027,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 28,
+"StartTime": "2027-05-29 08:00:00",
+"EndTime": "2027-06-18 22:00:00",
+"SeasonStage": 10028,
+"SeasonAchieve": 10028,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 29,
+"StartTime": "2027-06-19 08:00:00",
+"EndTime": "2027-07-09 22:00:00",
+"SeasonStage": 10029,
+"SeasonAchieve": 10029,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 30,
+"StartTime": "2027-07-10 08:00:00",
+"EndTime": "2027-07-30 22:00:00",
+"SeasonStage": 10030,
+"SeasonAchieve": 10030,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 31,
+"StartTime": "2027-07-31 08:00:00",
+"EndTime": "2027-08-20 22:00:00",
+"SeasonStage": 10031,
+"SeasonAchieve": 10031,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 32,
+"StartTime": "2027-08-21 08:00:00",
+"EndTime": "2027-09-10 22:00:00",
+"SeasonStage": 10032,
+"SeasonAchieve": 10032,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 33,
+"StartTime": "2027-09-11 08:00:00",
+"EndTime": "2027-10-01 22:00:00",
+"SeasonStage": 10033,
+"SeasonAchieve": 10033,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 34,
+"StartTime": "2027-10-02 08:00:00",
+"EndTime": "2027-10-22 22:00:00",
+"SeasonStage": 10034,
+"SeasonAchieve": 10034,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 35,
+"StartTime": "2027-10-23 08:00:00",
+"EndTime": "2027-11-12 22:00:00",
+"SeasonStage": 10035,
+"SeasonAchieve": 10035,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 36,
+"StartTime": "2027-11-13 08:00:00",
+"EndTime": "2027-12-03 22:00:00",
+"SeasonStage": 10036,
+"SeasonAchieve": 10036,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 37,
+"StartTime": "2027-12-04 08:00:00",
+"EndTime": "2027-12-24 22:00:00",
+"SeasonStage": 10037,
+"SeasonAchieve": 10037,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 38,
+"StartTime": "2027-12-25 08:00:00",
+"EndTime": "2028-01-14 22:00:00",
+"SeasonStage": 10038,
+"SeasonAchieve": 10038,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 39,
+"StartTime": "2028-01-15 08:00:00",
+"EndTime": "2028-02-04 22:00:00",
+"SeasonStage": 10039,
+"SeasonAchieve": 10039,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 40,
+"StartTime": "2028-02-05 08:00:00",
+"EndTime": "2028-02-25 22:00:00",
+"SeasonStage": 10040,
+"SeasonAchieve": 10040,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 41,
+"StartTime": "2028-02-26 08:00:00",
+"EndTime": "2028-03-17 22:00:00",
+"SeasonStage": 10041,
+"SeasonAchieve": 10041,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 42,
+"StartTime": "2028-03-18 08:00:00",
+"EndTime": "2028-04-07 22:00:00",
+"SeasonStage": 10042,
+"SeasonAchieve": 10042,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 43,
+"StartTime": "2028-04-08 08:00:00",
+"EndTime": "2028-04-28 22:00:00",
+"SeasonStage": 10043,
+"SeasonAchieve": 10043,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 44,
+"StartTime": "2028-04-29 08:00:00",
+"EndTime": "2028-05-19 22:00:00",
+"SeasonStage": 10044,
+"SeasonAchieve": 10044,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 45,
+"StartTime": "2028-05-20 08:00:00",
+"EndTime": "2028-06-09 22:00:00",
+"SeasonStage": 10045,
+"SeasonAchieve": 10045,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 46,
+"StartTime": "2028-06-10 08:00:00",
+"EndTime": "2028-06-30 22:00:00",
+"SeasonStage": 10046,
+"SeasonAchieve": 10046,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 47,
+"StartTime": "2028-07-01 08:00:00",
+"EndTime": "2028-07-21 22:00:00",
+"SeasonStage": 10047,
+"SeasonAchieve": 10047,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 48,
+"StartTime": "2028-07-22 08:00:00",
+"EndTime": "2028-08-11 22:00:00",
+"SeasonStage": 10048,
+"SeasonAchieve": 10048,
+"NpcID": 10005,
+"UnlockDungeonID": 99030012
+},
+{
+"ID": 9000001,
+"SeasonStage": 1000,
+"SeasonAchieve": 1000,
+"NpcID": 10006
+}
+]
+},
+"AbyssStage": {
+"datas": [
+{
+"ID": 1000,
+"AbyssStageGroupInfo": [
+{
+"TextID": 1001,
+"IconID": 1001,
+"DungeonID": 99030001,
+"NewElementType1": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1002,
+"IconID": 1002,
+"DungeonID": 99030002,
+"NewElementType1": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1003,
+"IconID": 1003,
+"DungeonID": 99030003,
+"NewElementType1": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1004,
+"IconID": 1004,
+"DungeonID": 99030004,
+"NewElementType1": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1005,
+"IconID": 1005,
+"DungeonID": 99030005,
+"NewElementType1": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1006,
+"IconID": 1006,
+"DungeonID": 99030006,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1007,
+"IconID": 1007,
+"DungeonID": 99030007,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1008,
+"IconID": 1008,
+"DungeonID": 99030008,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1009,
+"IconID": 1009,
+"DungeonID": 99030009,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1010,
+"IconID": 1010,
+"DungeonID": 99030010,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1011,
+"IconID": 1011,
+"DungeonID": 99030011,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 1012,
+"IconID": 1012,
+"DungeonID": 99030012,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10001,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10011,
+"IconID": 10011,
+"DungeonID": 99030101,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10012,
+"IconID": 10012,
+"DungeonID": 99030102,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10013,
+"IconID": 10013,
+"DungeonID": 99030103,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10014,
+"IconID": 10013,
+"DungeonID": 99030104,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10002,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10021,
+"IconID": 10021,
+"DungeonID": 99030201,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10022,
+"IconID": 10022,
+"DungeonID": 99030202,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10023,
+"IconID": 10023,
+"DungeonID": 99030203,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10014,
+"IconID": 10013,
+"DungeonID": 99030204,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10003,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10031,
+"IconID": 10031,
+"DungeonID": 99030301,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10032,
+"IconID": 10032,
+"DungeonID": 99030302,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10033,
+"IconID": 10033,
+"DungeonID": 99030303,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10014,
+"IconID": 10013,
+"DungeonID": 99030304,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10004,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10041,
+"IconID": 10041,
+"DungeonID": 99030401,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10042,
+"IconID": 10042,
+"DungeonID": 99030402,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10043,
+"IconID": 10043,
+"DungeonID": 99030403,
+"IsDoubleTeam": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10044,
+"IconID": 10044,
+"DungeonID": 99030404,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10005,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10051,
+"IconID": 10051,
+"DungeonID": 99030501,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10052,
+"IconID": 10052,
+"DungeonID": 99030502,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10053,
+"IconID": 10053,
+"DungeonID": 99030503,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10054,
+"IconID": 10054,
+"DungeonID": 99030504,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10006,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10061,
+"IconID": 10061,
+"DungeonID": 99030601,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10062,
+"IconID": 10062,
+"DungeonID": 99030602,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10063,
+"IconID": 10063,
+"DungeonID": 99030603,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10064,
+"IconID": 10064,
+"DungeonID": 99030604,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10007,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10071,
+"IconID": 10061,
+"DungeonID": 99030701,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10072,
+"IconID": 10062,
+"DungeonID": 99030702,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10073,
+"IconID": 10063,
+"DungeonID": 99030703,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10074,
+"IconID": 10064,
+"DungeonID": 99030704,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10008,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10081,
+"IconID": 10061,
+"DungeonID": 99030801,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10082,
+"IconID": 10062,
+"DungeonID": 99030802,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10083,
+"IconID": 10063,
+"DungeonID": 99030803,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10084,
+"IconID": 10064,
+"DungeonID": 99030804,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10009,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99030901,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99030902,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99030903,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99030904,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10010,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031001,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031002,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031003,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031004,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10011,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031101,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031102,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031103,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031104,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10012,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031201,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031202,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031203,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031204,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10013,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031301,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031302,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031303,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031304,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10014,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031401,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031402,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031403,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031404,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10015,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031501,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031502,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031503,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031504,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10016,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031601,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031602,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031603,
+"IsDoubleTeam": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031604,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10017,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031701,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031702,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031703,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031704,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10018,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031801,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031802,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031803,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031804,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10019,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99031901,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99031902,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99031903,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99031904,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10020,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032001,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032002,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032003,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032004,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10021,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032101,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032102,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032103,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032104,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10022,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032201,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032202,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032203,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032204,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10023,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032301,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032302,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032303,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032304,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10024,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032401,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032402,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032403,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032404,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10025,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032501,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032502,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032503,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032504,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10026,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032601,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032602,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032603,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032604,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10027,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032701,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032702,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032703,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032704,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10028,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032801,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032802,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032803,
+"IsDoubleTeam": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032804,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10029,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99032901,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99032902,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99032903,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99032904,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10030,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033001,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033002,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033003,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033004,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10031,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033101,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033102,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033103,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033104,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10032,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033201,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033202,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033203,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033204,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10033,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033301,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033302,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033303,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033304,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10034,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033401,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033402,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033403,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033404,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10035,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033501,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033502,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033503,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033504,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10036,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033601,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033602,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033603,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033604,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10037,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033701,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033702,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033703,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033704,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 1,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10038,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033801,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033802,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033803,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033804,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10039,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99033901,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99033902,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99033903,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99033904,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10040,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034001,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034002,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034003,
+"IsDoubleTeam": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034004,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 5,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10041,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034101,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034102,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034103,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034104,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10042,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034201,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034202,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034203,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034204,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 4,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10043,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034301,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034302,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034303,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034304,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10044,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034401,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034402,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034403,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034404,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10045,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034501,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034502,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034503,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034504,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10046,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034601,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034602,
+"IsDoubleTeam": true,
+"NewElementType1": 2,
+"NewElementType2": 3,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034603,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034604,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 4,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10047,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034701,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034702,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034703,
+"IsDoubleTeam": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034704,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 1,
+"NewElementType2": 5,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+},
+{
+"ID": 10048,
+"AbyssStageGroupInfo": [
+{
+"TextID": 10091,
+"IconID": 10061,
+"DungeonID": 99034801,
+"IsDoubleTeam": true,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10092,
+"IconID": 10062,
+"DungeonID": 99034802,
+"IsDoubleTeam": true,
+"NewElementType1": 4,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10093,
+"IconID": 10063,
+"DungeonID": 99034803,
+"IsDoubleTeam": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+},
+{
+"TextID": 10094,
+"IconID": 10064,
+"DungeonID": 99034804,
+"IsDoubleTeam": true,
+"IsChallengeDungeon": true,
+"NewElementType1": 3,
+"NewElementType2": 2,
+"NewUpTag1": 1,
+"NewUpTag2": 2,
+"NewUpTag3": 3,
+"NewUpTag4": 4,
+"NewDownTag1": 1,
+"NewDownTag2": 2,
+"NewDownTag3": 3,
+"NewDownTag4": 4
+}
+]
+}
+]
+},
+"SeasonAchieve": {
+"datas": [
+{
+"ID": 1000,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17010001,
+"RewardID": 5010010,
+"IconID": 17010001
+},
+{
+"AchieveID": 17010002,
+"RewardID": 5010020,
+"IconID": 17010002
+},
+{
+"AchieveID": 17010003,
+"RewardID": 5010030,
+"IconID": 17010003
+},
+{
+"AchieveID": 17010004,
+"RewardID": 5010040,
+"IconID": 17010004
+},
+{
+"AchieveID": 17010005,
+"RewardID": 5010050,
+"IconID": 17010005
+},
+{
+"AchieveID": 17010006,
+"RewardID": 5010060,
+"IconID": 17010006
+},
+{
+"AchieveID": 17010007,
+"RewardID": 5010070,
+"IconID": 17010007
+},
+{
+"AchieveID": 17010008,
+"RewardID": 5010080,
+"IconID": 17010008
+},
+{
+"AchieveID": 17010009,
+"RewardID": 5010090,
+"IconID": 17010009
+},
+{
+"AchieveID": 17010010,
+"RewardID": 5010100,
+"IconID": 17010010
+},
+{
+"AchieveID": 17010011,
+"RewardID": 5010110,
+"IconID": 17010011
+},
+{
+"AchieveID": 17010012,
+"RewardID": 5010120,
+"IconID": 17010012
+},
+{
+"AchieveID": 17020001,
+"RewardID": 5020010,
+"IconID": 17020001
+},
+{
+"AchieveID": 17020002,
+"RewardID": 5020020,
+"IconID": 17020002
+},
+{
+"AchieveID": 17020003,
+"RewardID": 5020030,
+"IconID": 17020003
+},
+{
+"AchieveID": 17020004,
+"RewardID": 5020040,
+"IconID": 17020004
+},
+{
+"AchieveID": 17020005,
+"RewardID": 5020050,
+"IconID": 17020005
+},
+{
+"AchieveID": 17020006,
+"RewardID": 5020060,
+"IconID": 17020006
+},
+{
+"AchieveID": 17020007,
+"RewardID": 5020070,
+"IconID": 17020007
+},
+{
+"AchieveID": 17020008,
+"RewardID": 5020080,
+"IconID": 17020008
+},
+{
+"AchieveID": 17020009,
+"RewardID": 5020090,
+"IconID": 17020009
+},
+{
+"AchieveID": 17020010,
+"RewardID": 5020100,
+"IconID": 17020010
+},
+{
+"AchieveID": 17020011,
+"RewardID": 5020110,
+"IconID": 17020011
+},
+{
+"AchieveID": 17020012,
+"RewardID": 5020120,
+"IconID": 17020012
+}
+]
+},
+{
+"ID": 10001,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5030510,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5030520,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5030530,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5030540,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5030550,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5030560,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5030570,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5030580,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200101,
+"RewardID": 5030590,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10002,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5030610,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5030620,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5030630,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5030640,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5030650,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5030660,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5030670,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5030680,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200201,
+"RewardID": 5030690,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10003,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5030710,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5030720,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5030730,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5030740,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5030750,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5030760,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5030770,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5030780,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200301,
+"RewardID": 5030790,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10004,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5030410,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5030420,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5030430,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5030440,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5030450,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5030460,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5030470,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5030480,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200401,
+"RewardID": 5030490,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10005,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031010,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031020,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031030,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031040,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031050,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031060,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031070,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031080,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200501,
+"RewardID": 5031090,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10006,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031110,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031120,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031130,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031140,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031150,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031160,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031170,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031180,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200601,
+"RewardID": 5031190,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10007,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031210,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031220,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031230,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031240,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031250,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031260,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031270,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031280,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200701,
+"RewardID": 5031290,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10008,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5030810,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5030820,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5030830,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5030840,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5030850,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5030860,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5030870,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5030880,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200801,
+"RewardID": 5030890,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10009,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5030910,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5030920,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5030930,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5030940,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5030950,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5030960,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5030970,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5030980,
+"IconID": 17100108
+},
+{
+"AchieveID": 17200901,
+"RewardID": 5030990,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10010,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031310,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031320,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031330,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031340,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031350,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031360,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031370,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031380,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201001,
+"RewardID": 5031390,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10011,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031410,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031420,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031430,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031440,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031450,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031460,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031470,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031480,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201101,
+"RewardID": 5031490,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10012,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031510,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031520,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031530,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031540,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031550,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031560,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031570,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031580,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201201,
+"RewardID": 5031590,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10013,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031610,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031620,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031630,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031640,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031650,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031660,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031670,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031680,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201301,
+"RewardID": 5031690,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10014,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031710,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031720,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031730,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031740,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031750,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031760,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031770,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031780,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201401,
+"RewardID": 5031790,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10015,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031810,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031820,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031830,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031840,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031850,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031860,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031870,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031880,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201501,
+"RewardID": 5031890,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10016,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5031910,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5031920,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5031930,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5031940,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5031950,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5031960,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5031970,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5031980,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201601,
+"RewardID": 5031990,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10017,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032010,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032020,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032030,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032040,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032050,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032060,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032070,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032080,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201701,
+"RewardID": 5032090,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10018,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032110,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032120,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032130,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032140,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032150,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032160,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032170,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032180,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201801,
+"RewardID": 5032190,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10019,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032210,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032220,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032230,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032240,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032250,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032260,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032270,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032280,
+"IconID": 17100108
+},
+{
+"AchieveID": 17201901,
+"RewardID": 5032290,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10020,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032310,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032320,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032330,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032340,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032350,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032360,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032370,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032380,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202001,
+"RewardID": 5032390,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10021,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032410,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032420,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032430,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032440,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032450,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032460,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032470,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032480,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202101,
+"RewardID": 5032490,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10022,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032210,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032220,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032230,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032240,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032250,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032260,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032270,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032280,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202201,
+"RewardID": 5032290,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10023,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032310,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032320,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032330,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032340,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032350,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032360,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032370,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032380,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202301,
+"RewardID": 5032390,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10024,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032410,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032420,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032430,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032440,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032450,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032460,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032470,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032480,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202401,
+"RewardID": 5032490,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10025,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032510,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032520,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032530,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032540,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032550,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032560,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032570,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032580,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202501,
+"RewardID": 5032590,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10026,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032610,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032620,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032630,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032640,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032650,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032660,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032670,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032680,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202601,
+"RewardID": 5032690,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10027,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032710,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032720,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032730,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032740,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032750,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032760,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032770,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032780,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202701,
+"RewardID": 5032790,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10028,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032810,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032820,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032830,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032840,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032850,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032860,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032870,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032880,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202801,
+"RewardID": 5032890,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10029,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5032910,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5032920,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5032930,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5032940,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5032950,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5032960,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5032970,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5032980,
+"IconID": 17100108
+},
+{
+"AchieveID": 17202901,
+"RewardID": 5032990,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10030,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033010,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033020,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033030,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033040,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033050,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033060,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033070,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033080,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203001,
+"RewardID": 5033090,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10031,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033110,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033120,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033130,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033140,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033150,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033160,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033170,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033180,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203101,
+"RewardID": 5033190,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10032,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033210,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033220,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033230,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033240,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033250,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033260,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033270,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033280,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203201,
+"RewardID": 5033290,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10033,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033310,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033320,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033330,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033340,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033350,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033360,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033370,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033380,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203301,
+"RewardID": 5033390,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10034,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033410,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033420,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033430,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033440,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033450,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033460,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033470,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033480,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203401,
+"RewardID": 5033490,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10035,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033510,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033520,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033530,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033540,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033550,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033560,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033570,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033580,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203501,
+"RewardID": 5033590,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10036,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033610,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033620,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033630,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033640,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033650,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033660,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033670,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033680,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203601,
+"RewardID": 5033690,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10037,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033710,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033720,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033730,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033740,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033750,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033760,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033770,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033780,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203701,
+"RewardID": 5033790,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10038,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033810,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033820,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033830,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033840,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033850,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033860,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033870,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033880,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203801,
+"RewardID": 5033890,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10039,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5033910,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5033920,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5033930,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5033940,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5033950,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5033960,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5033970,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5033980,
+"IconID": 17100108
+},
+{
+"AchieveID": 17203901,
+"RewardID": 5033990,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10040,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034010,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034020,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034030,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034040,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034050,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034060,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034070,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034080,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204001,
+"RewardID": 5034090,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10041,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034110,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034120,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034130,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034140,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034150,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034160,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034170,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034180,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204101,
+"RewardID": 5034190,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10042,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034210,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034220,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034230,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034240,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034250,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034260,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034270,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034280,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204201,
+"RewardID": 5034290,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10043,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034310,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034320,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034330,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034340,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034350,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034360,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034370,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034380,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204301,
+"RewardID": 5034390,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10044,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034410,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034420,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034430,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034440,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034450,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034460,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034470,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034480,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204401,
+"RewardID": 5034490,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10045,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034510,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034520,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034530,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034540,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034550,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034560,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034570,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034580,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204501,
+"RewardID": 5034590,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10046,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034610,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034620,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034630,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034640,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034650,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034660,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034670,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034680,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204601,
+"RewardID": 5034690,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10047,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034710,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034720,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034730,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034740,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034750,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034760,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034770,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034780,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204701,
+"RewardID": 5034790,
+"IconID": 17100108
+}
+]
+},
+{
+"ID": 10048,
+"SeasonAchieveGroupInfo": [
+{
+"AchieveID": 17100101,
+"RewardID": 5034810,
+"IconID": 17100101
+},
+{
+"AchieveID": 17100102,
+"RewardID": 5034820,
+"IconID": 17100102
+},
+{
+"AchieveID": 17100103,
+"RewardID": 5034830,
+"IconID": 17100103
+},
+{
+"AchieveID": 17100104,
+"RewardID": 5034840,
+"IconID": 17100104
+},
+{
+"AchieveID": 17100105,
+"RewardID": 5034850,
+"IconID": 17100105
+},
+{
+"AchieveID": 17100106,
+"RewardID": 5034860,
+"IconID": 17100106
+},
+{
+"AchieveID": 17100107,
+"RewardID": 5034870,
+"IconID": 17100107
+},
+{
+"AchieveID": 17100108,
+"RewardID": 5034880,
+"IconID": 17100108
+},
+{
+"AchieveID": 17204801,
+"RewardID": 5034890,
+"IconID": 17100108
+}
+]
+}
+]
+}
+}

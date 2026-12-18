@@ -1,0 +1,49 @@
+[package]
+name = "bugfield"
+version = "1.0.0"
+edition = "2024"
+description = "Bugfield: OverField game server replication"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "bugfield-server"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+argon2 = "0.6"
+hex = "0.4.3"
+prost = "0.14.6"
+rand = "0.10.4"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+sha2 = "0.11.1"
+snap = "1.1.2"
+thiserror = "2.0.21"
+tikv-jemalloc-ctl = { version = "0.7.0", features = ["stats"] }
+tikv-jemallocator = { version = "0.7.0", features = ["background_threads"] }
+# TLS for the account service: aws-lc-rs, whose default key exchange is the post-quantum
+# hybrid X25519MLKEM768 (X25519 alone with a client that lacks it).
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12", "logging"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal", "fs"] }
+toml = "1.2.2"
+
+[build-dependencies]
+heck = "0.5.0"
+prost = "0.14.6"
+prost-build = "0.14.6"
+prost-types = "0.14.6"
+serde_json = "1.0.154"
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+tempfile = "3.27.0"
+
+[profile.release]
+debug = 1

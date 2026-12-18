@@ -1,0 +1,614 @@
+use bugfield::game::periods::Period;
+use bugfield::log::unix_now;
+use bugfield::proto::{Status, pb};
+use bugfield::store::{Db, ShopGridRow};
+
+use crate::common::{Client, give, held, login, next_named, reply_named, server, server_with};
+
+fn counts(p: &pb::PackNotice) -> Vec<(u32, i64)> {
+    p.items
+        .iter()
+        .filter_map(|d| d.main_item.as_ref())
+        .filter_map(|i| match &i.item {
+            Some(pb::item_info::Item::BaseItem(b)) => Some((i.item_id, b.num)),
+            _ => None,
+        })
+        .collect()
+}
+
+const BOOK: u32 = 191; // EXP book: shop 600, grid 219, 4 x currency 112, 50 a month
+const COIN: u32 = 112;
+
+fn buy(n: u32) -> pb::ShopBuyReq {
+    pb::ShopBuyReq {
+        shop_id: 600,
+        grid_id: 219,
+        buy_times: n,
+        item_id: BOOK,
+    }
+}
+
+#[tokio::test]
+async fn buying_spends_the_price_and_counts_the_limit() {
+    // "rich" has 10 coins, "poor" none.
+    let (srv, players) = server_with(&["poor", "rich"], |db, ps| {
+        give(db, ps[1].player_id, COIN, 10)
+    })
+    .await;
+    let (mut poor, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+
+    // The shop lists the grid with its offer.
+    poor.send(&pb::ShopInfoReq { shop_id: 600 }).await;
+    let info = poor.recv_one().await.msg::<pb::ShopInfoRsp>();
+    let g = info.grids.iter().find(|g| g.grid_id == 219).unwrap();
+    assert_eq!(
+        (g.id, g.pool_id, g.pool_index, g.buy_times),
+        (600, 678, 1, 0)
+    );
+
+    // No currency: refused.
+    poor.send(&buy(1)).await;
+    assert_eq!(
+        poor.recv_one().await.msg::<pb::ShopBuyRsp>().status,
+        Status::ItemNotEnough as i32
+    );
+
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    c.send(&buy(2)).await;
+    let got = c.recv(2).await;
+    let rsp = got[0].msg::<pb::ShopBuyRsp>();
+    assert_eq!(rsp.status, Status::Ok as i32);
+    assert_eq!(rsp.grids.unwrap().buy_times, 2);
+    let gained = rsp.items[0].main_item.as_ref().unwrap();
+    assert_eq!(gained.item_id, BOOK);
+    let pack = got[1].msg::<pb::PackNotice>();
+    let mut totals = counts(&pack);
+    totals.sort();
+    assert_eq!(totals, [(COIN, 2), (BOOK, 2)], "8 spent, 2 books");
+
+    // The month's limit is 50: 2 + 49 is too many.
+    c.send(&buy(49)).await;
+    assert_eq!(
+        c.recv_one().await.msg::<pb::ShopBuyRsp>().status,
+        Status::ShopGridBuyNumLimit as i32
+    );
+    // The count is kept.
+    c.send(&pb::ShopInfoReq { shop_id: 600 }).await;
+    let info = c.recv_one().await.msg::<pb::ShopInfoRsp>();
+    let g = info.grids.iter().find(|g| g.grid_id == 219).unwrap();
+    assert_eq!(g.buy_times, 2);
+
+    // The wrong item, and a real-money product.
+    c.send(&pb::ShopBuyReq {
+        item_id: 4_011_013,
+        ..buy(1)
+    })
+    .await;
+    assert_eq!(
+        c.recv_one().await.msg::<pb::ShopBuyRsp>().status,
+        Status::BadReq as i32
+    );
+    // A rhombite pack (real money): added for free, as the task allows.
+    c.send(&pb::ShopBuyReq {
+        shop_id: 100,
+        grid_id: 1,
+        buy_times: 1,
+        item_id: 0,
+    })
+    .await;
+    let topup = c.recv_one().await.msg::<pb::ShopBuyRsp>();
+    assert_eq!(topup.status, Status::Ok as i32);
+    let got: Vec<u32> = topup
+        .items
+        .iter()
+        .filter_map(|d| d.main_item.as_ref())
+        .map(|m| m.item_id)
+        .collect();
+    assert!(got.contains(&108), "rhombites: {got:?}");
+}
+
+const STARSTONE: u32 = 102;
+const SKIN_COUPON: u32 = 107;
+
+/// Shop 500's grid 3: 3 Skin Coupons for 1 Starstone, no limit per period.
+fn coupons(n: u32) -> pb::ShopBuyReq {
+    pb::ShopBuyReq {
+        shop_id: 500,
+        grid_id: 3,
+        buy_times: n,
+        item_id: SKIN_COUPON,
+    }
+}
+
+/// One purchase buys at most ShopBuy_Item_MaxNum (9999), even from a grid without a limit:
+/// 9999 at once is paid and given in full; one more, or any larger count, is
+/// SHOP_SINGLE_BUY_NUM_LIMIT with nothing spent or counted.
+#[tokio::test]
+async fn one_purchase_buys_at_most_9999() {
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        give(db, ps[0].player_id, STARSTONE, 10_000)
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    for n in [10_000, 1 << 31, u32::MAX] {
+        c.send(&coupons(n)).await;
+        let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+        assert_eq!(rsp.status, Status::ShopSingleBuyNumLimit as i32, "{n}");
+    }
+    assert_eq!(listed(&mut c, 500, 3).await, (503, 0), "nothing counted");
+
+    c.send(&coupons(9999)).await;
+    let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+    assert_eq!(rsp.status, Status::Ok as i32);
+    assert_eq!(rsp.grids.unwrap().buy_times, 9999);
+    let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    let mut totals = counts(&pack);
+    totals.sort();
+    assert_eq!(totals, [(STARSTONE, 1), (SKIN_COUPON, 29_997)]);
+
+    drop(c);
+    let (_, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&frames, STARSTONE), 1, "kept after relogin");
+    assert_eq!(held(&frames, SKIN_COUPON), 29_997);
+}
+
+/// A count that would wrap the period's tally past u32 is still refused: at the most one
+/// purchase allows (9999) it is the grid's limit (SHOP_GRID_BUY_NUM_LIMIT), above that the
+/// single-purchase limit; either way the tally and the coins stay as they were.
+#[tokio::test]
+async fn a_count_past_a_grids_limit_is_refused_at_any_size() {
+    let (srv, players) = server_with(&["a"], |db, ps| give(db, ps[0].player_id, COIN, 10)).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    c.send(&buy(2)).await;
+    let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+    assert_eq!(rsp.status, Status::Ok as i32);
+
+    for (n, refused) in [
+        (9999, Status::ShopGridBuyNumLimit),
+        (u32::MAX - 1, Status::ShopSingleBuyNumLimit), // 2 + this wraps to 0
+        (u32::MAX, Status::ShopSingleBuyNumLimit),
+    ] {
+        c.send(&buy(n)).await;
+        let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+        assert_eq!(rsp.status, refused as i32, "{n}");
+    }
+    assert_eq!(listed(&mut c, 600, 219).await.1, 2, "the tally is kept");
+    drop(c);
+    let (_, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&frames, COIN), 2, "only the first purchase paid");
+    assert_eq!(held(&frames, BOOK), 2);
+}
+
+/// A real-money product outside the top-up shop costs rhombites at the top-up rate (Price /
+/// 10): shop 200's pack (Price 3000) costs 300, and without them it is ITEM_NOT_ENOUGH.
+#[tokio::test]
+async fn other_real_money_products_cost_rhombites() {
+    const RHOMBITE: u32 = 108;
+    let (srv, players) = server_with(&["poor", "rich"], |db, ps| {
+        give(db, ps[1].player_id, RHOMBITE, 350)
+    })
+    .await;
+    let pack = pb::ShopBuyReq {
+        shop_id: 200,
+        grid_id: 1,
+        buy_times: 1,
+        item_id: 0,
+    };
+    let (mut poor, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    poor.send(&pack).await;
+    let refused = poor.recv_one().await.msg::<pb::ShopBuyRsp>();
+    assert_eq!(refused.status, Status::ItemNotEnough as i32);
+
+    let (mut rich, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    rich.send(&pack).await;
+    let got = rich.recv_one().await.msg::<pb::ShopBuyRsp>();
+    assert_eq!(got.status, Status::Ok as i32);
+    let pack_notice = rich.recv_one().await.msg::<pb::PackNotice>();
+    let left = counts(&pack_notice)
+        .into_iter()
+        .find(|&(id, _)| id == RHOMBITE)
+        .map(|(_, n)| n);
+    assert_eq!(
+        left,
+        Some(350 - 300 + 300),
+        "300 paid, the pack's 300 gained"
+    );
+}
+
+/// Starstones short of a price are made up with rhombites, one each: ten recruit tickets
+/// (shop 500, 150 starstones each) with 900 starstones take those and 600 rhombites; with too
+/// few rhombites as well, ITEM_NOT_ENOUGH and nothing is spent.
+#[tokio::test]
+async fn rhombites_make_up_missing_starstones() {
+    const STARSTONE: u32 = 102;
+    const RHOMBITE: u32 = 108;
+    const TICKET: u32 = 104;
+    let (srv, players) = server_with(&["short", "enough"], |db, ps| {
+        give(db, ps[0].player_id, STARSTONE, 900);
+        give(db, ps[0].player_id, RHOMBITE, 599);
+        give(db, ps[1].player_id, STARSTONE, 900);
+        give(db, ps[1].player_id, RHOMBITE, 700);
+    })
+    .await;
+    let tickets = pb::ShopBuyReq {
+        shop_id: 500,
+        grid_id: 1,
+        buy_times: 10,
+        item_id: TICKET,
+    };
+    let (mut short, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    short.send(&tickets).await;
+    let r = short.recv_one().await.msg::<pb::ShopBuyRsp>();
+    assert_eq!(r.status, Status::ItemNotEnough as i32);
+
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    c.send(&tickets).await;
+    assert_eq!(
+        c.recv_one().await.msg::<pb::ShopBuyRsp>().status,
+        Status::Ok as i32
+    );
+    let left = counts(&c.recv_one().await.msg::<pb::PackNotice>());
+    let count = |id| left.iter().find(|&&(i, _)| i == id).map_or(0, |&(_, n)| n);
+    assert_eq!(
+        (count(STARSTONE), count(RHOMBITE), count(TICKET)),
+        (0, 100, 10)
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_shop_has_no_grids() {
+    let (srv, players) = server(&["a"]).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    c.send(&pb::ShopInfoReq { shop_id: 424_242 }).await;
+    let info = c.recv_one().await.msg::<pb::ShopInfoRsp>();
+    assert_eq!((info.status, info.grids.len()), (Status::Ok as i32, 0));
+}
+
+/// A tool bought in the shop can be used: the Fishing Pole (shop 15000, grid 1, 1,200 gold)
+/// comes with its durability, 1000 (Weapon.json Durability); without it the gathering menu
+/// shows it locked.
+#[tokio::test]
+async fn a_bought_fishing_pole_has_its_durability() {
+    const POLE: u32 = 1_006_001;
+    let (srv, players) = server_with(&["a"], |db, ps| give(db, ps[0].player_id, 101, 1200)).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    c.send(&pb::ShopBuyReq {
+        shop_id: 15000,
+        grid_id: 1,
+        buy_times: 1,
+        item_id: POLE,
+    })
+    .await;
+    // The new rod fills the characters' rod slots first (CharacterAppearanceUpdateNotice).
+    let rsp = reply_named(&mut c, "ShopBuyRsp")
+        .await
+        .msg::<pb::ShopBuyRsp>();
+    assert_eq!(rsp.status, Status::Ok as i32);
+    let got = rsp.items[0].main_item.as_ref().unwrap();
+    let Some(pb::item_info::Item::Weapon(w)) = &got.item else {
+        panic!("a weapon instance: {got:?}");
+    };
+    assert_eq!((w.weapon_id, w.durability), (POLE, 1000));
+}
+
+/// The Dye Shop (shop 13000); its grid 1 sells 10 Dye for 2000 Feline Tokens, once a week.
+const DYE_SHOP: u32 = 13_000;
+const FELINE_TOKEN: u32 = 109;
+const DYE: u32 = 401;
+
+fn dye_pack() -> pb::ShopBuyReq {
+    pb::ShopBuyReq {
+        shop_id: DYE_SHOP,
+        grid_id: 1,
+        buy_times: 1,
+        item_id: DYE,
+    }
+}
+
+/// The Dye Shop's weekly pack (shop 13000, grid 1: 10 Dye for 2000 Feline Tokens, once a week;
+/// weeks start Monday 04:00 server time). A purchase 8 days ago is in an earlier week whenever
+/// this runs, so it does not count: the pack sells again, and once more this week is refused.
+#[tokio::test]
+async fn the_dye_shops_pack_sells_once_a_week() {
+    let last_week = unix_now() - 8 * 86_400;
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        let pid = ps[0].player_id;
+        give(db, pid, FELINE_TOKEN, 4000);
+        let bought = ShopGridRow {
+            shop_id: DYE_SHOP,
+            grid_id: 1,
+            pool_id: 13_001,
+            pool_index: 1,
+            buy_times: 1,
+            bought_at: last_week,
+            picked_at: last_week,
+        };
+        db.put_shop_grid(pid, &bought).unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    c.send(&pb::ShopInfoReq { shop_id: DYE_SHOP }).await;
+    let info: pb::ShopInfoRsp = reply_named(&mut c, "ShopInfoRsp").await.msg();
+    let g = info.grids.iter().find(|g| g.grid_id == 1).unwrap();
+    assert_eq!(
+        (g.pool_id, g.buy_times),
+        (13_001, 0),
+        "last week's purchase"
+    );
+
+    let pack = dye_pack();
+    c.send(&pack).await;
+    let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+    assert_eq!(
+        (rsp.status, rsp.grids.unwrap().buy_times),
+        (Status::Ok as i32, 1)
+    );
+    let mut totals = counts(&next_named(&mut c, "PackNotice").await.msg());
+    totals.sort();
+    assert_eq!(totals, [(FELINE_TOKEN, 2000), (DYE, 10)]);
+
+    c.send(&pack).await;
+    let again: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+    assert_eq!(
+        again.status,
+        Status::ShopGridBuyNumLimit as i32,
+        "once a week"
+    );
+}
+
+/// Too few Feline Tokens: refused (ITEM_NOT_ENOUGH), nothing spent, the week's purchase still
+/// open.
+#[tokio::test]
+async fn the_dye_shops_pack_needs_2000_feline_tokens() {
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        give(db, ps[0].player_id, FELINE_TOKEN, 1999)
+    })
+    .await;
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&frames, FELINE_TOKEN), 1999);
+    c.send(&dye_pack()).await;
+    let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+    assert_eq!(rsp.status, Status::ItemNotEnough as i32);
+    c.send(&pb::ShopInfoReq { shop_id: DYE_SHOP }).await;
+    let info: pb::ShopInfoRsp = reply_named(&mut c, "ShopInfoRsp").await.msg();
+    let g = info.grids.iter().find(|g| g.grid_id == 1).unwrap();
+    assert_eq!(g.buy_times, 0, "not counted");
+    drop(c);
+    let (_, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&frames, FELINE_TOKEN), 1999, "nothing spent");
+    assert_eq!(held(&frames, DYE), 0);
+}
+
+// --- when each kind of grid's count starts again (game::periods) ----------------------------
+
+const TZ: i64 = 28_800;
+const SHERRY: u32 = 15_000;
+const CANDY_GRID: u32 = 29; // Heartfelt Candy (1501): pool 15029, 500 gold, 10 a day
+const CANDY: u32 = 1501;
+const GOLD: u32 = 101;
+
+/// A purchase record: `n` bought from `shop`'s `grid` (pool `pool`, item index 1) at `at`.
+fn bought(db: &Db, pid: u32, (shop, grid, pool): (u32, u32, u32), n: u32, at: i64) {
+    let row = ShopGridRow {
+        shop_id: shop,
+        grid_id: grid,
+        pool_id: pool,
+        pool_index: 1,
+        buy_times: n,
+        bought_at: at,
+        picked_at: at,
+    };
+    db.put_shop_grid(pid, &row).unwrap();
+}
+
+/// The grid as ShopInfoRsp lists it: (pool, buyTimes).
+async fn listed(c: &mut Client, shop: u32, grid: u32) -> (u32, u32) {
+    c.send(&pb::ShopInfoReq { shop_id: shop }).await;
+    let info: pb::ShopInfoRsp = reply_named(c, "ShopInfoRsp").await.msg();
+    let g = info.grids.iter().find(|g| g.grid_id == grid).unwrap();
+    (g.pool_id, g.buy_times)
+}
+
+async fn buy_from(c: &mut Client, shop: u32, grid: u32, item: u32, n: u32) -> i32 {
+    c.send(&pb::ShopBuyReq {
+        shop_id: shop,
+        grid_id: grid,
+        buy_times: n,
+        item_id: item,
+    })
+    .await;
+    reply_named(c, "ShopBuyRsp")
+        .await
+        .msg::<pb::ShopBuyRsp>()
+        .status
+}
+
+/// A grid's purchases at `at` (just inside or outside its period), each case on its own server:
+/// whether they still count now, and so whether one more is refused.
+async fn counted_at(
+    shop: (u32, u32, u32),
+    item: u32,
+    max: u32,
+    pay: (u32, i64),
+    cases: &[(i64, bool, &str)],
+) {
+    for &(at, counts, why) in cases {
+        let (srv, players) = server_with(&["a"], |db, ps| {
+            give(db, ps[0].player_id, pay.0, pay.1);
+            bought(db, ps[0].player_id, shop, max, at);
+        })
+        .await;
+        let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+        let want = if counts { max } else { 0 };
+        assert_eq!(
+            listed(&mut c, shop.0, shop.1).await,
+            (shop.2, want),
+            "{why}"
+        );
+        let status = buy_from(&mut c, shop.0, shop.1, item, 1).await;
+        let want = if counts {
+            Status::ShopGridBuyNumLimit
+        } else {
+            Status::Ok
+        };
+        assert_eq!(status, want as i32, "{why}");
+    }
+}
+
+/// Sherry's candy counts its day from 00:00 server time, not from the 04:00 game day
+/// (every daily grid's RefreshTime is [24, 0]). Before 04:00 the one-second-before case fails
+/// under a 04:00 day, after it the others do.
+#[tokio::test]
+async fn daily_grids_count_from_midnight() {
+    let midnight = Period::CalendarDay.start_at(unix_now(), TZ);
+    counted_at(
+        (SHERRY, CANDY_GRID, 15_029),
+        CANDY,
+        10,
+        (GOLD, 5000),
+        &[
+            (midnight, true, "bought at 00:00: today's"),
+            (midnight + 1, true, "bought after 00:00: today's"),
+            (midnight - 1, false, "bought before 00:00: yesterday's"),
+        ],
+    )
+    .await;
+}
+
+/// Weeks still start Monday 04:00 and months the 1st 04:00 (RefreshTime [1, 0]; only days
+/// moved to midnight): the Dye Shop's weekly pack and the monthly EXP books, bought just
+/// inside and just outside the period, and between 00:00 and 04:00 of its first day.
+#[tokio::test]
+async fn weeks_and_months_still_count_from_four() {
+    let now = unix_now();
+    let week = Period::Week.start_at(now, TZ);
+    counted_at(
+        (13_000, 1, 13_001),
+        401,
+        1,
+        (109, 4000),
+        &[
+            (week, true, "bought at Monday 04:00: this week's"),
+            (week + 1, true, "this week's"),
+            (week - 1, false, "last week's"),
+            (week - 3600, false, "Monday 03:00: last week's"),
+        ],
+    )
+    .await;
+    let month = Period::Month.start_at(now, TZ);
+    counted_at(
+        (600, 219, 678),
+        191,
+        50,
+        (112, 400),
+        &[
+            (month, true, "bought at the 1st 04:00: this month's"),
+            (month + 1, true, "this month's"),
+            (month - 1, false, "last month's"),
+            (month - 3600, false, "the 1st 03:00: last month's"),
+        ],
+    )
+    .await;
+}
+
+/// A grid without a refresh type never starts again: shop 300's first grid (item 8302, one),
+/// bought 400 days ago, stays bought.
+#[tokio::test]
+async fn a_grid_that_never_refreshes_keeps_its_purchases() {
+    counted_at(
+        (300, 1, 301),
+        8302,
+        1,
+        (108, 100),
+        &[(unix_now() - 400 * 86_400, true, "bought 400 days ago")],
+    )
+    .await;
+}
+
+/// Ten candies a day: at nine, two more are refused and one more sells; then the day is done,
+/// also after logging in again. Refusals spend nothing.
+#[tokio::test]
+async fn sherrys_candy_sells_ten_a_day() {
+    let midnight = Period::CalendarDay.start_at(unix_now(), TZ);
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        give(db, ps[0].player_id, GOLD, 1500);
+        bought(
+            db,
+            ps[0].player_id,
+            (SHERRY, CANDY_GRID, 15_029),
+            9,
+            midnight + 1,
+        );
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(
+        buy_from(&mut c, SHERRY, CANDY_GRID, CANDY, 2).await,
+        Status::ShopGridBuyNumLimit as i32,
+        "two past the tenth"
+    );
+    assert_eq!(
+        buy_from(&mut c, SHERRY, CANDY_GRID, CANDY, 1).await,
+        Status::Ok as i32,
+        "the tenth"
+    );
+    assert_eq!(listed(&mut c, SHERRY, CANDY_GRID).await, (15_029, 10));
+    assert_eq!(
+        buy_from(&mut c, SHERRY, CANDY_GRID, CANDY, 1).await,
+        Status::ShopGridBuyNumLimit as i32,
+        "an eleventh"
+    );
+    drop(c);
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(
+        (held(&frames, GOLD), held(&frames, CANDY)),
+        (1000, 1),
+        "one candy paid for"
+    );
+    assert_eq!(
+        listed(&mut c, SHERRY, CANDY_GRID).await,
+        (15_029, 10),
+        "after logging in again"
+    );
+    assert_eq!(
+        buy_from(&mut c, SHERRY, CANDY_GRID, CANDY, 1).await,
+        Status::ShopGridBuyNumLimit as i32
+    );
+}
+
+/// A candy costs 500 gold: with 499 it is refused (ITEM_NOT_ENOUGH) and nothing changes, the
+/// day's count included; with exactly 500 it sells and leaves none.
+#[tokio::test]
+async fn sherrys_candy_needs_500_gold() {
+    let (srv, players) = server_with(&["poor", "exact"], |db, ps| {
+        give(db, ps[0].player_id, GOLD, 499);
+        give(db, ps[1].player_id, GOLD, 500);
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(
+        buy_from(&mut c, SHERRY, CANDY_GRID, CANDY, 1).await,
+        Status::ItemNotEnough as i32
+    );
+    drop(c);
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(
+        (held(&frames, GOLD), held(&frames, CANDY)),
+        (499, 0),
+        "nothing spent"
+    );
+    assert_eq!(
+        listed(&mut c, SHERRY, CANDY_GRID).await,
+        (15_029, 0),
+        "not counted"
+    );
+
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(
+        buy_from(&mut c, SHERRY, CANDY_GRID, CANDY, 1).await,
+        Status::Ok as i32
+    );
+    drop(c);
+    let (_, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!((held(&frames, GOLD), held(&frames, CANDY)), (0, 1));
+}

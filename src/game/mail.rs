@@ -1,0 +1,304 @@
+//! The mailbox, and mail from the server.
+//!
+//!   GetMailsReq -> the player's mails (expired ones dropped, kept ones excepted)
+//!   OperateMailsReq{operate_type, mail_id} -> {mails changed, claim_result, deleted ids}:
+//!     READ        unread -> read, or unclaimed when it holds items
+//!     CLAIM       its items into the bag -> claimed (claim_result: what was gained)
+//!     CLAIM_ALL   every mail with items not claimed yet
+//!     DELETE_ALL_READED  read and claimed mails go, except kept (collected) ones
+//!     COLLECT     keep a mail (or stop keeping it): collect_status
+//!   A mail that isn't there is MAIL_NOT_EXIST; a claim with nothing to claim (no items, or
+//!   claimed already; for CLAIM_ALL no such mail) MAIL_NO_REWARD; keeping a mail when the
+//!   mailbox keeps Mail_CollectMax_Count (30) already MAIL_COLLECT_NUM_LIMIT.  The client
+//!   checks CLAIM_ALL itself: with nothing to claim it shows its own tip and sends nothing.
+//!
+//! Server mail: `deliver` puts a mail in an online player's mailbox with ReceiveMailNotice;
+//! offline players find it at their next login (store::add_mail). Operator tools queue mail in
+//! the outbox (a row in mail_outbox, read by store::take_outbox), for one player or everyone; the
+//! server takes it every OUTBOX_EVERY_S and keeps the row (delivered).
+//! An outbox mail may be one of the game's templates (OutboxMail.template, migration 22): sent as
+//! that model with TEXT_ID content (its blanks), so the client shows the template's own text.
+//!
+//! Every mail that leaves a mailbox is logged ("mail-gone": deleted or expired, with whether it
+//! still held items), so a missing mail can be traced.
+//!
+//! Records: Mails kind 0, id = mail id, MailBriefData.
+
+use super::{Ctx, Game, HandlerResult, Refused, inventory, refuse};
+use crate::log::unix_now;
+use crate::proto::pb::{self, MailContentType, MailOperateType as Op, MailState};
+use crate::proto::{Message, Status};
+use crate::store::{OutboxMail, System};
+use crate::{ensure, log};
+
+/// How often the server looks for queued mail (seconds).
+pub const OUTBOX_EVERY_S: u64 = 2;
+const DAY: i64 = 86_400;
+
+fn mails(ctx: &Ctx) -> Vec<pb::MailBriefData> {
+    ctx.player.records(System::Mails, 0)
+}
+
+fn put(ctx: &mut Ctx, m: &pb::MailBriefData) {
+    ctx.player
+        .put_record(System::Mails, 0, m.mail_id.into(), m, &mut ctx.uow);
+}
+
+fn has_items(m: &pb::MailBriefData) -> bool {
+    !m.reward.is_empty() || !m.items.is_empty()
+}
+
+/// Whether the mail holds items not claimed yet.
+fn claimable(m: &pb::MailBriefData) -> bool {
+    has_items(m) && m.mail_state != MailState::Claimed as i32
+}
+
+/// Take a mail out of the mailbox, logged.
+fn remove(ctx: &mut Ctx, m: &pb::MailBriefData, why: &str) {
+    ctx.player
+        .delete_record(System::Mails, 0, m.mail_id.into(), &mut ctx.uow);
+    let unclaimed = claimable(m);
+    log!(
+        ctx.shared.log,
+        "mail-gone",
+        player = ctx.player.id(),
+        mail = m.mail_id,
+        title = m.title,
+        model = m.model_id,
+        why = why,
+        unclaimed_items = unclaimed
+    );
+}
+
+fn expired(m: &pb::MailBriefData, now: i64) -> bool {
+    m.overdue_day > 0 && !m.collect_status && now > m.send_time + i64::from(m.overdue_day) * DAY
+}
+
+pub fn list(ctx: &mut Ctx, _req: pb::GetMailsReq) -> HandlerResult {
+    let now = unix_now();
+    let (gone, mails): (Vec<_>, Vec<_>) = mails(ctx).into_iter().partition(|m| expired(m, now));
+    for m in gone {
+        remove(ctx, &m, "expired");
+    }
+    ctx.reply(&pb::GetMailsRsp {
+        status: Status::Ok as i32,
+        mails,
+    });
+    Ok(())
+}
+
+/// What a mail gives: its whole items as they are (`reward`: gear keeps its instance and
+/// stats, as the exploration bag's leftovers were rolled), then its plain items.
+fn contents(m: &pb::MailBriefData) -> Vec<pb::ItemInfo> {
+    let plain = m.items.iter().map(|b| {
+        inventory::stack_info(b.item_id, 0, b.num) // The bag sets the tag
+    });
+    m.reward
+        .iter()
+        .filter_map(|d| d.main_item.clone())
+        .chain(plain)
+        .collect()
+}
+
+fn claim(ctx: &mut Ctx, m: &mut pb::MailBriefData) -> Result<Vec<pb::ItemDetail>, Refused> {
+    let got = inventory::grant_rolled(ctx, contents(m))?;
+    m.mail_state = MailState::Claimed as i32;
+    put(ctx, m);
+    Ok(got)
+}
+
+pub fn operate(ctx: &mut Ctx, req: pb::OperateMailsReq) -> HandlerResult {
+    let op = Op::try_from(req.operate_type).unwrap_or(Op::None);
+    let mut rsp = pb::OperateMailsRsp {
+        status: Status::Ok as i32,
+        operate_type: req.operate_type,
+        ..Default::default()
+    };
+    match op {
+        Op::Read | Op::Claim | Op::Collect => {
+            let found =
+                ctx.player
+                    .record::<pb::MailBriefData>(System::Mails, 0, req.mail_id.into());
+            let Some(mut m) = found else {
+                return refuse(Status::MailNotExist, format!("no mail {}", req.mail_id));
+            };
+            match op {
+                Op::Read if m.mail_state == MailState::Unread as i32 => {
+                    m.mail_state = if has_items(&m) {
+                        MailState::Unclaim
+                    } else {
+                        MailState::Readed
+                    } as i32;
+                    put(ctx, &m);
+                }
+                Op::Claim => {
+                    ensure!(
+                        claimable(&m),
+                        Status::MailNoReward,
+                        "mail {} has nothing to claim",
+                        m.mail_id
+                    );
+                    rsp.claim_result = claim(ctx, &mut m)?;
+                }
+                Op::Collect => {
+                    let kept = mails(ctx).iter().filter(|m| m.collect_status).count();
+                    let max = ctx.data().mail_keep_max;
+                    ensure!(
+                        m.collect_status || kept < max,
+                        Status::MailCollectNumLimit,
+                        "{kept} mails kept, the mailbox keeps {max}"
+                    );
+                    m.collect_status = !m.collect_status;
+                    rsp.collect_status = m.collect_status;
+                    put(ctx, &m);
+                }
+                _ => {}
+            }
+            rsp.mails.push(m);
+        }
+        Op::ClaimAll => {
+            let open: Vec<_> = mails(ctx).into_iter().filter(claimable).collect();
+            ensure!(!open.is_empty(), Status::MailNoReward, "no mail to claim");
+            for mut m in open {
+                rsp.claim_result.extend(claim(ctx, &mut m)?);
+                rsp.mails.push(m);
+            }
+        }
+        Op::DeleteAllReaded => {
+            let done = [MailState::Readed as i32, MailState::Claimed as i32];
+            for m in mails(ctx) {
+                if done.contains(&m.mail_state) && !m.collect_status {
+                    remove(ctx, &m, "deleted");
+                    rsp.deleted_mail_ids.push(m.mail_id);
+                }
+            }
+        }
+        Op::None => {
+            return refuse(
+                Status::BadReq,
+                format!("mail operation {}", req.operate_type),
+            );
+        }
+    }
+    ctx.reply(&rsp);
+    Ok(())
+}
+
+/// A server mail as the mailbox keeps it, with `id`.
+pub fn brief(out: &OutboxMail, id: u32) -> pb::MailBriefData {
+    let items = out
+        .items
+        .split(',')
+        .filter_map(|s| s.split_once(':'))
+        .filter_map(|(i, n)| Some((i.trim().parse().ok()?, n.trim().parse().ok()?)))
+        .filter(|&(_, num): &(u32, i64)| num > 0)
+        .map(|(item_id, num)| pb::BaseItem { item_id, num })
+        .collect();
+    let (model_id, content_type) = match out.template {
+        // The client shows the template's text, the content filling its blanks (model 11's
+        // "2_27", TEXT_ID).
+        Some(t) => (t, MailContentType::TextId),
+        None => (0, MailContentType::Text),
+    };
+    pb::MailBriefData {
+        mail_id: id,
+        model_id,
+        mail_state: MailState::Unread as i32,
+        sender: out.sender.clone(),
+        send_time: unix_now(),
+        content_type: content_type as i32,
+        title: out.title.clone(),
+        content: out.content.clone(),
+        overdue_day: out.keep_days,
+        items,
+        ..Default::default()
+    }
+}
+
+/// Into an online player's mailbox, with the notice.
+pub fn deliver(ctx: &mut Ctx, out: &OutboxMail) {
+    let id = next_id(ctx);
+    put_and_notify(ctx, brief(out, id));
+}
+
+/// The id a new mail in the player's mailbox gets.
+pub fn next_id(ctx: &Ctx) -> u32 {
+    let last = ctx.player.record_ids(System::Mails, 0).into_iter().max();
+    last.unwrap_or(0) as u32 + 1
+}
+
+/// A mail the server writes into the player's mailbox without telling them (they are leaving;
+/// the mailbox lists it at their next login).
+pub fn put_quietly(ctx: &mut Ctx, m: &pb::MailBriefData) {
+    put(ctx, m);
+}
+
+/// A mail the server writes into an online player's mailbox, with ReceiveMailNotice.
+pub fn put_and_notify(ctx: &mut Ctx, m: pb::MailBriefData) {
+    put(ctx, &m);
+    ctx.notify(&pb::ReceiveMailNotice {
+        status: Status::Ok as i32,
+        mail: Some(m),
+        deleted_mail_id: 0,
+    });
+}
+
+/// Take the queued mail and deliver it: online players now, the others' mailboxes stored.
+pub fn take_outbox(game: &mut Game) {
+    let store = game.shared.store.clone();
+    game.defer(
+        async move {
+            store
+                .call(|db| Ok((db.take_outbox()?, db.player_ids()?)))
+                .await
+        },
+        |game, r| match r {
+            Ok((queued, everyone)) => {
+                for out in queued {
+                    let to = out.player_id.map_or_else(|| everyone.clone(), |p| vec![p]);
+                    send(game, &out, &to);
+                }
+            }
+            Err(e) => log!(game.shared.log, "mail-outbox-error", why = e.to_string()),
+        },
+    );
+}
+
+fn send(game: &mut Game, out: &OutboxMail, to: &[u32]) {
+    let mut offline = vec![];
+    for &pid in to {
+        let delivered = game.session_of(pid).and_then(|sid| {
+            game.with_ctx(sid, None, |ctx| {
+                ctx.request = "mail-outbox";
+                deliver(ctx, out);
+            })
+        });
+        if delivered.is_none() {
+            offline.push(pid);
+        }
+    }
+    let (store, queued) = (game.shared.store.clone(), out.clone());
+    game.defer(
+        async move {
+            store
+                .call(move |db| {
+                    for pid in offline {
+                        db.add_mail(pid, |id| brief(&queued, id).encode_to_vec())?;
+                    }
+                    Ok(())
+                })
+                .await
+        },
+        |game, r| {
+            if let Err(e) = r {
+                log!(game.shared.log, "mail-send-error", why = e.to_string());
+            }
+        },
+    );
+    log!(
+        game.shared.log,
+        "mail-sent",
+        title = out.title,
+        players = to.len()
+    );
+}

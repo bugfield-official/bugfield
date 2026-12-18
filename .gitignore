@@ -1,0 +1,8 @@
+# Runtime state (database, logs, notice pictures) and build output: never tracked
+/var/
+/target/
+# Your own server's settings, used instead of bugfield.toml
+/bugfield.prod.toml
+# The game's update bundles: the game's own files, served from the update host.
+# data/cfg (the game's tables) and data/proto (its protocol, read by build.rs) are tracked.
+/data/patches/
