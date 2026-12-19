@@ -12,7 +12,7 @@ use prost::Message;
 use super::{
     Game, SessionId, aberrant, ability, abyss, achieve, actions, activity_quests, archive, areas,
     atlas, attachments, bag, battle_pass, bless_trees, campfires, chairs, challenge, character,
-    character_achievements, chat, chests, collection, crafting, dismantle, dungeon, dye,
+    character_achievements, chat, chests, collection, crafting, dice, dismantle, dungeon, dye,
     encounters, fallen, fishing, friend, friendship, furniture, gacha, game_coins, game_hall,
     garden, gathering, gear, generic, growth, handbook, items, kill_drops, life, likes, mail,
     missions, moons, music, new_player, outfit, player, poster_book, presets, profile, quests,
@@ -232,6 +232,7 @@ routes! {
     GardenLikeRecordReq => GardenLikeRecordRsp: likes::records,
     SceneSitChairReq => SceneSitChairRsp: chairs::sit,
     SceneSitVehicleReq => SceneSitVehicleRsp: vehicles::sit,
+    ThrowDiceReq => ThrowDiceRsp: dice::throw,
     PlaceCampFireReq => PlaceCampFireRsp: campfires::place,
     RemoveCampFireReq => RemoveCampFireRsp: campfires::remove,
     AbyssInfoReq => AbyssInfoRsp: abyss::info,

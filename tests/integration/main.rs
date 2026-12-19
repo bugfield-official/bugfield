@@ -25,6 +25,7 @@ mod chat;
 mod chests;
 mod collecting;
 mod daily_tasks;
+mod dice;
 mod dismantle;
 mod dispatch;
 mod dungeon;

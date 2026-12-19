@@ -155,6 +155,16 @@ struct Channel {
     visits: Option<i64>,
     /// Campfires burning here (game::campfires).
     fires: Vec<Fire>,
+    /// The die each player threw, while it lies here (game::dice).
+    dice: HashMap<u32, Die>,
+}
+
+/// A die where it was thrown.
+#[derive(Debug, Clone, Copy)]
+pub struct Die {
+    pub id: u32,
+    pub pos: Vec3,
+    pub pips: u32,
 }
 
 /// A campfire and when it goes out (unix seconds).
@@ -486,6 +496,7 @@ impl World {
                 }
             }
             ch.put_out(|f| f.fire.player_id == player_id, &mut self.broken);
+            ch.dice.remove(&player_id);
             let lent: Vec<i64> = (ch.lent.iter())
                 .filter(|(_, (p, _))| *p == player_id)
                 .map(|(id, _)| *id)
@@ -756,6 +767,57 @@ impl World {
     pub fn burn_out(&mut self, now: i64) {
         for ch in self.channels.values_mut() {
             ch.put_out(|f| f.out_at <= now, &mut self.broken);
+        }
+    }
+
+    /// A player's die lies in their channel now, in place of the one before.
+    pub fn lay_die(&mut self, player_id: u32, die: Die) {
+        if let Some(ch) = self.channel_of_mut(player_id) {
+            ch.dice.insert(player_id, die);
+        }
+    }
+
+    /// A player's die `id` is taken away, if it is the one lying there.
+    pub fn take_die(&mut self, player_id: u32, id: u32) {
+        if let Some(ch) = self.channel_of_mut(player_id) {
+            ch.dice.retain(|p, die| *p != player_id || die.id != id);
+        }
+    }
+
+    /// The dice lying within `reach` of the player's, theirs too, by player.
+    pub fn dice_near(&self, player_id: u32, reach: i64) -> Vec<pb::ThrowDiceResult> {
+        let Some(ch) = self.channel_of(player_id) else {
+            return Vec::new();
+        };
+        let Some(own) = ch.dice.get(&player_id) else {
+            return Vec::new();
+        };
+        let mut near: Vec<pb::ThrowDiceResult> = (ch.dice.iter())
+            .filter(|(_, die)| within(own.pos, die.pos, reach))
+            .filter_map(|(id, die)| {
+                Some(pb::ThrowDiceResult {
+                    dice_id: die.id,
+                    pips: die.pips,
+                    player_name: ch.members.get(id)?.card.player_name.clone(),
+                    player_id: *id,
+                    ..Default::default()
+                })
+            })
+            .collect();
+        near.sort_unstable_by_key(|d| d.player_id);
+        near
+    }
+
+    /// A message for some of the players in one channel.
+    pub fn tell_some<T: MsgId>(&mut self, key: ChannelKey, players: &[u32], msg: &T) {
+        let Some(ch) = self.channels.get(&key) else {
+            return;
+        };
+        let body = msg.encode_to_vec();
+        for id in players {
+            if let Some(m) = ch.members.get(id) {
+                send(*id, m, T::ID, body.clone(), &mut self.broken);
+            }
         }
     }
 

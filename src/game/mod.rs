@@ -31,6 +31,7 @@ pub mod chat;
 pub mod chests;
 pub mod collection;
 pub mod crafting;
+pub mod dice;
 pub mod dismantle;
 pub mod dungeon;
 pub mod dye;
