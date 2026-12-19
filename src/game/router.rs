@@ -204,6 +204,7 @@ routes! {
     ActivityQuestRewardReq => ActivityQuestRewardRsp: activity_quests::claim,
     GetActivityBattlePassQuestRewardReq => GetActivityBattlePassQuestRewardRsp: battle_pass::claim_quest,
     GetActivityBattlePassLevelRewardReq => GetActivityBattlePassLevelRewardRsp: battle_pass::claim_level,
+    ActivityBattlePassBuyExpReq => ActivityBattlePassBuyExpRsp: battle_pass::buy_exp,
     GetCharacterAchievementListReq => GetCharacterAchievementListRsp: character_achievements::list,
     GetCharacterAchievementBadgeAwardReq => GetCharacterAchievementBadgeAwardRsp: character_achievements::claim_medallion,
     GetCharacterAchievementAwardReq => GetCharacterAchievementAwardRsp: character_achievements::claim_reward,

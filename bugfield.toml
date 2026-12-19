@@ -8,9 +8,9 @@ var = "var"              # Runtime: bugfield.db, log/
 program = "2026-10-24-12-00-58"            # PC
 android_program = "2026-10-24-14-26-45"
 # Bugfield's own patch: the official content with an older IFix hotfix, since the last one
-# blocks new accounts and payments. On PC also the Bugfield logo, and a logo screen that lets
-# its voice line finish.
-content = "2026-12-19-12-00-00"
+# blocks new accounts and payments. Also the Bugfield logo, and a logo screen that lets its
+# voice line finish.
+content = "2026-12-19-18-00-00"
 
 [game]
 region_name = "jp_global_prod"   # PlayerLoginRsp.region_name of the Global server

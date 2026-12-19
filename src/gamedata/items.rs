@@ -353,6 +353,14 @@ impl Items {
         Some((id.trim().parse().ok()?, n.trim().parse().ok()?))
     }
 
+    /// A GlobalConfig price with what it buys, written "item:count:amount" ("102:50:1000"), None
+    /// if absent or malformed.
+    pub fn global_price(&self, key: &str) -> Option<((u32, i64), u32)> {
+        let mut parts = self.globals.get(key)?.first()?.split(':').map(str::trim);
+        let cost = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+        Some((cost, parts.next()?.parse().ok()?))
+    }
+
     /// The items a reward (RewardID) gives a player: the world-level pool picks the RewardPool
     /// for the player's world level (the entry with the highest WorldLevel not above it; an id
     /// that is no world-level pool is a RewardPool itself), then one draw of each of its item

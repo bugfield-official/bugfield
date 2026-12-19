@@ -160,6 +160,79 @@ async fn a_stage_opens_with_its_field_the_players_level_and_the_stage_before() {
     );
 }
 
+/// The map's data lists the player's stages of that map, as their records have them now: the
+/// client opens the stage after a cleared one from it. An old copy in the stored map data gives
+/// way; a stage only seen stays.
+#[tokio::test]
+async fn a_map_lists_the_stages_cleared_so_far() {
+    use bugfield::proto::Message;
+    let (srv, players) = server_with(&["a"], |db, p| {
+        let pid = p[0].player_id;
+        give(db, pid, STAMINA, 100);
+        let seen = |dungeon_id| pb::DungeonData {
+            dungeon_id,
+            ..Default::default()
+        };
+        let data = pb::SceneData {
+            scene_id: 1,
+            dungeons: vec![seen(DRILLS_2), seen(DRILLS_1)],
+            ..Default::default()
+        };
+        let row = bugfield::store::SceneRow {
+            scene_id: 1,
+            process: 0,
+            pos: None,
+            rot: None,
+            data: data.encode_to_vec(),
+            source: "capture".into(),
+        };
+        db.put_scene(pid, &row).unwrap();
+        // A stage of another field.
+        let elsewhere = pb::DungeonData {
+            dungeon_id: 220_201,
+            finish_times: 1,
+            ..Default::default()
+        };
+        db.put_dungeon(pid, 220_201, &elsewhere.encode_to_vec())
+            .unwrap();
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    let listed = async |c: &mut Client, scene_id: u32| -> Vec<(u32, u32)> {
+        c.send(&pb::ChangeSceneChannelReq {
+            scene_id,
+            ..Default::default()
+        })
+        .await;
+        loop {
+            let data = (next_named(c, "SceneDataNotice").await)
+                .msg::<pb::SceneDataNotice>()
+                .data
+                .unwrap();
+            if data.scene_id == scene_id {
+                let of = data.dungeons.iter();
+                return of.map(|d| (d.dungeon_id, d.finish_times)).collect();
+            }
+        }
+    };
+    assert_eq!(
+        listed(&mut c, 1).await,
+        [(DRILLS_1, 0), (DRILLS_2, 0)],
+        "nothing cleared"
+    );
+    clear(&mut c, DRILLS_1).await;
+    exit(&mut c).await;
+    assert_eq!(
+        listed(&mut c, 1).await,
+        [(DRILLS_1, 1), (DRILLS_2, 0)],
+        "stage 1 cleared"
+    );
+    assert_eq!(enter(&mut c, DRILLS_2).await, Status::Ok as i32);
+    exit(&mut c).await;
+    assert_eq!(listed(&mut c, 2).await, [(220_201, 1)], "the other field's");
+}
+
 #[tokio::test]
 async fn a_cleared_stage_offers_its_final_box_and_other_dungeons_none() {
     let (srv, players) = server_with(&["a"], |_, _| {}).await;

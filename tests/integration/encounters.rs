@@ -1,13 +1,15 @@
-//! Field encounters appear, cool down after a clear, and a failed one stays available. Each
+//! Field encounters appear, cool down after a clear (left out of the list until then, for that
+//! player alone), and a failed one stays available. Each
 //! appearance carries a dropped chest or not ([battle] encounter_chest_percent), shown on the
 //! encounter (boxId) and dropped only by a won one that carries it.
 
 use std::collections::HashMap;
 
 use bugfield::config::{BattleSettings, FatigueSettings, Settings};
+use bugfield::log::unix_now;
 use bugfield::proto::Status;
 use bugfield::proto::pb::{self, BattleState};
-use bugfield::store::Db;
+use bugfield::store::{Db, EncounterRow};
 
 use crate::common::{
     Client, Frame, game_data, give, held_in, login, login_pack, next_named, server,
@@ -99,14 +101,56 @@ async fn a_cleared_encounter_cools_down() {
         (ok, finish)
     );
     assert_eq!(update(&mut c, 1002, BattleState::Fail).await, (ok, close));
-    // 1001 cools down for its CD (600 s), carrying no chest; the failed 1002 may appear again.
+    // 1001 cools down for its CD (600 s) and is left out; the failed 1002 may appear again.
     assert_eq!(
         info_boxes(&mut c, &[1001, 1002]).await,
-        [(1001, close, 0), (1002, start, DROP_BOX)]
+        [(1002, start, DROP_BOX)]
     );
     assert_eq!(
         update(&mut c, 1001, BattleState::Start).await.0,
         Status::BadReq as i32
+    );
+}
+
+/// The cooldown is the player's own, lasts over a new login and ends by itself: what is left
+/// out can't be started, what is listed can.
+#[tokio::test]
+async fn a_cooldown_is_the_players_own_and_ends() {
+    const COOLING: u32 = 1001;
+    const OVER: u32 = 1002;
+    let cd = i64::from(game_data().encounters[&COOLING]);
+    let (srv, players) = server_on_settings(
+        Db::open_in_memory().unwrap(),
+        &["a", "b"],
+        chests(0),
+        |db, rows| {
+            for (encounter_id, ago) in [(COOLING, cd / 2), (OVER, cd + 1)] {
+                let cleared = EncounterRow {
+                    encounter_id,
+                    state: BattleState::Finish as i32,
+                    finished_at: unix_now() - ago,
+                };
+                db.put_encounter(rows[0].player_id, &cleared).unwrap();
+            }
+        },
+    )
+    .await;
+    let start = BattleState::Start as i32;
+    let (ok, refused) = (Status::Ok as i32, Status::BadReq as i32);
+
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(info(&mut a, &[COOLING, OVER]).await, [(OVER, start)]);
+    assert_eq!(update(&mut a, COOLING, BattleState::Start).await.0, refused);
+    assert_eq!(update(&mut a, OVER, BattleState::Start).await, (ok, start));
+
+    let (mut b, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(
+        info(&mut b, &[COOLING, OVER]).await,
+        [(COOLING, start), (OVER, start)]
+    );
+    assert_eq!(
+        update(&mut b, COOLING, BattleState::Start).await,
+        (ok, start)
     );
 }
 
@@ -176,11 +220,7 @@ async fn an_encounter_without_a_chest_drops_none() {
         before.iter().any(|f| f.name == "TeamCharExpUpdateNotice"),
         "the team's EXP all the same"
     );
-    assert_eq!(
-        info(&mut c, &[1001]).await,
-        [(1001, BattleState::Close as i32)],
-        "cleared"
-    );
+    assert_eq!(info(&mut c, &[1001]).await, [], "cleared");
 
     drop(c);
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;

@@ -24,6 +24,8 @@ use crate::proto::pb::{EAchieveCondition, EMissionType};
 #[derive(Debug, Clone)]
 pub struct Dungeon {
     pub id: u32,
+    /// WorldID: the field or event map it is entered from, if any.
+    pub world_id: Option<u32>,
     /// The level it plays in.
     pub scene_id: u32,
     /// UseCharacterMaxNumber: 1 or 3.
@@ -118,6 +120,8 @@ impl Dungeon {
 struct DungeonRow {
     #[serde(rename = "ID")]
     id: u32,
+    #[serde(rename = "WorldID")]
+    world_id: Option<u32>,
     #[serde(rename = "SceneID", default)]
     scene_id: u32,
     #[serde(default = "three")]
@@ -340,6 +344,7 @@ pub fn load(dir: &Path) -> Result<HashMap<u32, Dungeon>> {
                 .map_or((vec![], 0), |f| (f.chests, f.coins));
             let dungeon = Dungeon {
                 id: r.id,
+                world_id: r.world_id,
                 scene_id: r.scene_id,
                 max_chars: r.use_character_max_number,
                 reward_id: r.reward_id,

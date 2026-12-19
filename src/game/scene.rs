@@ -366,6 +366,7 @@ pub fn scene_data_notice(
         ctx.world.set_furniture(key, furniture);
         furniture::show(ctx, key, data.scene_garden_data.get_or_insert_default());
     }
+    list_dungeons(ctx, scene_id, &mut data.dungeons);
     data.chair_info_list = ctx.world.chairs(key);
     data.camp_fires = ctx.world.fires(key);
     // Open areas only: the client takes a terminal it is not told of as closed, and only then
@@ -393,6 +394,21 @@ pub fn scene_data_notice(
         status: Status::Ok as i32,
         data: Some(data),
     }
+}
+
+/// The map's dungeons as the player's own records have them: the client takes which stages are
+/// cleared, and so which ones are open, from here alone each time a map is entered. One only
+/// seen (an id without a record) stays listed.
+fn list_dungeons(ctx: &Ctx, scene_id: u32, listed: &mut Vec<pb::DungeonData>) {
+    let here =
+        |id: &u32| (ctx.data().dungeons.get(id)).is_some_and(|d| d.world_id == Some(scene_id));
+    listed.retain(|d| !ctx.player.dungeons.contains_key(&d.dungeon_id));
+    listed.extend(
+        (ctx.player.dungeons.iter())
+            .filter(|(id, _)| here(id))
+            .map(|(_, d)| d.clone()),
+    );
+    listed.sort_unstable_by_key(|d| d.dungeon_id);
 }
 
 /// Put the player into a scene channel of the world; returns the others they are shown.
@@ -608,9 +624,9 @@ pub fn enter(ctx: &mut Ctx, e: Entry) {
 
 /// Where teleporting to the player with UID `label` (ChangeSceneChannelReq target_player_label,
 /// the friend list's teleport) takes the player: the channel they are in, beside them on a
-/// field; into a plaza as its lock allows (change_scene_channel). Offline, in a dungeon
-/// (Aberrant and Sequence Fields, event instances: out of every channel) or on an event map:
-/// CANT_JOIN_PLAYER_CURRENT_SCENE_CHANNEL.
+/// field or an event map (the stage only while it is open); into a plaza as its lock allows
+/// (change_scene_channel). Offline or in a dungeon (Aberrant and Sequence Fields, event
+/// instances: out of every channel): CANT_JOIN_PLAYER_CURRENT_SCENE_CHANNEL.
 fn follow(ctx: &Ctx, label: u32) -> Result<(ChannelKey, Option<Spot>), Refused> {
     let Some(k) = ctx.world.by_label(label) else {
         return refuse(
@@ -620,15 +636,21 @@ fn follow(ctx: &Ctx, label: u32) -> Result<(ChannelKey, Option<Spot>), Refused> 
     };
     let them = k.player_id;
     let Some((scene, channel)) =
-        (ctx.world.location(them)).filter(|&(s, _)| ctx.data().followable(s))
+        (ctx.world.location(them)).filter(|&(s, _)| ctx.data().enterable(s))
     else {
         return refuse(
             Status::CantJoinPlayerCurrentSceneChannel,
-            format!("player {them} is offline, in a dungeon or on an event map"),
+            format!("player {them} is offline or in a dungeon"),
         );
     };
     if scene == PLAZA {
         return Ok(((scene, channel), None));
+    }
+    if scene == ctx.world.rules.stage_scene && !stage_open(ctx) {
+        return refuse(
+            Status::SceneNotUnlock,
+            "the stage is closed (open 19-24 server time)",
+        );
     }
     if !ctx
         .world

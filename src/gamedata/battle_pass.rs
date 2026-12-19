@@ -164,6 +164,9 @@ pub struct BattlePasses {
     pub conditions: HashMap<u32, Condition>,
     /// What opening a pass's paid track gives (GlobalConfig BattlePass_Buys_Reward).
     pub opening_reward: Option<(u32, i64)>,
+    /// What bought EXP costs, and how much EXP that is (GlobalConfig BattlePass_BuyExp_Currency,
+    /// "item:count:EXP").
+    pub exp_price: Option<((u32, i64), u32)>,
 }
 
 impl BattlePasses {
@@ -238,6 +241,7 @@ impl BattlePasses {
             list,
             conditions,
             opening_reward: items.global_cost("BattlePass_Buys_Reward"),
+            exp_price: items.global_price("BattlePass_BuyExp_Currency"),
         })
     }
 

@@ -31,11 +31,15 @@
 //!                rewards of levels reached are then claimable. Refused, nothing used: the
 //!                track open already BattlePass_HasBuy; no pass running FAIL; no card
 //!                ITEM_NOT_ENOUGH.
-//!   Either, for no running pass ({}): FAIL.
+//!   ActivityBattlePassBuyExpReq{pass} -> {pass, battlePassLv, totalExp, currentExp}: EXP bought
+//!                at BattlePass_BuyExp_Currency (50 Starstones for 1000, a level), no more than
+//!                the last level takes; Rhombites pay what Starstones lack. The week's EXP
+//!                stays. At the last level BattlePass_MaxLevel; too few of both
+//!                ITEM_NOT_ENOUGH.
+//!   Any of them, for no running pass ({}): FAIL.
 //! No notice follows a claim (the replies carry the state).
 //! Quests the server can't count yet stay in progress: "Complete 3 Part-time Quests" (Side Jobs,
 //! not built), "Dismantle Weapons" (dismantling not built).
-//! Not built: ActivityBattlePassBuyExpReq (EXP for Rhombite; {} FAIL).
 //! Records: Activities, kind BATTLE_PASS, id = the pass, data = PlayerActivityBattlePass (the
 //! times added when sent); counters `battle_pass_day` / `battle_pass_week`: the game day and the
 //! week whose quests the player has.
@@ -325,6 +329,47 @@ pub fn claim_level(ctx: &mut Ctx, req: pb::GetActivityBattlePassLevelRewardReq) 
     ctx.reply(&pb::GetActivityBattlePassLevelRewardRsp {
         status: Status::Ok as i32,
         rewards,
+    });
+    Ok(())
+}
+
+/// EXP bought for the running pass.
+pub fn buy_exp(ctx: &mut Ctx, req: pb::ActivityBattlePassBuyExpReq) -> HandlerResult {
+    let Some(p) = running(ctx).filter(|p| p.activity == req.activity_battle_pass_id) else {
+        return refuse(
+            Status::Fail,
+            format!("no battle pass {} running", req.activity_battle_pass_id),
+        );
+    };
+    let Some((cost, exp)) = ctx.data().battle_passes.exp_price else {
+        return refuse(Status::CfgNotFound, "no price for battle pass EXP");
+    };
+    let mut st = stored(ctx, p.activity);
+    let (level, _) = p.level_of(st.total_exp);
+    ensure!(
+        level < p.max_level(),
+        Status::BattlePassMaxLevel,
+        "battle pass {} at its last level",
+        p.activity
+    );
+    let pay = inventory::payment(ctx, cost.0, cost.1);
+    inventory::spend(ctx, &pay)?;
+    st.total_exp = (st.total_exp + exp).min(p.total_exp());
+    (st.level, st.current_exp) = p.level_of(st.total_exp);
+    save(ctx, &st);
+    log!(
+        ctx.shared.log,
+        "battle-pass-bought",
+        player = ctx.player.id(),
+        pass = p.activity,
+        level = st.level
+    );
+    ctx.reply(&pb::ActivityBattlePassBuyExpRsp {
+        status: Status::Ok as i32,
+        activity_battle_pass_id: p.activity,
+        battle_pass_lv: st.level,
+        total_exp: st.total_exp,
+        current_exp: st.current_exp,
     });
     Ok(())
 }

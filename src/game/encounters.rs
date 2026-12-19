@@ -5,8 +5,9 @@
 //! encounter_chest_percent times in 100, decided when the client first asks about it (or at its
 //! start) and kept until it is cleared; the client shows the chest on the encounter (boxId).
 //!
-//!   BattleEncounterInfoReq{encounter_ids} -> per id: state Close while it cools down, else
-//!     no state (Start: it may appear) and the chest it carries (boxId: the dropped chest, or 0).
+//!   BattleEncounterInfoReq{encounter_ids} -> each that may appear, with the chest it carries
+//!     (boxId: the dropped chest, or 0). One that cools down is left out: the client shows the
+//!     monsters of every encounter in the answer, whatever its state.
 //!   BattleEncounterStateUpdateReq{encounter_id, battleState}, answered with the encounter's
 //!   state:
 //!     Start  -> {battleId, boxId}
@@ -51,17 +52,13 @@ pub fn info(ctx: &mut Ctx, req: pb::BattleEncounterInfoReq) -> HandlerResult {
     let now = unix_now();
     let mut encounters = Vec::new();
     for &id in &req.encounter_ids {
-        if !ctx.data().encounters.contains_key(&id) {
+        if !ctx.data().encounters.contains_key(&id) || cooling(ctx, id, now) {
             continue;
         }
-        let (state, box_id) = match cooling(ctx, id, now) {
-            true => (BattleState::Close, 0),
-            false => (BattleState::Start, chest(ctx, id)),
-        };
         encounters.push(pb::BattleEncounterData {
             battle_id: id,
-            state: state as i32,
-            box_id,
+            state: BattleState::Start as i32,
+            box_id: chest(ctx, id),
         });
     }
     ctx.reply(&pb::BattleEncounterInfoRsp {

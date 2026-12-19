@@ -13,8 +13,8 @@ use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::{Db, OutboxMail, PlayerRow, System};
 
 use crate::common::{
-    Client, Frame, TestServer, claimed_quest, daily_tasks, game_data, game_day, login, login_main,
-    no_pass_quests, reply_named, server_with,
+    Client, Frame, TestServer, claimed_quest, daily_tasks, game_data, game_day, give, login,
+    login_main, next_named, no_pass_quests, reply_named, server_with,
 };
 
 const IN_PROGRESS: i32 = pb::QuestStatus::InProgress as i32;
@@ -32,6 +32,7 @@ const RECRUIT_10: u32 = 80_200_500;
 /// Pass Activation Card (bag tag BattlePassCard).
 const PASS_CARD: u32 = 128;
 const STARSTONE: u32 = 102;
+const RHOMBITE: u32 = 108;
 /// The pass before (November): its level 31's free reward is 2000 gold.
 const NOVEMBER: u32 = 260_628_074;
 
@@ -204,6 +205,11 @@ fn the_tables_passes() {
         game_data().battle_passes.opening_reward,
         Some((STARSTONE, 100)),
         "BattlePass_Buys_Reward"
+    );
+    assert_eq!(
+        game_data().battle_passes.exp_price,
+        Some(((STARSTONE, 50), 1000)),
+        "BattlePass_BuyExp_Currency"
     );
     let n = |every| p.quests.values().filter(|q| q.every == every).count();
     assert_eq!(
@@ -397,6 +403,88 @@ async fn the_weeks_cap_and_the_last_level() {
     })
     .await;
     let r = quest_claim(&mut c, id, EMOJI_3).await;
+    assert_eq!(r.status, Status::BattlePassMaxLevel as i32);
+}
+
+/// EXP bought: 50 Starstones for 1000, the week's EXP left alone (a full week included), up to
+/// the last level; the levels reached are then claimable. Rhombites pay what Starstones lack. Refused, nothing spent: no such pass
+/// running, too few Starstones, the last level.
+#[tokio::test]
+async fn exp_bought() {
+    let id = pass().activity;
+    let state = |total_exp: u32| pb::PlayerActivityBattlePass {
+        activity_id: id,
+        level: total_exp / 1000,
+        total_exp,
+        current_exp: total_exp % 1000,
+        week_exp: 15_000,
+        ..Default::default()
+    };
+    async fn buy(c: &mut Client, pass: u32) -> pb::ActivityBattlePassBuyExpRsp {
+        ask(
+            c,
+            &pb::ActivityBattlePassBuyExpReq {
+                activity_battle_pass_id: pass,
+            },
+        )
+        .await
+    }
+    let (srv, players) = server_with(&["buyer", "last"], move |db, rows| {
+        for (r, exp, n) in [(&rows[0], 35_200, 165), (&rows[1], 69_400, 200)] {
+            stored(db, r.player_id, state(exp));
+            give(db, r.player_id, STARSTONE, n);
+            give(db, r.player_id, RHOMBITE, 40);
+        }
+    })
+    .await;
+    let (player, token) = &players[0];
+    let (mut c, _) = login(srv.gate, player, token).await;
+    for (pass_id, what) in [(0, "{}"), (NOVEMBER, "a pass not running")] {
+        assert_eq!(
+            buy(&mut c, pass_id).await.status,
+            Status::Fail as i32,
+            "{what}"
+        );
+    }
+    let r = buy(&mut c, id).await;
+    assert_eq!(
+        r,
+        pb::ActivityBattlePassBuyExpRsp {
+            status: Status::Ok as i32,
+            activity_battle_pass_id: id,
+            battle_pass_lv: 36,
+            total_exp: 36_200,
+            current_exp: 200,
+        }
+    );
+    let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    assert_eq!(amounts(&pack.items), [(STARSTONE, 115)], "what is left");
+    assert_eq!(
+        level_claim(&mut c, id, 36, true).await.status,
+        Status::Ok as i32,
+        "the level bought is claimable"
+    );
+    for level in [37, 38] {
+        assert_eq!(buy(&mut c, id).await.battle_pass_lv, level);
+    }
+    let r = buy(&mut c, id).await;
+    assert_eq!(
+        (r.status, r.battle_pass_lv),
+        (Status::Ok as i32, 39),
+        "15 Starstones and 35 of 40 Rhombites"
+    );
+    let r = buy(&mut c, id).await;
+    assert_eq!(r.status, Status::ItemNotEnough as i32, "5 Rhombites left");
+
+    let (player, token) = &players[1];
+    let (mut c, _) = login(srv.gate, player, token).await;
+    let r = buy(&mut c, id).await;
+    assert_eq!(
+        (r.status, r.battle_pass_lv, r.total_exp, r.current_exp),
+        (Status::Ok as i32, 70, 70_000, 0),
+        "no more than the last level takes"
+    );
+    let r = buy(&mut c, id).await;
     assert_eq!(r.status, Status::BattlePassMaxLevel as i32);
 }
 

@@ -361,13 +361,6 @@ impl GameData {
             || matches!(self.scenes.get(&scene_id), Some(s) if matches!(s.kind, SceneKind::Field | SceneKind::EventMap))
     }
 
-    /// Scenes a player can be followed into (teleporting to them): fields and the plaza, not
-    /// dungeons or event maps.
-    pub fn followable(&self, scene_id: u32) -> bool {
-        scene_id == PLAZA
-            || matches!(self.scenes.get(&scene_id), Some(s) if matches!(s.kind, SceneKind::Field))
-    }
-
     /// Where a player entering `scene_id` without a spot of their own stands: on their first
     /// entry its first arrival if it has one, else its spawn point.
     pub fn scene_spawn(&self, scene_id: u32, first: bool) -> Option<spawns::Spot> {

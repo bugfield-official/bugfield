@@ -328,8 +328,8 @@ async fn visiting_another_players_plaza_while_they_are_offline() {
 }
 
 /// Teleporting to a player (target_player_label, the friend list's teleport): into the channel
-/// they are in; refused while they are offline, in a dungeon or on an event map; into a locked
-/// plaza only as a visit would get in.
+/// they are in, on a field or an event map; refused while they are offline or in a dungeon; into
+/// a locked plaza only as a visit would get in.
 #[tokio::test]
 async fn teleporting_to_a_player_goes_where_they_are() {
     let (srv, players) = server(&["a", "b"]).await;
@@ -345,14 +345,21 @@ async fn teleporting_to_a_player_goes_where_they_are() {
     let (field, _) = enter_field(&mut cb).await;
     assert_eq!(teleport(&mut a, b, "").await, (ok, 1, field), "a field");
 
-    cb.send(&pb::ChangeSceneChannelReq {
-        scene_id: 1001,
-        ..Default::default()
-    })
-    .await;
-    let r = reply_named(&mut cb, "ChangeSceneChannelRsp").await;
-    assert_eq!(r.msg::<pb::ChangeSceneChannelRsp>().status, ok);
-    assert_eq!(teleport(&mut a, b, "").await.0, cant, "an event map");
+    for event_map in [1001, 1002, 1003] {
+        cb.send(&pb::ChangeSceneChannelReq {
+            scene_id: event_map,
+            ..Default::default()
+        })
+        .await;
+        let r = reply_named(&mut cb, "ChangeSceneChannelRsp").await;
+        let there = r.msg::<pb::ChangeSceneChannelRsp>();
+        assert_eq!((there.status, there.scene_id), (ok, event_map));
+        assert_eq!(
+            teleport(&mut a, b, "").await,
+            (ok, event_map, there.channel_id),
+            "event map {event_map}"
+        );
+    }
 
     let dungeon = *crate::common::game_data()
         .dungeons
