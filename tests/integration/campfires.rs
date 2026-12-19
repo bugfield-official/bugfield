@@ -1,5 +1,5 @@
 //! Campfires (game::campfires) with the client's request (a crude campfire, action 1050, lit at
-//! (2310, -538, 1238) turned 23384; the same player's next 115 cm away).
+//! (2310, -538, 1238) turned 23384).
 
 use bugfield::game::life::SKILLS;
 use bugfield::proto::pb::LifeType;
@@ -49,7 +49,7 @@ async fn placed(c: &mut Client) -> pb::CampFire {
 #[tokio::test]
 async fn a_campfire_uses_its_wood_and_is_seen_by_the_channel() {
     let (srv, players) = server_with(&["lighter", "watcher", "late"], |db, rows| {
-        give(db, rows[0].player_id, WOOD, 2);
+        give(db, rows[0].player_id, WOOD, 3);
         give(db, rows[1].player_id, WOOD, 1);
     })
     .await;
@@ -82,28 +82,28 @@ async fn a_campfire_uses_its_wood_and_is_seen_by_the_channel() {
     );
     assert_eq!(placed(&mut b).await, fire);
 
+    for c in [&mut a, &mut b] {
+        assert_eq!(
+            place(c, light(2310 + 600, CRUDE)).await.status,
+            Status::CampFireTooClose as i32,
+            "within 6 m, the player's own or another's"
+        );
+    }
+    // Farther off, as many as the player has campfires for.
+    let mut burning = vec![fire];
+    for x in [2310 + 601, 2310 + 2 * 601] {
+        assert_eq!(
+            place(&mut a, light(x, CRUDE)).await.status,
+            Status::Ok as i32
+        );
+        burning.push(placed(&mut a).await);
+    }
     assert_eq!(
-        place(&mut b, light(2500, CRUDE)).await.status,
-        Status::CampFireTooClose as i32,
-        "within 6 m of another's"
-    );
-    let next = place(&mut a, light(2425, CRUDE)).await;
-    assert_eq!(
-        next.status,
-        Status::Ok as i32,
-        "115 cm from their own: it goes out"
-    );
-    let out = next_named(&mut b, "RemoveCampFireNotice")
-        .await
-        .msg::<pb::RemoveCampFireNotice>();
-    assert_eq!(out.camp_fire_id, [fire.id]);
-    let next = placed(&mut a).await;
-    assert_ne!(next.id, fire.id);
-    assert_eq!(
-        place(&mut a, light(2425, CRUDE)).await.status,
+        place(&mut a, light(2310 + 3 * 601, CRUDE)).await.status,
         Status::ItemNotEnough as i32,
-        "both crude campfires used"
+        "all three used"
     );
+    let next = burning[1];
 
     let (mut late, _) = login(srv.gate, &players[2].0, &players[2].1).await;
     late.send(&pb::ChangeSceneChannelReq {
@@ -117,7 +117,7 @@ async fn a_campfire_uses_its_wood_and_is_seen_by_the_channel() {
         .msg::<pb::SceneDataNotice>()
         .data
         .unwrap();
-    assert_eq!(data.camp_fires, [next], "arrivals see it");
+    assert_eq!(data.camp_fires, burning, "arrivals see them");
 
     let r: pb::RemoveCampFireRsp = ask(
         &mut b,

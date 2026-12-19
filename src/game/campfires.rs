@@ -4,16 +4,16 @@
 //!   PlaceCampFireReq{pos, rot, actionId} -> OK, then PlaceCampFireNotice{campFires: pos, rot,
 //!     id, playerId, placeTime, actionId} to everyone in the channel, the player too: the client
 //!     draws a fire from the notice alone. Players arriving later see them in
-//!     SceneData.campFires. One of the grade's items is used up, and the player's earlier fire
-//!     goes out (one each).
+//!     SceneData.campFires. One of the grade's items is used up. A player may have any number of
+//!     fires burning.
 //!   RemoveCampFireReq{campFireId} -> {}: the player's own fire put out.
 //!   A fire goes out (RemoveCampFireNotice{campFireId} to the channel) when its time is up
-//!   (BonfireTime), its player lights another or leaves the channel.
+//!   (BonfireTime) or its player leaves the channel.
 //!   Cooking near one: CookingFoodReq{has_camp_fire} with a fire within Life_Cooking_Fire_Radius
 //!   of where the player stands adds the cooking skills' near-a-fire chance (game::crafting).
 //!
 //! Refused: an action that lights no fire, no position, or not in a channel BAD_REQ; none of the
-//! grade's item ITEM_NOT_ENOUGH; another player's fire within CampsiteDetectionRadius
+//! grade's item ITEM_NOT_ENOUGH; a fire, the player's own too, within CampsiteDetectionRadius
 //! CAMP_FIRE_TOO_CLOSE; putting out a fire not the player's BAD_REQ.
 
 use super::{Ctx, HandlerResult, inventory, refuse};
@@ -46,7 +46,7 @@ pub fn place(ctx: &mut Ctx, req: pb::PlaceCampFireReq) -> HandlerResult {
     }
     ensure!(
         !ctx.world
-            .fire_near(me, (pos.x, pos.y, pos.z), data.campfires.spacing, false),
+            .fire_near(me, (pos.x, pos.y, pos.z), data.campfires.spacing),
         Status::CampFireTooClose,
         "another fire within {} cm",
         data.campfires.spacing
@@ -96,5 +96,5 @@ pub fn remove(ctx: &mut Ctx, req: pb::RemoveCampFireReq) -> HandlerResult {
 /// Whether a campfire burns near enough to cook by.
 pub fn near(ctx: &Ctx) -> bool {
     let reach = ctx.data().campfires.cooking_reach;
-    (ctx.session.pos).is_some_and(|pos| ctx.world.fire_near(ctx.player.id(), pos, reach, true))
+    (ctx.session.pos).is_some_and(|pos| ctx.world.fire_near(ctx.player.id(), pos, reach))
 }

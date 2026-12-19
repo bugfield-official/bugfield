@@ -479,7 +479,7 @@ impl World {
 
     /// Take a player out of their channel: their passengers get off, LEAVE to everyone who saw
     /// them; what they held or
-    /// put down in a plaza not theirs, and their campfire, go with them (a remove notice to
+    /// put down in a plaza not theirs, and their campfires, go with them (a remove notice to
     /// those left).
     pub fn leave(&mut self, player_id: u32) -> Option<ChannelKey> {
         self.paired.remove(&player_id);
@@ -717,20 +717,17 @@ impl World {
             .collect()
     }
 
-    /// Whether a fire burns within `reach` of `pos` in the player's channel; the player's own fire
-    /// counts only when `theirs`.
-    pub fn fire_near(&self, player_id: u32, pos: Vec3, reach: i64, theirs: bool) -> bool {
+    /// Whether a fire burns within `reach` of `pos` in the player's channel.
+    pub fn fire_near(&self, player_id: u32, pos: Vec3, reach: i64) -> bool {
         let Some(ch) = self.channel_of(player_id) else {
             return false;
         };
         (ch.fires.iter())
-            .filter(|f| theirs || f.fire.player_id != player_id)
             .any(|f| (f.fire.pos.as_ref()).is_some_and(|p| within((p.x, p.y, p.z), pos, reach)))
     }
 
-    /// The player lights a campfire in their channel (going out at `out_at`), and their earlier one
-    /// is put out. Returns the fire with its id, or None if they are in no channel. Nobody is told
-    /// of the new fire here.
+    /// The player lights a campfire in their channel (going out at `out_at`). Returns the fire with
+    /// its id, or None if they are in no channel. Nobody is told of it here.
     pub fn light(
         &mut self,
         player_id: u32,
@@ -743,9 +740,7 @@ impl World {
             player_id,
             ..fire
         };
-        let broken = &mut self.broken;
-        let ch = (self.location.get(&player_id)).and_then(|k| self.channels.get_mut(k))?;
-        ch.put_out(|f| f.fire.player_id == player_id, broken);
+        let ch = self.channel_of_mut(player_id)?;
         ch.fires.push(Fire { fire, out_at });
         Some(fire)
     }

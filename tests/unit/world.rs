@@ -412,10 +412,10 @@ fn fires_out(o: &[Outgoing]) -> Vec<u32> {
         .collect()
 }
 
-/// Campfires (game::campfires): out when their time is up, when their player lights another
-/// or leaves; everyone in the channel is told.
+/// Campfires (game::campfires): each out when its time is up, all of a player's when they leave;
+/// everyone in the channel is told.
 #[test]
-fn campfires_go_out_in_time_one_each_and_with_their_player() {
+fn campfires_go_out_in_time_and_with_their_player() {
     let mut w = world(35);
     let (a, _ra) = member(1, 0);
     let (b, mut rb) = member(2, 0);
@@ -432,28 +432,21 @@ fn campfires_go_out_in_time_one_each_and_with_their_player() {
     };
     let first = w.light(1, at(0), 1_000).unwrap();
     assert_eq!((first.id, first.player_id), (1, 1));
-    assert!(
-        w.fire_near(2, (300, 0, 0), 600, false),
-        "player 1's fire, 3 m away"
-    );
-    assert!(
-        !w.fire_near(1, (300, 0, 0), 600, false),
-        "not counting their own"
-    );
-    let second = w.light(1, at(115), 1_000).unwrap();
-    assert_eq!(fires_out(&drain(&mut rb)), [first.id], "one each");
-    let other = w.light(2, at(5_000), 1_180).unwrap();
-    assert_eq!(w.fires((1, 40)).len(), 2);
+    for player in [1, 2] {
+        assert!(w.fire_near(player, (600, 0, 0), 600), "6 m away");
+        assert!(!w.fire_near(player, (601, 0, 0), 600));
+    }
+    let second = w.light(1, at(1_000), 1_010).unwrap();
+    let third = w.light(1, at(2_000), 1_020).unwrap();
+    let other = w.light(2, at(5_000), 1_030).unwrap();
+    assert_eq!(w.fires((1, 40)), [first, second, third, other]);
 
     w.burn_out(999);
     assert!(drain(&mut rb).is_empty(), "nothing out yet");
     w.burn_out(1_000);
-    assert_eq!(fires_out(&drain(&mut rb)), [second.id]);
-    w.leave(2);
-    assert_eq!(
-        w.fires((1, 40)),
-        [],
-        "player 2's fire left with them: {}",
-        other.id
-    );
+    assert_eq!(fires_out(&drain(&mut rb)), [first.id]);
+    assert_eq!(w.fires((1, 40)), [second, third, other]);
+    w.leave(1);
+    assert_eq!(fires_out(&drain(&mut rb)), [second.id, third.id]);
+    assert_eq!(w.fires((1, 40)), [other]);
 }
