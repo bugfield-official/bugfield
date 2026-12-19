@@ -17,7 +17,7 @@ use super::{
     gathering, gear, generic, growth, handbook, items, kill_drops, life, likes, mail, missions,
     moons, music, new_player, outfit, player, poster_book, presets, profile, quests,
     regular_events, scene, shop, sign_in, social, stamina, strengthen, supply_box, tools,
-    turntables, visits, wishing, world_level,
+    turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -229,6 +229,7 @@ routes! {
     DoLikesReq => DoLikesRsp: likes::like,
     GardenLikeRecordReq => GardenLikeRecordRsp: likes::records,
     SceneSitChairReq => SceneSitChairRsp: chairs::sit,
+    SceneSitVehicleReq => SceneSitVehicleRsp: vehicles::sit,
     PlaceCampFireReq => PlaceCampFireRsp: campfires::place,
     RemoveCampFireReq => RemoveCampFireRsp: campfires::remove,
     AbyssInfoReq => AbyssInfoRsp: abyss::info,

@@ -89,6 +89,7 @@ pub mod supply_box;
 pub mod temp_pack;
 pub mod tools;
 pub mod turntables;
+pub mod vehicles;
 pub mod visits;
 pub mod weather;
 pub mod wishing;

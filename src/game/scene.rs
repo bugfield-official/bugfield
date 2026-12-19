@@ -23,7 +23,7 @@ use prost::Message;
 use super::world::{ChannelKey, Join, Member};
 use super::{
     Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore,
-    furniture, likes, music, quests, refuse, temp_pack, visits, weather,
+    furniture, likes, music, quests, refuse, temp_pack, vehicles, visits, weather,
 };
 use crate::gamedata::spawns::Spot;
 use crate::gamedata::{GameData, PLAZA, TUTORIAL};
@@ -293,15 +293,17 @@ fn create_scene(ctx: &mut Ctx, scene_id: u32) {
 }
 
 /// How the others in a scene see the player: name, avatar frame (on every card),
-/// phone case, team (no position).
+/// phone case, team (no position), the vehicle the leader has out.
 pub fn card(ctx: &Ctx) -> pb::ScenePlayer {
     let p = &*ctx.player;
+    let team = character::scene_team(p, ctx.data(), &p.team(), None, None);
     let mut card = pb::ScenePlayer {
         player_id: p.id(),
         player_name: p.row.name.clone(),
         avatar_frame: p.profile.appearance.map_or(0, |a| a.avatar_frame),
         phone_case: p.profile.phone_case,
-        team: Some(character::scene_team(p, ctx.data(), &p.team(), None, None)),
+        vehicle_item_id: vehicles::in_hand(ctx.data(), &team),
+        team: Some(team),
         food_buff_ids: super::buffs::food_buff_ids(ctx),
         global_buff_ids: super::buffs::global_buff_ids(ctx),
         ..Default::default()
@@ -368,6 +370,7 @@ pub fn scene_data_notice(
     }
     list_dungeons(ctx, scene_id, &mut data.dungeons);
     data.chair_info_list = ctx.world.chairs(key);
+    data.vehicle_info_list = ctx.world.vehicles(key);
     data.camp_fires = ctx.world.fires(key);
     // Open areas only: the client takes a terminal it is not told of as closed, and only then
     // asks on approach (AreaCloseReq) for its arrival line.
@@ -449,6 +452,7 @@ pub fn announce(ctx: &mut Ctx, t: SceneActionType, team: Option<pb::SceneTeam>) 
     match team {
         Some(team) => {
             let changed = pb::ScenePlayer {
+                vehicle_item_id: vehicles::in_hand(ctx.data(), &team),
                 team: Some(team),
                 ..Default::default()
             };

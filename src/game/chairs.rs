@@ -5,7 +5,8 @@
 //!     as the reply, and the same message to everyone else shown the player; players arriving
 //!     later are told who sits where in SceneData.chairInfoList (world::World::chairs).
 //!   Sitting down: CHAIR_LOOP on the seat the player already has, PLAYER_SIT_OTHER_CHAIR while
-//!     on another, CHAIR_SEAT_TAKEN when another player or a placed character has it.
+//!     on another or in a vehicle (game::vehicles), CHAIR_SEAT_TAKEN when another player or a
+//!     placed character has it.
 //!   Standing up frees the player's seat (OK even when not seated: the client sends it twice);
 //!     leaving the channel frees it too (the others see the LEAVE).
 //!
@@ -33,6 +34,9 @@ pub fn sit(ctx: &mut Ctx, req: pb::SceneSitChairReq) -> HandlerResult {
                 return refuse(Status::PlayerSitOtherChair, format!("sitting on {s:?}"));
             }
             None => {}
+        }
+        if let Some(ride) = ctx.world.ride_of(me) {
+            return refuse(Status::PlayerSitOtherChair, format!("riding on {ride:?}"));
         }
         if ctx.world.seat_taken(key, seat) {
             return refuse(Status::ChairSeatTaken, format!("seat {seat:?} is taken"));

@@ -10,7 +10,8 @@
 //! - leaving (another channel, a dungeon, logging out): LEAVE to everyone who saw them;
 //! - movement: relayed in rounds (`sync`), to the mover too;
 //! - a visible change (team, outfit, gear): an UPDATE_* to the player and everyone who sees them;
-//! - seats: who sits on which chair seat, freed when they stand up or leave (game::chairs).
+//! - seats: who sits on which chair seat, freed when they stand up or leave (game::chairs);
+//! - rides: who sits in whose vehicle, freed as well when the vehicle goes (game::vehicles).
 //!
 //! Frames go straight into the members' outboxes; a member whose outbox is full is noted in
 //! `broken` for the game to disconnect.
@@ -18,7 +19,7 @@
 pub mod sync;
 pub mod view;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use prost::Message;
 
@@ -34,6 +35,9 @@ pub type ChannelKey = (u32, u32);
 
 /// A place to sit: (chair id, seat index). Plaza furniture chairs are minus the furniture id.
 pub type Seat = (i64, i32);
+
+/// A passenger's place: (the player whose vehicle it is, seat index).
+pub type Ride = (u32, i32);
 
 /// A piece of furniture a player put down or holds, keyed by its id (SceneGardenData's
 /// otherPlayerFurnitureInfoMap / playerHandingFurnitureInfoMap entries).
@@ -135,6 +139,8 @@ struct Channel {
     members: HashMap<u32, Member>,
     /// Who sits where.
     seats: HashMap<Seat, u32>,
+    /// Who rides where.
+    rides: HashMap<Ride, u32>,
     /// Seats the plaza owner's placed characters have (game::garden).
     placed: HashSet<Seat>,
     /// The plaza owner's furniture: instance -> item (game::music, game::furniture).
@@ -178,6 +184,26 @@ impl Channel {
             ..Default::default()
         };
         self.tell(&notice, None, broken);
+    }
+
+    /// A player's vehicle is gone: its passengers get off, SceneSitVehicleRsp for everyone here.
+    fn empty_vehicle(&mut self, owner: u32, broken: &mut Vec<u32>) {
+        let mut off: Vec<(i32, u32)> = (self.rides.iter())
+            .filter(|(ride, _)| ride.0 == owner)
+            .map(|(ride, passenger)| (ride.1, *passenger))
+            .collect();
+        off.sort_unstable();
+        self.rides.retain(|ride, _| ride.0 != owner);
+        for (seat_id, player_id) in off {
+            let rsp = pb::SceneSitVehicleRsp {
+                status: Status::Ok as i32,
+                player_id,
+                chair_id: owner,
+                seat_id,
+                is_sit: false,
+            };
+            self.tell(&rsp, None, broken);
+        }
     }
 
     /// Put out the fires `gone` picks: RemoveCampFireNotice for everyone here.
@@ -441,7 +467,8 @@ impl World {
         shown.into_iter().map(|(_, c)| c).collect()
     }
 
-    /// Take a player out of their channel: LEAVE to everyone who saw them; what they held or
+    /// Take a player out of their channel: their passengers get off, LEAVE to everyone who saw
+    /// them; what they held or
     /// put down in a plaza not theirs, and their campfire, go with them (a remove notice to
     /// those left).
     pub fn leave(&mut self, player_id: u32) -> Option<ChannelKey> {
@@ -450,6 +477,8 @@ impl World {
         if let Some(ch) = self.channels.get_mut(&key) {
             ch.members.remove(&player_id);
             ch.seats.retain(|_, p| *p != player_id);
+            ch.rides.retain(|_, p| *p != player_id);
+            ch.empty_vehicle(player_id, &mut self.broken);
             let body = notice(vec![action(player_id, SceneActionType::Leave, None)]);
             for (id, m) in ch.members.iter_mut() {
                 if m.view.remove(&player_id) {
@@ -490,7 +519,8 @@ impl World {
     }
 
     /// A change the others see: the player's new card, and the UPDATE_* entries sent to the
-    /// player and everyone who sees them.
+    /// player and everyone who sees them. Their passengers get off first when the vehicle
+    /// changes.
     pub fn update(
         &mut self,
         player_id: u32,
@@ -504,7 +534,11 @@ impl World {
             return;
         };
         if let Some(me) = ch.members.get_mut(&player_id) {
+            let vehicle_before = me.card.vehicle_item_id;
             me.card = card;
+            if me.card.vehicle_item_id != vehicle_before {
+                ch.empty_vehicle(player_id, &mut self.broken);
+            }
         }
         if changes.is_empty() {
             return;
@@ -819,6 +853,69 @@ impl World {
             .collect();
         list.sort_by_key(|c| (c.chair_id, c.seat_id));
         list
+    }
+
+    // --- vehicles -------------------------------------------------------------------------
+
+    /// Whether `owner` has a vehicle out in the channel the player is in.
+    pub fn vehicle_near(&self, player_id: u32, owner: u32) -> bool {
+        (self.channel_of(player_id))
+            .and_then(|ch| ch.members.get(&owner))
+            .is_some_and(|m| m.card.vehicle_item_id != 0)
+    }
+
+    /// Whose vehicle a player rides in, and on which seat.
+    pub fn ride_of(&self, player_id: u32) -> Option<Ride> {
+        (self.channel_of(player_id)?.rides.iter())
+            .find(|(_, p)| **p == player_id)
+            .map(|(ride, _)| *ride)
+    }
+
+    /// Whether someone has this place, in the channel the player is in.
+    pub fn ride_taken(&self, player_id: u32, ride: Ride) -> bool {
+        self.channel_of(player_id)
+            .is_some_and(|ch| ch.rides.contains_key(&ride))
+    }
+
+    /// Whether `player_id`'s vehicle carries `other`: themself, a passenger, or someone in a
+    /// passenger's vehicle. Getting into `other`'s vehicle would close a loop then.
+    pub fn carries(&self, player_id: u32, other: u32) -> bool {
+        let mut at = other;
+        while at != player_id {
+            match self.ride_of(at) {
+                Some((owner, _)) => at = owner,
+                None => return false,
+            }
+        }
+        true
+    }
+
+    /// Put a player on a place (the caller checks that it is free and closes no loop).
+    pub fn ride(&mut self, player_id: u32, ride: Ride) {
+        if let Some(ch) = self.channel_of_mut(player_id) {
+            ch.rides.insert(ride, player_id);
+        }
+    }
+
+    /// The player gets off; returns the place they had.
+    pub fn get_off(&mut self, player_id: u32) -> Option<Ride> {
+        let ride = self.ride_of(player_id)?;
+        self.channel_of_mut(player_id)?.rides.remove(&ride);
+        Some(ride)
+    }
+
+    /// The vehicles with passengers in a channel, as SceneData.vehicleInfoList.
+    pub fn vehicles(&self, key: ChannelKey) -> Vec<pb::VehicleInfo> {
+        let mut by_owner: BTreeMap<u32, Vec<(i32, u32)>> = BTreeMap::new();
+        for (&(owner, seat), &passenger) in self.channels.get(&key).iter().flat_map(|c| &c.rides) {
+            by_owner.entry(owner).or_default().push((seat, passenger));
+        }
+        (by_owner.into_iter())
+            .map(|(chair_id, seats)| pb::VehicleInfo {
+                chair_id,
+                seat_info: seats.into_iter().collect(),
+            })
+            .collect()
     }
 
     /// A notice for every player in one channel (a plaza's change, whoever sees whom); false if

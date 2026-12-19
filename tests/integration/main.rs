@@ -85,6 +85,7 @@ mod temp_pack;
 mod tools;
 mod turntables;
 mod unhandled;
+mod vehicles;
 mod visits;
 mod weapon_locks;
 mod weather;
