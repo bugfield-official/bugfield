@@ -15,9 +15,9 @@ use super::{
     character_achievements, chat, chests, collection, crafting, dice, dismantle, dungeon, dye,
     encounters, fallen, fishing, friend, friendship, furniture, gacha, game_coins, game_hall,
     garden, gathering, gear, generic, growth, handbook, items, kill_drops, life, likes, mail,
-    missions, moons, music, new_player, outfit, player, poster_book, presets, profile, quests,
-    regular_events, scene, shop, sign_in, social, stamina, strengthen, supply_box, tools,
-    turntables, vehicles, visits, wishing, world_level,
+    missions, moons, music, new_player, outfit, player, poster_book, poster_stars, presets,
+    profile, quests, regular_events, scene, shop, sign_in, social, stamina, strengthen, supply_box,
+    tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -103,6 +103,7 @@ routes! {
     CharacterLevelUpReq => CharacterLevelUpRsp: growth::level_up,
     CharacterLevelBreakReq => CharacterLevelBreakRsp: growth::level_break,
     CharacterStarUpReq => CharacterStarUpRsp: growth::star_up,
+    PosterStarUpReq => PosterStarUpRsp: poster_stars::star_up,
     CharacterSkillLevelUpReq => CharacterSkillLevelUpRsp: growth::skill_level_up,
     CharacterEquipUpdateReq => CharacterEquipUpdateRsp: gear::update,
     DungeonOperateReq => DungeonOperateRsp: dungeon::operate,

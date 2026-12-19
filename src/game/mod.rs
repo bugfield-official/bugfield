@@ -73,6 +73,7 @@ pub mod periods;
 pub mod play_rewards;
 pub mod player;
 pub mod poster_book;
+pub mod poster_stars;
 pub mod presets;
 pub mod profile;
 pub mod quests;

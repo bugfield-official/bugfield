@@ -21,10 +21,10 @@ use crate::gamedata::{BATTLE_SYSTEMS, GameData};
 use crate::proto::Status;
 use crate::proto::pb::{self, EBagItemTag as Tag, SceneActionType, item_info::Item as Kind};
 
-type Piece = (Tag, u32);
+pub(super) type Piece = (Tag, u32);
 
 /// The pieces a preset holds (tag, instance id).
-fn pieces(p: &pb::EquipmentPreset) -> Vec<Piece> {
+pub(super) fn pieces(p: &pb::EquipmentPreset) -> Vec<Piece> {
     std::iter::once((Tag::Weapon, p.weapon))
         .chain(p.armors.iter().map(|a| (Tag::Armor, a.armor_id)))
         .chain(p.posters.iter().map(|x| (Tag::Poster, x.poster_id)))
@@ -104,7 +104,7 @@ fn wear(ctx: &mut Ctx, (tag, id): Piece, who: u32) -> Option<pb::ItemInfo> {
 }
 
 /// Clears the piece from a preset.
-fn take_off(p: &mut pb::EquipmentPreset, (tag, id): Piece) {
+pub(super) fn take_off(p: &mut pb::EquipmentPreset, (tag, id): Piece) {
     match tag {
         Tag::Weapon if p.weapon == id => p.weapon = 0,
         Tag::Armor => p

@@ -127,6 +127,8 @@ pub enum Event {
     Scene(u32),
     /// Recruitment pulls made.
     Gacha(u32),
+    /// A poster's stars raised.
+    PosterStarUp,
     /// An area unlocked, in this scene.
     AreaUnlock(u32),
     /// A field chest opened (TreasureBoxOpenReq; not a battle's drop, nor reopened before its
@@ -305,6 +307,7 @@ const COUNTED: &[u32] = &[
     kind::BUY_WITH,
     kind::COMMISSION_REWARD,
     kind::WEAR_POSTER,
+    kind::POSTER_STAR_UP,
     kind::STRENGTHEN_EQUIP,
     kind::STRENGTHEN_WEAPON,
     kind::STRENGTHEN_ARMOR,
@@ -467,6 +470,7 @@ fn step(c: &Condition, ev: Event) -> u32 {
         (kind::DISMANTLE_WEAPON, Event::Dismantled(Gear::Weapon, n))
         | (kind::DISMANTLE_ARMOR, Event::Dismantled(Gear::Armor, n)) => return n,
         (kind::ATLAS_BOX, Event::AtlasBox) => true,
+        (kind::POSTER_STAR_UP, Event::PosterStarUp) => true,
         (kind::ACTION, Event::Action(a)) => is(a),
         (kind::SWITCH_CAPTAIN, Event::CaptainSwitched) => true,
         (kind::CHARACTER_BREAK, Event::LevelBreak) => true,

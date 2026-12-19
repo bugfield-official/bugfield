@@ -66,6 +66,7 @@ mod notice;
 mod outfit;
 mod play_rewards;
 mod poster_book;
+mod poster_stars;
 mod potions;
 mod presets;
 mod profile;

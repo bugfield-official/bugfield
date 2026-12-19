@@ -665,6 +665,33 @@ async fn equipment_put_on_counts() {
     assert_eq!(moved(&mut c).await, BTreeMap::new());
 }
 
+/// A poster's stars raised: each time one; a refused one counts nothing.
+#[tokio::test]
+async fn poster_stars_raised_count() {
+    const STARS_RAISED: u32 = 80_100_702;
+    const POSTER_ID: u32 = 10_010;
+    let (srv, (p, token)) = fresh_with(|db, pid| {
+        give_poster(db, pid, POSTER_ID, 400);
+        give_poster(db, pid, POSTER_ID, 401);
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &p, &token).await;
+    made(&mut c).await;
+    let up = pb::PosterStarUpReq {
+        poster_instance_id: 400,
+        cost_poster_instance_id: vec![401],
+    };
+    let r: pb::PosterStarUpRsp = ask(&mut c, &up).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    assert_eq!(
+        moved(&mut c).await,
+        BTreeMap::from([(STARS_RAISED, (1, COMPLETED))])
+    );
+    let r: pb::PosterStarUpRsp = ask(&mut c, &up).await;
+    assert_eq!(r.status, Status::BadReq as i32, "the copy is gone");
+    assert_eq!(moved(&mut c).await, BTreeMap::new());
+}
+
 /// Looks: the umbrella changed (EPlayerAppearanceType 2), the player card's wallpaper; the
 /// same one again counts nothing.
 #[tokio::test]

@@ -200,3 +200,13 @@ fn the_kill_drop_pool_has_a_pool_for_every_world_level() {
         assert_eq!(tags, want, "world level {world}");
     }
 }
+
+/// The stars a poster can have are those the table lists an effect for.
+#[test]
+fn a_posters_most_stars() {
+    let posters = &game_data().posters;
+    assert_eq!(posters.max_star(10_010), 5);
+    assert_eq!(posters.max_star(10_020), 1);
+    assert_eq!(posters.max_star(12_200), 0, "no effect listed");
+    assert_eq!(posters.max_star(1), 0, "no poster");
+}

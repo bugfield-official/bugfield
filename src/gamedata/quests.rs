@@ -167,6 +167,8 @@ pub mod kind {
     pub const ULTIMATE_UP: u32 = 158;
     /// A life skill levelled up.
     pub const LIFE_SKILL_UP: u32 = 159;
+    /// A poster's stars raised (PosterStarUPNum).
+    pub const POSTER_STAR_UP: u32 = 160;
     /// A side quest finished.
     pub const SIDE_QUEST_DONE: u32 = 162;
 }
