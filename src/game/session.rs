@@ -88,6 +88,8 @@ pub struct Session {
     pub fishing: Option<super::fishing::Cast>,
     /// The field challenge the player started and has not ended (game::challenge).
     pub challenge: Option<u32>,
+    /// The characters that died since the player entered the scene (game::fallen).
+    pub fallen: std::collections::BTreeSet<u32>,
     /// When the next life skill study ends, unix s (game::life).
     pub study_due: Option<i64>,
     /// When the player's next buff ends, unix s (game::buffs).
@@ -135,6 +137,7 @@ impl Session {
             dungeon_times: None,
             fishing: None,
             challenge: None,
+            fallen: Default::default(),
             study_due: None,
             buff_due: None,
             flags: Default::default(),

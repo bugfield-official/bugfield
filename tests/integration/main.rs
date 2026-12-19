@@ -32,6 +32,7 @@ mod dye;
 mod encounters;
 mod explore;
 mod failing;
+mod fallen;
 mod fatigue;
 mod fishing;
 mod friends;

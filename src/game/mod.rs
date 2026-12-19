@@ -38,6 +38,7 @@ pub mod encounters;
 pub mod equipment;
 pub mod error;
 pub mod explore;
+pub mod fallen;
 pub mod fatigue;
 pub mod fishing;
 pub mod friend;

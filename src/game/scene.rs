@@ -22,7 +22,7 @@ use prost::Message;
 
 use super::world::{ChannelKey, Join, Member};
 use super::{
-    Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore,
+    Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore, fallen,
     furniture, likes, music, quests, refuse, temp_pack, vehicles, visits, weather,
 };
 use crate::gamedata::spawns::Spot;
@@ -293,10 +293,11 @@ fn create_scene(ctx: &mut Ctx, scene_id: u32) {
 }
 
 /// How the others in a scene see the player: name, avatar frame (on every card),
-/// phone case, team (no position), the vehicle the leader has out.
+/// phone case, team (no position) and who of it is dead, the vehicle the leader has out.
 pub fn card(ctx: &Ctx) -> pb::ScenePlayer {
     let p = &*ctx.player;
-    let team = character::scene_team(p, ctx.data(), &p.team(), None, None);
+    let mut team = character::scene_team(p, ctx.data(), &p.team(), None, None);
+    fallen::mark(&ctx.session.fallen, &mut team);
     let mut card = pb::ScenePlayer {
         player_id: p.id(),
         player_name: p.row.name.clone(),
@@ -450,7 +451,8 @@ pub fn team_slot(
 /// UPDATE_FASHION, UPDATE_EQUIP...), and keep the new look for later arrivals.
 pub fn announce(ctx: &mut Ctx, t: SceneActionType, team: Option<pb::SceneTeam>) {
     match team {
-        Some(team) => {
+        Some(mut team) => {
+            fallen::mark(&ctx.session.fallen, &mut team);
             let changed = pb::ScenePlayer {
                 vehicle_item_id: vehicles::in_hand(ctx.data(), &team),
                 team: Some(team),
@@ -532,6 +534,7 @@ pub struct Entry {
 
 pub fn enter(ctx: &mut Ctx, e: Entry) {
     ctx.session.moves += 1;
+    ctx.session.fallen.clear();
     super::game_hall::leaving(ctx, e.scene_id, e.channel_id);
     save_position(ctx);
     let first = ctx.player.scene(e.scene_id).is_none();
