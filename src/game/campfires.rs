@@ -1,10 +1,11 @@
 //! Campfires (gamedata::campfires): lit with the Campfire emote's three grades in any scene
 //! channel, burning for their grade's time.
 //!
-//!   PlaceCampFireReq{pos, rot, actionId} -> {campFire: pos, rot, id, playerId, placeTime,
-//!     actionId}, and PlaceCampFireNotice{campFires} to everyone else in the channel; players
-//!     arriving later see them in SceneData.campFires. One of the grade's items is used up,
-//!     and the player's earlier fire goes out (one each).
+//!   PlaceCampFireReq{pos, rot, actionId} -> OK, then PlaceCampFireNotice{campFires: pos, rot,
+//!     id, playerId, placeTime, actionId} to everyone in the channel, the player too: the client
+//!     draws a fire from the notice alone. Players arriving later see them in
+//!     SceneData.campFires. One of the grade's items is used up, and the player's earlier fire
+//!     goes out (one each).
 //!   RemoveCampFireReq{campFireId} -> {}: the player's own fire put out.
 //!   A fire goes out (RemoveCampFireNotice{campFireId} to the channel) when its time is up
 //!   (BonfireTime), its player lights another or leaves the channel.
@@ -32,11 +33,9 @@ pub fn place(ctx: &mut Ctx, req: pb::PlaceCampFireReq) -> HandlerResult {
     let Some(pos) = req.pos else {
         return refuse(Status::BadReq, "no position");
     };
-    ensure!(
-        ctx.world.location(me).is_some(),
-        Status::BadReq,
-        "not in a scene channel"
-    );
+    let Some(channel) = ctx.world.location(me) else {
+        return refuse(Status::BadReq, "not in a scene channel");
+    };
     let wood = (data.actions.rule(req.action_id)).and_then(|r| r.need_item);
     if let Some((item, n)) = wood {
         ensure!(
@@ -66,17 +65,17 @@ pub fn place(ctx: &mut Ctx, req: pb::PlaceCampFireReq) -> HandlerResult {
     let Some(fire) = ctx.world.light(me, lit, now + burn_s) else {
         return refuse(Status::BadReq, "not in a scene channel");
     };
-    ctx.world.tell_rest(
-        me,
+    ctx.reply(&pb::PlaceCampFireRsp {
+        status: Status::Ok as i32,
+        ..Default::default()
+    });
+    ctx.world.tell_channel(
+        channel,
         &pb::PlaceCampFireNotice {
             status: Status::Ok as i32,
             camp_fires: vec![fire],
         },
     );
-    ctx.reply(&pb::PlaceCampFireRsp {
-        status: Status::Ok as i32,
-        camp_fire: Some(fire),
-    });
     Ok(())
 }
 

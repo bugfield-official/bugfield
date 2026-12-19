@@ -38,6 +38,14 @@ async fn place(c: &mut Client, req: pb::PlaceCampFireReq) -> pb::PlaceCampFireRs
     ask(c, &req).await
 }
 
+/// The fire a player is told of.
+async fn placed(c: &mut Client) -> pb::CampFire {
+    let notice = next_named(c, "PlaceCampFireNotice").await;
+    let fires = notice.msg::<pb::PlaceCampFireNotice>().camp_fires;
+    assert_eq!(fires.len(), 1);
+    fires[0]
+}
+
 #[tokio::test]
 async fn a_campfire_uses_its_wood_and_is_seen_by_the_channel() {
     let (srv, players) = server_with(&["lighter", "watcher", "late"], |db, rows| {
@@ -67,20 +75,12 @@ async fn a_campfire_uses_its_wood_and_is_seen_by_the_channel() {
 
     let rsp = place(&mut a, light(2310, CRUDE)).await;
     assert_eq!(rsp.status, Status::Ok as i32);
-    let fire = rsp.camp_fire.unwrap();
+    let fire = placed(&mut a).await;
     assert_eq!(
         (fire.player_id, fire.action_id, fire.pos.unwrap().x),
         (players[0].0.player_id, CRUDE, 2310)
     );
-    let seen = next_named(&mut b, "PlaceCampFireNotice")
-        .await
-        .msg::<pb::PlaceCampFireNotice>();
-    assert_eq!(seen.camp_fires, [fire]);
-    let pack = next_named(&mut a, "PackNotice")
-        .await
-        .msg::<pb::PackNotice>();
-    let left = pack.items[0].main_item.as_ref().unwrap();
-    assert_eq!(left.item_id, WOOD, "one crude campfire used");
+    assert_eq!(placed(&mut b).await, fire);
 
     assert_eq!(
         place(&mut b, light(2500, CRUDE)).await.status,
@@ -97,7 +97,13 @@ async fn a_campfire_uses_its_wood_and_is_seen_by_the_channel() {
         .await
         .msg::<pb::RemoveCampFireNotice>();
     assert_eq!(out.camp_fire_id, [fire.id]);
-    let next = next.camp_fire.unwrap();
+    let next = placed(&mut a).await;
+    assert_ne!(next.id, fire.id);
+    assert_eq!(
+        place(&mut a, light(2425, CRUDE)).await.status,
+        Status::ItemNotEnough as i32,
+        "both crude campfires used"
+    );
 
     let (mut late, _) = login(srv.gate, &players[2].0, &players[2].1).await;
     late.send(&pb::ChangeSceneChannelReq {
