@@ -125,6 +125,14 @@ pub fn is_big(box_id: u32) -> bool {
 /// The tutorial chests (30001, 30002).
 const TUTORIAL_CHESTS: std::ops::RangeInclusive<u32> = 30_001..=30_002;
 
+/// A map's number in its chests' pools: 51 for event map 1001, 52 for 1002, else its own.
+fn pool_map(scene_id: u32) -> u32 {
+    match scene_id {
+        1001.. => scene_id - 950,
+        _ => scene_id,
+    }
+}
+
 /// The reward pools a chest rolls in a scene (each rolled once), empty if it has none.
 pub fn pools(items: &Items, box_id: u32, scene_id: u32) -> Vec<u32> {
     if TUTORIAL_CHESTS.contains(&box_id) {
@@ -136,7 +144,7 @@ pub fn pools(items: &Items, box_id: u32, scene_id: u32) -> Vec<u32> {
     }
     let id = box_id.to_string();
     let candidates = match id.len() {
-        _ if box_id == DROP_BOX => vec![format!("1{scene_id:02}2010")],
+        _ if box_id == DROP_BOX => vec![format!("1{:02}2010", pool_map(scene_id))],
         5 => vec![
             format!("{}2{}0", &id[..3], &id[3..]),
             format!("{}2010", &id[..3]),

@@ -88,42 +88,55 @@ async fn a_field_chest_opens_once_and_its_contents_reach_the_bag() {
     );
 }
 
+/// On a field, the Snowdome (1001) and the hotpot map (1002).
 #[tokio::test]
-async fn a_won_encounter_drops_a_chest() {
-    let (srv, players) = server_with(&["a"], |_, _| {}).await;
-    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    enter_field(&mut c).await;
-    for state in [BattleState::Start, BattleState::Finish] {
-        c.send(&pb::BattleEncounterStateUpdateReq {
-            encounter_id: 1001,
-            battle_state: state as i32,
-        })
-        .await;
-    }
-    next_named(&mut c, "BattleEncounterStateUpdateRsp").await;
-    let won = next_named(&mut c, "BattleEncounterStateUpdateRsp")
-        .await
-        .msg::<pb::BattleEncounterStateUpdateRsp>();
-    assert_eq!(
-        won.encounter.unwrap().state,
-        BattleState::Finish as i32,
-        "a won fight finishes the encounter"
-    );
-    let chest = won.dynamic_treasure_box_base_info.expect("a dropped chest");
-    assert_eq!(chest.box_id, 300_000);
-
-    let o = open(&mut c, TreasureBoxType::Dynamic, chest.index).await;
-    assert_eq!(o.status, Status::Ok as i32);
-    assert!(!o.items.is_empty());
-    let p = pickup(&mut c, TreasureBoxType::Dynamic, chest.index).await;
-    assert_eq!(ids(&p.items), ids(&o.items));
-    assert_eq!(
-        open(&mut c, TreasureBoxType::Dynamic, chest.index)
+async fn a_won_encounter_drops_a_chest_on_every_kind_of_map() {
+    for (scene_id, encounter_id) in [(1, 1001), (1001, 1_001_001), (1002, 1_002_001)] {
+        let (srv, players) = server_with(&["a"], |_, _| {}).await;
+        let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+        enter_field(&mut c).await;
+        if scene_id != 1 {
+            c.send(&pb::ChangeSceneChannelReq {
+                scene_id,
+                ..Default::default()
+            })
+            .await;
+            let moved: pb::ChangeSceneChannelRsp =
+                next_named(&mut c, "ChangeSceneChannelRsp").await.msg();
+            assert_eq!(moved.status, Status::Ok as i32, "map {scene_id}");
+        }
+        for state in [BattleState::Start, BattleState::Finish] {
+            c.send(&pb::BattleEncounterStateUpdateReq {
+                encounter_id,
+                battle_state: state as i32,
+            })
+            .await;
+        }
+        next_named(&mut c, "BattleEncounterStateUpdateRsp").await;
+        let won = next_named(&mut c, "BattleEncounterStateUpdateRsp")
             .await
-            .status,
-        Status::TreasureBoxNotExist as i32,
-        "gone after the pickup"
-    );
+            .msg::<pb::BattleEncounterStateUpdateRsp>();
+        assert_eq!(
+            won.encounter.unwrap().state,
+            BattleState::Finish as i32,
+            "a won fight finishes the encounter"
+        );
+        let chest = won.dynamic_treasure_box_base_info.expect("a dropped chest");
+        assert_eq!(chest.box_id, 300_000);
+
+        let o = open(&mut c, TreasureBoxType::Dynamic, chest.index).await;
+        assert_eq!(o.status, Status::Ok as i32, "map {scene_id}");
+        assert!(!o.items.is_empty(), "map {scene_id}");
+        let p = pickup(&mut c, TreasureBoxType::Dynamic, chest.index).await;
+        assert_eq!(ids(&p.items), ids(&o.items), "map {scene_id}");
+        assert_eq!(
+            open(&mut c, TreasureBoxType::Dynamic, chest.index)
+                .await
+                .status,
+            Status::TreasureBoxNotExist as i32,
+            "gone after the pickup"
+        );
+    }
 }
 
 /// The gear of an item shown in a chest: (instance id, level, stats), if it is gear.

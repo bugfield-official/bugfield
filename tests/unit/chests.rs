@@ -1,7 +1,7 @@
 //! What a chest gives (gamedata::chests): the gold of a field chest follows the player level's
 //! tier and the world level's 25% steps.
 
-use bugfield::gamedata::chests;
+use bugfield::gamedata::chests::{self, DROP_BOX};
 
 use crate::common::game_data;
 
@@ -29,6 +29,31 @@ fn field_chest_gold_follows_player_and_world_level() {
     ];
     for (level, world, want) in cases {
         assert_eq!(gold(level, world), want, "level {level}, world {world}");
+    }
+}
+
+/// A chest an encounter drops holds what its map's field chests hold, on event maps as on
+/// fields.
+#[test]
+fn a_dropped_chest_has_its_maps_pool_on_every_map_with_encounters() {
+    let items = &game_data().items;
+    for (scene, field_chest) in [
+        (1, 10_101),
+        (2, 10_201),
+        (3, 10_301),
+        (5, 10_501),
+        (1001, 15_101),
+        (1002, 15_201),
+    ] {
+        let pools = chests::pools(items, DROP_BOX, scene);
+        assert_eq!(pools.len(), 1, "map {scene}");
+        assert_eq!(
+            pools,
+            chests::pools(items, field_chest, scene),
+            "map {scene}"
+        );
+        let got = chests::roll(items, pools[0], 50, 0, |_| true, &|_| true);
+        assert!(!got.is_empty(), "map {scene}");
     }
 }
 
