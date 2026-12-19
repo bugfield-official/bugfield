@@ -85,6 +85,12 @@ const UNLOCKS_WITH_QUEST: &[(u32, &[u32])] = &[(
     ],
 )];
 
+/// Quests of past events that hold a field's door shut until they are done: done for everyone
+/// (open_doors).
+const DOOR_QUESTS: &[u32] = &[
+    910_112, // Christmas: the door by the Fantasy Castle in the Snowdome (map 1001)
+];
+
 /// Kinds of quest records (migration 10).
 const QUEST: i64 = 0;
 const LOOSE: i64 = 1;
@@ -684,6 +690,25 @@ pub fn owed_unlocks(ctx: &mut Ctx) -> HandlerResult {
         items = format!("{owed:?}")
     );
     inventory::grant(ctx, &owed).map(|_| ())
+}
+
+/// At login, before main data: DOOR_QUESTS are done, without a reward. Main data lists them, so
+/// no notice follows.
+pub fn open_doors(ctx: &mut Ctx) {
+    for &id in DOOR_QUESTS {
+        if quest(ctx.player, id).is_some_and(|q| q.status == FINISH) {
+            continue;
+        }
+        let Some(cfg) = ctx.data().quests.quest(id).cloned() else {
+            continue;
+        };
+        let mut q = fresh(&cfg, 1);
+        q.status = FINISH;
+        for c in &mut q.conditions {
+            (c.progress, c.status) = (1, FINISH);
+        }
+        put_quietly(ctx, &q);
+    }
 }
 
 /// Complete the quests in progress whose conditions are already met.

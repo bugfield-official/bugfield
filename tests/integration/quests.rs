@@ -563,6 +563,58 @@ async fn a_story_gift_repeating_imprints_gives_them_again() {
     assert_eq!(instances.len(), 3, "each its own instance: {posters:?}");
 }
 
+/// The door by the Fantasy Castle (map 1001) opens with a past event's quest: at login everyone
+/// has it done, without a reward. A record already done stays as it is.
+#[tokio::test]
+async fn the_event_door_of_the_snowdome_is_open_for_everyone() {
+    const DOOR: u32 = 910_112;
+    let record = |status: i32, times: u32| pb::Quest {
+        quest_id: DOOR,
+        status,
+        complete_count: times,
+        conditions: vec![pb::Condition {
+            condition_id: 19_101_121,
+            progress: times,
+            status,
+        }],
+        ..Default::default()
+    };
+    let before = [None, Some(record(IN_PROGRESS, 0)), Some(record(FINISH, 3))];
+    let held = before.clone();
+    let (srv, players) = server_with(&["lacks", "started", "done"], move |db, rows| {
+        for (row, quest) in rows.iter().zip(&held) {
+            if let Some(q) = quest {
+                let kept = q.encode_to_vec();
+                db.put_record(row.player_id, System::Quests, 0, DOOR.into(), &kept)
+                    .unwrap();
+            }
+        }
+    })
+    .await;
+    for ((player, token), before) in players.iter().zip(before) {
+        let want = before
+            .filter(|q| q.status == FINISH)
+            .unwrap_or_else(|| record(FINISH, 1));
+        for turn in ["first login", "second login"] {
+            let (_c, main, frames) = login_main(srv.gate, player, token).await;
+            let quests = main.quest_detail.unwrap().quests;
+            let door: Vec<_> = quests.iter().filter(|q| q.quest_id == DOOR).collect();
+            assert_eq!(door.len(), 1, "{turn}");
+            let (q, c) = (door[0], &door[0].conditions);
+            assert_eq!(
+                (q.status, q.complete_count, c),
+                (want.status, want.complete_count, &want.conditions),
+                "{turn}"
+            );
+            assert!(mailed(&frames).is_empty(), "{turn}: no reward by mail");
+            let told = (frames.iter().filter(|f| f.name == "QuestNotice"))
+                .flat_map(|f| f.msg::<pb::QuestNotice>().quests)
+                .any(|q| q.quest_id == DOOR);
+            assert!(!told, "{turn}: only main data lists it");
+        }
+    }
+}
+
 const QUEST_100094: u32 = 100_094; // A talk [npc 10005, talk 1000942]; immediate
 const DAILY_EVENTS: u32 = 100_000_031; // Quest 100094's reward (pool 652)
 /// Game Hall, Photo Wall, Wishing Tree, Daily Quests, Plaza Outfit Save: no table gives them.
