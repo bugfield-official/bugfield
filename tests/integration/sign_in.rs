@@ -274,6 +274,8 @@ async fn the_seventh_day_gives_a_character() {
         got.transformed_item.is_empty() && got.extras.is_empty(),
         "new: nothing else"
     );
+    let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    assert_eq!(pack.items[0], r.rewards[0], "shown whole to the client");
     drop(c);
     let (_c, main, _) = login_main(srv.gate, p, token).await;
     assert!(
@@ -325,6 +327,8 @@ async fn a_character_already_owned_pays_as_a_duplicate() {
             "star {star}: no skin coupons"
         );
         assert!(!count(&d.extras).iter().any(|(i, _)| *i == SKIN_COUPON));
+        let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+        assert_eq!(pack.items[0], *d, "star {star}");
     }
 }
 

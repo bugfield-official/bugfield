@@ -4,7 +4,8 @@
 //! The reply lists what was gained (ItemDetail, num = the amount gained); after the reply one
 //! PackNotice lists every item the request touched with its new total, spent currency included.
 //! An item the player had none of before comes with isNew in both (the client's "New item
-//! discovered"). Player EXP (bag tag PlayerExp, item 1) is not a stack: it raises the player's
+//! discovered"). A character gained is in the PackNotice too, whole: the client adds it to its
+//! list from there. Player EXP (bag tag PlayerExp, item 1) is not a stack: it raises the player's
 //! EXP and level (PlayerLevelExpNotice) and shows in the PackNotice without a count.
 //!
 //! Grants and spends are all or nothing: every item is checked before anything changes.
@@ -273,7 +274,9 @@ pub fn grant(ctx: &mut Ctx, gains: &[(u32, i64)]) -> Result<Vec<pb::ItemDetail>,
             }
             Way::Character => {
                 for _ in 0..n {
-                    out.push(give_character(ctx, item_id, &[])?);
+                    let d = give_character(ctx, item_id, &[])?;
+                    show(ctx, d.clone());
+                    out.push(d);
                 }
             }
             Way::Attachment => out.push(detail(attachments::give(ctx, item_id, n)?)),
@@ -595,7 +598,7 @@ fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) {
 // --- whole things: posters and characters (recruitment) --------------------------------
 
 /// Show an item first in this request's PackNotice, as the game shows what a recruitment gave
-/// (the item with its extras), before the new totals.
+/// (the item with its extras) and any character gained, before the new totals.
 pub fn show(ctx: &mut Ctx, d: pb::ItemDetail) {
     ctx.bag.details.push(d);
 }

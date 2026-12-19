@@ -220,7 +220,8 @@ fn mailbox(db: &Db, pid: u32, n: u32) {
 
 /// Characters sent to everyone: one the player lacks joins, at level 1 with its own weapon; one
 /// they have stays as it is and pays as a duplicate: under 5 stars, 3 of its Promotion
-/// Certificates and 16 Stardust (an SSR); at 5 stars, 40 Stardust. Once each.
+/// Certificates and 16 Stardust (an SSR); at 5 stars, 40 Stardust. Once each. The notice after
+/// the claim shows them whole.
 #[tokio::test]
 async fn characters_in_a_mail_join_or_pay_as_duplicates() {
     const SENT: [u32; 2] = [101_004, 301_004];
@@ -285,6 +286,21 @@ async fn characters_in_a_mail_join_or_pay_as_duplicates() {
             assert_eq!(d.main_item.as_ref().unwrap().item_id, id);
             assert_eq!(count(&d.transformed_item), certificates, "star {star:?}");
             assert_eq!(count(&d.extras), stardust, "star {star:?}");
+        }
+        let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+        assert_eq!(
+            pack.items[..SENT.len()],
+            r.claim_result[..],
+            "star {star:?}"
+        );
+        if star.is_none() {
+            for d in &pack.items[..SENT.len()] {
+                let Some(pb::item_info::Item::Character(ch)) = &d.main_item.as_ref().unwrap().item
+                else {
+                    panic!("a whole character");
+                };
+                assert_eq!((ch.level, ch.equipment_presets.len()), (1, 3));
+            }
         }
         let again = operate(&mut c, Op::Claim, mail.mail_id).await;
         assert_eq!(again.status, Status::MailNoReward as i32, "once");
