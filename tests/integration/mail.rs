@@ -5,7 +5,7 @@ use bugfield::proto::pb::{self, MailOperateType as Op, MailState};
 use bugfield::proto::{Message, Status};
 use bugfield::store::{Db, OutboxMail, System};
 
-use crate::common::{Client, login, next_named, server, server_with};
+use crate::common::{Client, game_data, login, login_main, next_named, server, server_with};
 
 async fn operate(c: &mut Client, op: Op, mail_id: u32) -> pb::OperateMailsRsp {
     c.send(&pb::OperateMailsReq {
@@ -215,6 +215,93 @@ fn mailbox(db: &Db, pid: u32, n: u32) {
         };
         db.put_record(pid, System::Mails, 0, mail_id.into(), &m.encode_to_vec())
             .unwrap();
+    }
+}
+
+/// Characters sent to everyone: one the player lacks joins, at level 1 with its own weapon; one
+/// they have stays as it is and pays as a duplicate: under 5 stars, 3 of its Promotion
+/// Certificates and 16 Stardust (an SSR); at 5 stars, 40 Stardust. Once each.
+#[tokio::test]
+async fn characters_in_a_mail_join_or_pay_as_duplicates() {
+    const SENT: [u32; 2] = [101_004, 301_004];
+    const STARDUST: u32 = 111;
+    let stars = [None, Some(1), Some(5)];
+    let (srv, players) = server_with(&["lacks", "has", "full"], |db, rows| {
+        for (row, star) in rows.iter().zip(stars) {
+            let Some(star) = star else { continue };
+            for id in SENT {
+                let ch = pb::Character {
+                    character_id: id,
+                    level: 30,
+                    star,
+                    ..Default::default()
+                };
+                db.put_character(row.player_id, id, &ch.encode_to_vec())
+                    .unwrap();
+            }
+        }
+        db.queue_mail(&OutboxMail {
+            player_id: None,
+            sender: "Bugfield".into(),
+            title: "New friends".into(),
+            content: "Two characters".into(),
+            items: "101004:1,301004:1".into(),
+            keep_days: 30,
+            template: None,
+        })
+        .unwrap();
+    })
+    .await;
+    let count = |items: &[pb::ItemInfo]| -> Vec<(u32, i64)> {
+        (items.iter())
+            .map(|i| match &i.item {
+                Some(pb::item_info::Item::BaseItem(b)) => (i.item_id, b.num),
+                _ => (i.item_id, 1),
+            })
+            .collect()
+    };
+    for ((p, token), star) in players.iter().zip(stars) {
+        let (mut c, _, _) = login_main(srv.gate, p, token).await;
+        let mail = loop {
+            c.send(&pb::GetMailsReq::default()).await;
+            let got = next_named(&mut c, "GetMailsRsp").await;
+            let found =
+                (got.msg::<pb::GetMailsRsp>().mails.into_iter()).find(|m| m.title == "New friends");
+            if let Some(m) = found {
+                break m;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        };
+        let r = operate(&mut c, Op::Claim, mail.mail_id).await;
+        assert_eq!(r.status, Status::Ok as i32, "star {star:?}");
+        assert_eq!(r.claim_result.len(), SENT.len());
+        for (d, id) in r.claim_result.iter().zip(SENT) {
+            let certificate = game_data().characters[&id].repeat_item;
+            let (certificates, stardust) = match star {
+                None => (vec![], vec![]),
+                Some(5) => (vec![], vec![(STARDUST, 40)]),
+                Some(_) => (vec![(certificate, 3)], vec![(STARDUST, 16)]),
+            };
+            assert_eq!(d.main_item.as_ref().unwrap().item_id, id);
+            assert_eq!(count(&d.transformed_item), certificates, "star {star:?}");
+            assert_eq!(count(&d.extras), stardust, "star {star:?}");
+        }
+        let again = operate(&mut c, Op::Claim, mail.mail_id).await;
+        assert_eq!(again.status, Status::MailNoReward as i32, "once");
+        drop(c);
+
+        let (_c, main, _) = login_main(srv.gate, p, token).await;
+        for id in SENT {
+            let held: Vec<_> = (main.characters.iter())
+                .filter(|ch| ch.character_id == id)
+                .collect();
+            assert_eq!(held.len(), 1, "character {id}, star {star:?}");
+            let level = if star.is_some() { 30 } else { 1 };
+            assert_eq!(held[0].level, level, "character {id}, star {star:?}");
+            if star.is_none() {
+                assert_ne!(held[0].equipment_presets[0].weapon, 0, "its own weapon");
+            }
+        }
     }
 }
 
