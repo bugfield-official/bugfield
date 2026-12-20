@@ -13,9 +13,9 @@ use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::{Db, PlayerRow, SceneRow, System};
 
 use crate::common::{
-    CHAR, Client, Frame, OTHER_OUTFIT, OUTFIT, TestServer, daily_tasks, enter_field, field_chests,
-    game_data, game_day_start, give, give_weapon, in_progress, login, login_main, next_named,
-    reply_named, server_with,
+    CHAR, Client, Frame, GATHER_TOOL_INSTANCE, OTHER_OUTFIT, OUTFIT, TestServer, daily_tasks,
+    enter_field, field_chests, game_data, game_day_start, give, give_weapon, in_progress, login,
+    login_main, next_named, reply_named, server_with,
 };
 
 const IN_PROGRESS: i32 = pb::QuestStatus::InProgress as i32;
@@ -29,9 +29,9 @@ const STARSTONE: u32 = 102;
 const WISH_STONE: u32 = 125;
 
 /// Tasks the server can't count yet, never drawn: "Complete 1 Part-time" (Side Jobs, EQuestType
-/// DailyQuest, not built), "Dismantle 1 time", "Conduct 1 beachcombing sessions".
+/// DailyQuest, not built), "Dismantle 1 time".
 /// TODO: Take each task out of this list once the server counts it.
-const NOT_OFFERED: [u32; 3] = [521_008, 524_003, 524_004];
+const NOT_OFFERED: [u32; 2] = [521_008, 524_003];
 
 // Tasks by what they ask.
 const STAMINA_30: u32 = 521_001;
@@ -57,6 +57,11 @@ const EVENT_GARDEN_DAY: u32 = 523_011;
 const EVENT_GARDEN_NIGHT: u32 = 523_012;
 const FISHING: u32 = 524_001;
 const COOKING: u32 = 524_002;
+const BEACHCOMBING: u32 = 524_004;
+/// A side job: beachcomb three times.
+const BEACHCOMBING_3: u32 = 500_105;
+/// The gather reward of a seaside node.
+const SHELL: i32 = 600_000_022;
 const EAT: u32 = 524_005;
 const HANDICRAFT: u32 = 524_006;
 const TEXTILES: u32 = 524_007;
@@ -679,6 +684,72 @@ async fn a_catch_counts_for_fishing_and_an_empty_cast_does_not() {
         empty = true;
     }
     panic!("80 casts without a catch (empty ones: {empty})");
+}
+
+/// A gather at the node giving `reward`; its status.
+async fn gather(c: &mut Client, reward: i32, is_lucky: bool) -> i32 {
+    let r: pb::GatherRsp = ask(
+        c,
+        &pb::GatherReq {
+            gather_item: Some(pb::GatherItem {
+                index: 616_735_814,
+                reward,
+                is_lucky,
+            }),
+        },
+    )
+    .await;
+    r.status
+}
+
+/// The stock gathering tool on the team's leader.
+async fn wear_gathering_tool(c: &mut Client) {
+    let r: pb::CharacterGatherWeaponUpdateRsp = ask(
+        c,
+        &pb::CharacterGatherWeaponUpdateReq {
+            character_id: CHAR,
+            weapon_id: GATHER_TOOL_INSTANCE,
+        },
+    )
+    .await;
+    assert_eq!(r.status, Status::Ok as i32);
+}
+
+#[tokio::test]
+async fn only_a_seaside_gather_counts_for_beachcombing() {
+    let (_srv, mut c) = one_with(&[BEACHCOMBING], |_, _| {}).await;
+    const WOOD: i32 = 200_000_101;
+    assert_eq!(
+        gather(&mut c, WOOD, false).await,
+        Status::GatherWeaponNotWear as i32
+    );
+    assert_eq!(moved(&mut c).await, [], "refused");
+    wear_gathering_tool(&mut c).await;
+    // Flowers, wood, stone, an insect, water.
+    for other in [100_100_021, WOOD, 300_000_101, 400_000_101, 500_000_101] {
+        assert_eq!(gather(&mut c, other, false).await, Status::Ok as i32);
+        assert_eq!(moved(&mut c).await, [], "reward {other}");
+    }
+    assert_eq!(gather(&mut c, SHELL, false).await, Status::Ok as i32);
+    assert_eq!(moved(&mut c).await, [(BEACHCOMBING, 1, COMPLETED)]);
+    assert_eq!(gather(&mut c, SHELL, false).await, Status::Ok as i32);
+    assert_eq!(moved(&mut c).await, [], "done already");
+    let r = claim(&mut c, BEACHCOMBING, pb::EQuestType::RandomEventQuest).await;
+    assert_eq!(r.status, Status::Ok as i32);
+}
+
+/// A lucky gather gives three shells, and the exploration bag holds them in a field: one time
+/// all the same. A quest asking for three ends at the third.
+#[tokio::test]
+async fn beachcombing_counts_times_and_not_shells() {
+    let (_srv, mut c) = one_with(&[], |db, pid| in_progress(db, pid, BEACHCOMBING_3)).await;
+    assert_eq!(gather(&mut c, SHELL, true).await, Status::Ok as i32);
+    assert_eq!(moved(&mut c).await, [(BEACHCOMBING_3, 1, IN_PROGRESS)]);
+    enter_field(&mut c).await;
+    assert_eq!(gather(&mut c, SHELL, false).await, Status::Ok as i32);
+    assert_eq!(moved(&mut c).await, [(BEACHCOMBING_3, 2, IN_PROGRESS)]);
+    assert_eq!(gather(&mut c, SHELL, true).await, Status::Ok as i32);
+    assert_eq!(moved(&mut c).await, [(BEACHCOMBING_3, 3, COMPLETED)]);
 }
 
 #[tokio::test]

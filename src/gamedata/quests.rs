@@ -92,6 +92,8 @@ pub mod kind {
     pub const NET_GATHER: u32 = 64;
     pub const BOTTLE_GATHER: u32 = 65;
     pub const PICK_GATHER: u32 = 66;
+    /// Beachcombing: a gather of the seaside's nodes, those of the pick's type.
+    pub const CATCH_THE_SEA: u32 = 76;
     /// A game day logged in on.
     pub const LOGIN_DAYS: u32 = 82;
     /// A daily wishing task (EQuestType RandomEventQuest) finished.

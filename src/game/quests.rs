@@ -279,6 +279,7 @@ const COUNTED: &[u32] = &[
     kind::NET_GATHER,
     kind::BOTTLE_GATHER,
     kind::PICK_GATHER,
+    kind::CATCH_THE_SEA,
     kind::LOGIN_DAYS,
     kind::WISH_TASKS,
     kind::CHARACTER_LEVELS,
@@ -350,7 +351,7 @@ fn gathers_with(kind: u32) -> Option<u32> {
         kind::HAMMER_GATHER => Tool::MiningHammer,
         kind::NET_GATHER => Tool::InsectNet,
         kind::BOTTLE_GATHER => Tool::WaterBottle,
-        kind::PICK_GATHER => Tool::Pick,
+        kind::PICK_GATHER | kind::CATCH_THE_SEA => Tool::Pick,
         _ => return None,
     };
     Some(t as u32)
@@ -443,7 +444,8 @@ fn step(c: &Condition, ev: Event) -> u32 {
             | kind::HAMMER_GATHER
             | kind::NET_GATHER
             | kind::BOTTLE_GATHER
-            | kind::PICK_GATHER,
+            | kind::PICK_GATHER
+            | kind::CATCH_THE_SEA,
             Event::Gather { tool, .. },
         ) => gathers_with(c.kind) == Some(tool),
         (kind::LOGIN_DAYS, Event::LoginDay) => true,
