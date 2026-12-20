@@ -18,15 +18,15 @@
 //! A gather counts for the gathered item's handbook conditions (game::life; gathering has no
 //! level quests, and no LifeProficiencyNotice).
 //!
-//! GATHER_WEAPON_NOT_WEAR when no one in the team wears a gathering tool. The exact rule would
-//! be the tool held by the character who is out, but only scene sync while playing reports it,
-//! so the team's tools stand in, and a client whose character holds one is never refused. The
-//! tool's type is not matched to the node: the types differ per tool (gloves are 4, 19 and 21)
-//! and the client maps them itself.
+//! The seaside's nodes need no tool (Reward::needs_tool). At any other, GATHER_WEAPON_NOT_WEAR
+//! when no one in the team wears a gathering tool. The exact rule would be the tool held by the
+//! character who is out, but only scene sync while playing reports it, so the team's tools stand
+//! in, and a client whose character holds one is never refused. The tool's type is not matched to
+//! the node: the types differ per tool (gloves are 4, 19 and 21) and the client maps them itself.
 //!
 //! Not built: the gathering skills' effects, the mid-session GatherSceneLimitRecoveryNotice at
 //! the day's start, dungeon gathers (BattleGather; DungeonEnterRsp gatherLimits), and
-//! achievements / quests counting gathers (AchieveNotice and QuestNotice after some).
+//! achievements counting gathers (AchieveNotice after some).
 
 use super::periods::Period;
 use super::{Ctx, HandlerResult, inventory, life, quests, refuse, temp_pack};
@@ -93,7 +93,7 @@ pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
         .filter_map(|c| ctx.player.character(c))
         .any(|c| c.gather_weapon != 0);
     ensure!(
-        tooled,
+        tooled || !reward.needs_tool,
         Status::GatherWeaponNotWear,
         "no one in the team wears a gathering tool"
     );

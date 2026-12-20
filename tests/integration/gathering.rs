@@ -3,13 +3,14 @@
 
 use bugfield::game::gathering::{GROUP, SCENE};
 use bugfield::game::periods::Period;
+use bugfield::gamedata::gathering::Reward;
 use bugfield::proto::pb::item_detail::PackType;
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::System;
 
 use crate::common::{
-    CHAR, Client, GATHER_TOOL_INSTANCE, enter_field, login, next_named, reply_named, server,
-    server_with,
+    CHAR, Client, GATHER_TOOL_INSTANCE, enter_field, game_data, login, next_named, reply_named,
+    server, server_with,
 };
 
 fn node(index: u32, reward: i32, is_lucky: bool) -> pb::GatherReq {
@@ -192,13 +193,79 @@ async fn wear_tool(c: &mut Client) {
     assert_eq!(r.status, Status::Ok as i32);
 }
 
+/// The seaside's 27 finds (the pick's type), and only they, need no tool.
+#[test]
+fn only_the_seasides_finds_need_no_tool() {
+    let rewards = &game_data().gathering.rewards;
+    let sorted = |wanted: &dyn Fn(&Reward) -> bool| {
+        let mut ids: Vec<u32> = (rewards.iter())
+            .filter(|(_, r)| wanted(r))
+            .map(|(id, _)| *id)
+            .collect();
+        ids.sort_unstable();
+        ids
+    };
+    let seaside: Vec<u32> = (600_000_001..=600_000_027).collect();
+    assert_eq!(sorted(&|r| !r.needs_tool), seaside);
+    assert_eq!(sorted(&|r| r.kind == pb::EGatherType::Pick as u32), seaside);
+}
+
 #[tokio::test]
-async fn no_gathering_without_a_tool_worn() {
-    // GATHER_WEAPON_NOT_WEAR for wood, stone and flowers.
+async fn beachcombing_needs_no_tool() {
     let (srv, players) = server(&["a"]).await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    let r = gather(&mut c, &node(1_305_453_427, 200_000_101, false)).await;
-    assert_eq!(r.status, Status::GatherWeaponNotWear as i32);
+    // {Index 616735814, Reward 600000022} in the plaza -> shell 20600022 x1, type 5.
+    let r = gather(&mut c, &node(616_735_814, 600_000_022, false)).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    assert_eq!(got(&r), [(20_600_022, 1, PackType::Inventory as i32)]);
+    let l = r.scene_gather_limit.unwrap().gather_limits[0];
+    assert_eq!((l.gather_type, l.gather_num, l.gather_limit_num), (5, 1, 1));
+    let r = gather(&mut c, &node(616_735_814, 600_000_022, true)).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    assert_eq!(got(&r)[0].1, 3, "a lucky one");
+    // In a field too, into the exploration bag.
+    enter_field(&mut c).await;
+    let r = gather(&mut c, &node(616_735_814, 600_000_001, false)).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    assert_eq!(got(&r), [(20_600_001, 1, PackType::TempPack as i32)]);
+}
+
+#[tokio::test]
+async fn the_days_allowance_holds_for_beachcombing() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let a = rows[0].player_id;
+        let today = Period::Day.start_at(bugfield::log::unix_now(), 28800);
+        db.put_counter(a, "gather_day", today).unwrap();
+        let used = pb::GatherLimit {
+            gather_type: 5,
+            gather_num: 100,
+            gather_limit_num: 100,
+            lucky_gather_limit_num: 0,
+        };
+        db.put_record(a, System::Life, SCENE, 99_995, &used.encode_to_vec())
+            .unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let r = gather(&mut c, &node(616_735_814, 600_000_022, false)).await;
+    assert_eq!(r.status, Status::GatherLimit as i32);
+}
+
+#[tokio::test]
+async fn no_other_gathering_without_a_tool_worn() {
+    let (srv, players) = server(&["a"]).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    // Flowers, wood, stone, an insect, water.
+    for reward in [
+        100_100_021,
+        200_000_101,
+        300_000_101,
+        400_000_101,
+        500_000_101,
+    ] {
+        let r = gather(&mut c, &node(1_305_453_427, reward, false)).await;
+        assert_eq!(r.status, Status::GatherWeaponNotWear as i32, "{reward}");
+    }
     wear_tool(&mut c).await;
     let r = gather(&mut c, &node(1_305_453_427, 200_000_101, false)).await;
     assert_eq!(r.status, Status::Ok as i32);

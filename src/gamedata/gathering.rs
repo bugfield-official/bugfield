@@ -3,7 +3,7 @@
 //! - GatherReward: what a gather node's reward id gives: plain entries and Lucky ones (a lucky
 //!   gather, which the client rolls itself: 3 instead of 1). The entries carry no weights.
 //! - Gather: the node groups, each reward with its EGatherType (NewGatherType; absent = 0,
-//!   gloves) and the tool's weapon type.
+//!   gloves) and the tool's weapon type (NewWeaponType; All at the seaside: no tool needed).
 //! - Scene GatherRuleID -> GatherNumber: per gather type how many a day the scene allows, and
 //!   how many of them may be lucky (the client reads `limit - gatherLimitNum` as what remains:
 //!   GatherModel::SetRemainNumber; a scene row without a lucky column allows no lucky gather).
@@ -15,6 +15,7 @@ use anyhow::Result;
 use serde::Deserialize;
 
 use super::rows;
+use crate::proto::pb::EWeaponType;
 
 /// EGatherType: gloves (flowers), axe (wood), hammer (stone), net (insects), bottle (water),
 /// pick (seaside); GatherNumber's columns in that order.
@@ -24,6 +25,8 @@ pub const TYPES: usize = 6;
 pub struct Reward {
     /// EGatherType of the nodes giving it.
     pub kind: u32,
+    /// Whether those nodes ask for a gathering tool.
+    pub needs_tool: bool,
     /// (item, count): one of these for a plain gather, of `lucky` for a lucky one.
     pub plain: Vec<(u32, i64)>,
     pub lucky: Vec<(u32, i64)>,
@@ -48,10 +51,12 @@ impl Gathering {
     }
 
     pub fn load(dir: &Path) -> Result<Self> {
-        let mut kinds: HashMap<u32, u32> = HashMap::new();
+        // Reward -> its nodes' EGatherType and whether they ask for a tool.
+        let mut nodes: HashMap<u32, (u32, bool)> = HashMap::new();
         for g in rows::<GroupRow>(dir, "Gather.json", "Gather")? {
             for n in g.nodes {
-                kinds.entry(n.reward).or_insert(n.new_gather_type);
+                let needs_tool = n.new_weapon_type != EWeaponType::All as i32;
+                (nodes.entry(n.reward)).or_insert((n.new_gather_type, needs_tool));
             }
         }
         let rewards = rows::<RewardRow>(dir, "Gather.json", "GatherReward")?
@@ -59,8 +64,10 @@ impl Gathering {
             .map(|r| {
                 let (lucky, plain): (Vec<_>, Vec<_>) = r.entries.into_iter().partition(|e| e.lucky);
                 let pick = |v: Vec<EntryRow>| v.into_iter().map(|e| (e.item_id, e.count)).collect();
+                let (kind, needs_tool) = nodes.get(&r.id).copied().unwrap_or((0, true));
                 let reward = Reward {
-                    kind: kinds.get(&r.id).copied().unwrap_or(0),
+                    kind,
+                    needs_tool,
                     plain: pick(plain),
                     lucky: pick(lucky),
                 };
@@ -97,6 +104,8 @@ struct NodeRow {
     reward: u32,
     #[serde(default)]
     new_gather_type: u32,
+    #[serde(default)]
+    new_weapon_type: i32,
 }
 
 #[derive(Deserialize)]
