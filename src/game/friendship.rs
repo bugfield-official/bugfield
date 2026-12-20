@@ -2,7 +2,9 @@
 //! players, so the other player's side is changed where they are.
 //!
 //!   FriendAddReq{id}      -> they get the application (FriendHandleNotice{APPLY, me}); if they
-//!                            had applied to me already, we are friends at once ({ADD, me}).
+//!                            had applied to me already, we are friends at once ({ADD, me}), and
+//!                            I get {ADD, them} and {APPLY, them}: the client keeps the friends
+//!                            and the applications it has until one of these has it ask again.
 //!                            Adding a player I blocked unblocks them.
 //!   FriendHandleReq{id, isAgree}
 //!                         -> their application goes; agreed: friends on both sides, they get
@@ -76,12 +78,12 @@ impl Lists {
     }
 }
 
-/// One player's side of a change: entries to add and remove, and the notice they get.
+/// One player's side of a change: entries to add and remove, and the notices they get.
 #[derive(Debug, Default, Clone)]
 struct Side {
     add: Vec<FriendListType>,
     remove: Vec<FriendListType>,
-    notice: Option<FriendHandleType>,
+    notices: Vec<FriendHandleType>,
 }
 
 impl Side {
@@ -96,7 +98,7 @@ impl Side {
     }
 
     fn notice(mut self, t: FriendHandleType) -> Self {
-        self.notice = Some(t);
+        self.notices.push(t);
         self
     }
 
@@ -293,7 +295,10 @@ pub fn add(ctx: &mut Ctx, req: pb::FriendAddReq) -> HandlerResult {
             );
             both_have_room(mine, theirs, &limits)?;
             if mine.applied.contains(&other) {
-                return Ok(befriend()); // They applied first: this answers it
+                // They applied first: this answers it, though not from the list of applications.
+                let (mine, theirs) = befriend();
+                let mine = mine.notice(FriendHandleType::Add);
+                return Ok((mine.notice(FriendHandleType::Apply), theirs));
             }
             ensure!(
                 theirs.applied.len() < limits.applications,
@@ -440,6 +445,14 @@ fn change<R: MsgId + 'static>(
     );
 }
 
+fn handle_notice(t: FriendHandleType, who: u32) -> pb::FriendHandleNotice {
+    pb::FriendHandleNotice {
+        status: Status::Ok as i32,
+        r#type: t as i32,
+        target_player_id: who,
+    }
+}
+
 fn decided<R: MsgId + 'static>(
     ctx: &mut Ctx,
     req: &'static str,
@@ -454,6 +467,9 @@ fn decided<R: MsgId + 'static>(
     };
     mine.apply_to(ctx.player, other, &mut ctx.uow);
     ctx.reply(&rsp(Status::Ok as i32));
+    for &t in &mine.notices {
+        ctx.notify(&handle_notice(t, other));
+    }
     if mine.add.contains(&FriendListType::Friend) {
         // The other side's quests are not counted: their side changes where they are.
         quests::on(ctx, quests::Event::FriendMade);
@@ -464,7 +480,7 @@ fn decided<R: MsgId + 'static>(
         msg = req,
         player = ctx.player.id(),
         other = other,
-        notice = theirs.notice.map(|n| n.as_str_name())
+        notices = (theirs.notices.iter().map(|n| n.as_str_name())).collect::<Vec<_>>()
     );
     let me = ctx.player.id();
     let side = theirs.clone();
@@ -474,12 +490,8 @@ fn decided<R: MsgId + 'static>(
         "friend",
         move |ctx| {
             theirs.apply_to(ctx.player, me, &mut ctx.uow);
-            if let Some(t) = theirs.notice {
-                ctx.notify(&pb::FriendHandleNotice {
-                    status: Status::Ok as i32,
-                    r#type: t as i32,
-                    target_player_id: me,
-                });
+            for &t in &theirs.notices {
+                ctx.notify(&handle_notice(t, me));
             }
         },
         move |db| {

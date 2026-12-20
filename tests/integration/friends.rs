@@ -9,7 +9,7 @@ use prost::Message;
 
 use crate::common::{
     CHAR, Client, Frame, SECOND, befriend, give, held, login, next_named, reply_named, server_with,
-    wear_badge,
+    try_named, wear_badge,
 };
 
 const FRIEND: i64 = pb::FriendListType::Friend as i64;
@@ -253,6 +253,51 @@ async fn friends_are_made_and_ended_on_both_sides() {
 
     assert_eq!(add(&mut ca, a).await, Status::BadReq as i32, "myself");
     assert_eq!(add(&mut ca, 9_999_999).await, Status::PlayerNotFound as i32);
+}
+
+/// Adding someone who had applied answers their application: friends on both sides, and the one
+/// who added is told to ask for both lists again, which the application is then gone from. The
+/// same with the applicant offline. Agreeing from the list brings the one who agrees no notice.
+#[tokio::test]
+async fn adding_someone_who_applied_refreshes_both_lists() {
+    for online in [true, false] {
+        let (srv, players) = server_with(&["a", "b"], |_, _| {}).await;
+        let (a, b) = (players[0].0.player_id, players[1].0.player_id);
+        let (mut ca, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+        let (mut cb, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+        assert_eq!(add(&mut ca, b).await, OK);
+        assert_eq!(notice(&mut cb).await, (N_APPLY, a));
+        assert_eq!(ids(&mut cb, APPLY).await, vec![a]);
+        if !online {
+            drop(ca);
+            assert!(
+                try_named(&mut cb, "FriendHandleNotice", 300)
+                    .await
+                    .is_none()
+            );
+            assert_eq!(add(&mut cb, a).await, OK);
+            (ca, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+        } else {
+            assert_eq!(add(&mut cb, a).await, OK);
+            assert_eq!(notice(&mut ca).await, (N_ADD, b));
+        }
+        assert_eq!(notice(&mut cb).await, (N_ADD, a), "online: {online}");
+        assert_eq!(notice(&mut cb).await, (N_APPLY, a), "online: {online}");
+        assert!(ids(&mut cb, APPLY).await.is_empty(), "online: {online}");
+        assert_eq!(ids(&mut cb, FRIEND as i32).await, vec![a]);
+        assert_eq!(ids(&mut ca, FRIEND as i32).await, vec![b]);
+        assert_eq!(add(&mut cb, a).await, Status::FriendExist as i32);
+
+        assert_eq!(unfriend(&mut cb, a).await, OK);
+        assert_eq!(add(&mut ca, b).await, OK);
+        assert_eq!(notice(&mut cb).await, (N_APPLY, a));
+        assert_eq!(agree(&mut cb, a, true).await, OK);
+        assert!(
+            try_named(&mut cb, "FriendHandleNotice", 300)
+                .await
+                .is_none()
+        );
+    }
 }
 
 /// The other player offline: their side is written to the database, and they find it at login.
