@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use bugfield::gamedata::quests::kind;
-use bugfield::gamedata::wishing::SLOTS;
+use bugfield::gamedata::wishing::{NEVER_DRAWN, SLOTS};
 use bugfield::proto::pb::{LifeType, TreasureBoxType};
 use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::{Db, PlayerRow, SceneRow, System};
@@ -45,6 +45,7 @@ const EMOJI: u32 = 522_001;
 /// "Switch Channel once": its condition is of kind Emotion (74) as EMOJI's.
 const SWITCH_CHANNEL: u32 = 522_002;
 const PLAZA_LIKE: u32 = 522_003;
+/// Never drawn, but counted for whoever has it.
 const NEW_FRIEND: u32 = 522_004;
 const FURNITURE: u32 = 522_005;
 const OUTFIT_ON: u32 = 522_006;
@@ -184,8 +185,8 @@ fn the_pools_and_what_is_offered_come_from_the_quest_table() {
     assert_eq!(sizes, [(520, 4), (521, 8), (522, 7), (523, 18), (524, 8)]);
     for q in w.pools.values().flatten() {
         assert_eq!(
-            bugfield::game::quests::doable(game_data(), *q),
-            !NOT_OFFERED.contains(q),
+            bugfield::game::wishing::drawable(game_data(), *q),
+            !NOT_OFFERED.contains(q) && *q != NEW_FRIEND,
             "quest {q}"
         );
         let cfg = game_data().quests.quest(*q).unwrap();
@@ -229,6 +230,7 @@ async fn the_day_draws_four_by_their_slots() {
                 "slot {slot}: {q}"
             );
             assert!(!NOT_OFFERED.contains(q), "{q} can't be done yet");
+            assert!(!NEVER_DRAWN.contains(q), "{q} is never drawn");
             if let Some(scene) = field_of(*q) {
                 assert!(i % 2 == 0 && scene == 1, "{q} names field {scene}");
             }

@@ -26,6 +26,9 @@ const RANDOM_EVENT_QUEST: i32 = 7;
 /// are always different, and 520 is never drawn.
 pub const SLOTS: [&[u32]; 4] = [&[521], &[522, 523, 524], &[523, 524], &[522]];
 
+/// Quests of those pools that are never drawn: "Make 1 new friend".
+pub const NEVER_DRAWN: [u32; 1] = [522_004];
+
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct StepRow {

@@ -22,7 +22,7 @@
 //! The daily wishing tasks (`tasks`: slot 1-4 -> quest, EQuestType RandomEventQuest): four a
 //! game day, each slot from its pools (gamedata::wishing::SLOTS; a pool picked at random, then
 //! one of its quests), all different. Only quests the server can count are drawn
-//! (quests::doable), and those naming a field only for a field the player has been to. They are
+//! (`drawable`), and those naming a field only for a field the player has been to. They are
 //! drawn at the day's first login, before main data (main data and the login's QuestNotice have
 //! the new four in progress and yesterday's as Finish), or at the first request of a player
 //! online across the day's start (then with a DailyTaskUpdateNotice). They are ordinary quests:
@@ -35,8 +35,9 @@ use std::collections::{BTreeMap, HashMap};
 use super::periods::Period;
 use super::{Ctx, HandlerResult, inventory, quests};
 use crate::ensure;
+use crate::gamedata::GameData;
 use crate::gamedata::quests::kind;
-use crate::gamedata::wishing::SLOTS;
+use crate::gamedata::wishing::{NEVER_DRAWN, SLOTS};
 use crate::proto::{Status, pb};
 
 /// What a waiting stone gives (125 x the stones exchanged).
@@ -133,11 +134,17 @@ pub fn draw_slots(
     drawn
 }
 
-/// Whether a quest can be a daily task for this player: the server counts its conditions, and
-/// any field they name is one the player has been to.
+/// Whether a quest can be a daily task at all: the server counts its conditions, and it is none
+/// of NEVER_DRAWN.
+pub fn drawable(data: &GameData, quest: u32) -> bool {
+    quests::doable(data, quest) && !NEVER_DRAWN.contains(&quest)
+}
+
+/// Whether a quest can be a daily task for this player: any field its conditions name is one the
+/// player has been to.
 fn offered(ctx: &Ctx, quest: u32) -> bool {
     let data = ctx.data();
-    if !quests::doable(data, quest) {
+    if !drawable(data, quest) {
         return false;
     }
     let conditions = (data.quests.quest(quest).into_iter())
