@@ -12,18 +12,26 @@ use crate::common::{claimed_quest, game_data, give, insert_named_player};
 /// 2026-12-10 12:00 server time (UTC+8): the beginner sign-in (2001), the welcome gift
 /// (2003), Daily Dessert (4008), the beginner event quests (1001), two turntables
 /// (260815010-11) and a dated sign-in (260830106) run; the month's battle pass runs too, but
-/// is no banner type.
+/// is no banner type. Of the operating events, the pass's page and a Recruitment banner's run.
 const NOW: i64 = 1_796_875_200;
 /// Turntable 260815010 runs from 2026-12-03 00:00:00 to 2026-12-30 23:59:59 server time.
 const TURNTABLE: u32 = 260_815_010;
 const TURNTABLE_OPENS: i64 = 1_796_227_200;
 const TURNTABLE_CLOSES: i64 = 1_798_646_399;
+/// The page of Xi's Recruitment banner runs from 2026-12-03 00:00:00 to 2026-12-23 23:59:59
+/// server time; Gazetter's follows.
+const XI_PAGE: u32 = 260_730_030;
+const XI_PAGE_OPENS: i64 = 1_796_227_200;
+const XI_PAGE_CLOSES: i64 = 1_798_041_599;
+const GAZETTER_PAGE: u32 = 260_730_031;
 const BEGINNER_SIGN_IN: u32 = 2001;
 const DAILY_DESSERT: u32 = 4008;
 const BEGINNER_QUESTS: u32 = 1001;
 
 /// What the banner shows at NOW for anyone, in the game's order (the Activity table's).
-const RUNNING: [u32; 7] = [1001, 2001, 2003, 4008, 260815010, 260815011, 260830106];
+const RUNNING: [u32; 9] = [
+    1001, 2001, 2003, 4008, 260628095, 260730030, 260815010, 260815011, 260830106,
+];
 
 fn ids(list: &[bugfield::game::carousel::Banner]) -> Vec<u32> {
     list.iter().map(|b| b.activity).collect()
@@ -134,6 +142,12 @@ fn a_banner_names_its_event_and_its_times() {
         (turntable.opens, turntable.closes),
         (Some(TURNTABLE_OPENS), Some(TURNTABLE_CLOSES))
     );
+    let page = by(XI_PAGE);
+    assert_eq!(page.name, "「Divine Calculator」Xi");
+    assert_eq!(
+        (page.opens, page.closes),
+        (Some(XI_PAGE_OPENS), Some(XI_PAGE_CLOSES))
+    );
     assert_eq!(by(BEGINNER_SIGN_IN).name, "Newcomer Check-in");
 }
 
@@ -151,20 +165,52 @@ fn an_event_shows_from_its_start_to_its_end() {
     }
 }
 
-/// The month's battle pass runs, but a battle pass is no banner type; nor is any event the
-/// server does not run (operating events, type 5, are not built).
+/// The month's battle pass runs, but a battle pass is no banner type.
 #[test]
-fn only_events_the_server_runs_of_the_banners_types_show() {
+fn a_battle_pass_is_no_banner() {
     let data = game_data();
     let pass = data.battle_passes.running(NOW).expect("a pass runs at NOW");
     let list = ids(&banners(data, None, NOW));
     assert!(!list.contains(&pass.activity));
-    let operating: Vec<u32> = (data.carousel.events.iter())
-        .filter(|e| e.kind == 5)
-        .map(|e| e.activity)
+}
+
+/// The game opens an operating event by itself, from its first second in the table to its last,
+/// for anyone and for a player alike.
+#[test]
+fn an_operating_event_shows_by_its_own_times() {
+    let data = game_data();
+    let someone = player(opened);
+    let operating: Vec<_> = (data.carousel.events.iter())
+        .filter(|e| e.kind == 5 && !EXCLUDED.contains(&e.activity))
+        .map(|e| (e.activity, e.opens.unwrap(), e.closes.unwrap()))
         .collect();
     assert!(!operating.is_empty());
-    assert!(list.iter().all(|id| !operating.contains(id)));
+    for (activity, opens, closes) in operating {
+        for (at, shown) in [
+            (opens - 1, false),
+            (opens, true),
+            (closes, true),
+            (closes + 1, false),
+        ] {
+            for p in [None, Some(&someone)] {
+                let list = ids(&banners(data, p, at));
+                assert_eq!(list.contains(&activity), shown, "{activity} at {at}");
+            }
+        }
+    }
+}
+
+/// A Recruitment banner's page gives way to the next one's within a second.
+#[test]
+fn one_recruitment_page_follows_the_other() {
+    for (at, shown, hidden) in [
+        (XI_PAGE_CLOSES, XI_PAGE, GAZETTER_PAGE),
+        (XI_PAGE_CLOSES + 1, GAZETTER_PAGE, XI_PAGE),
+    ] {
+        let list = ids(&banners(game_data(), None, at));
+        assert!(list.contains(&shown), "{shown} at {at}");
+        assert!(!list.contains(&hidden), "{hidden} at {at}");
+    }
 }
 
 /// A player sees nothing until they open the Events feature, then the running events.

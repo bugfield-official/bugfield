@@ -2,9 +2,10 @@
 //! main-screen banner (UIMainSystem::InitBanner, ActivityModel::GetActivityBannerDatas).
 //!
 //! The game builds it from its own Activity table, in that table's order. An event shows
-//! while it is open there, and the game opens an event only when the server sends it in a
-//! data notice at login (sign-ins, event quests, regular events, turntables), so the events
-//! shown are the ones this server runs (gamedata's lists). The game then keeps:
+//! while it is open there. The game opens sign-ins, event quests, regular events and
+//! turntables only when the server sends them in a data notice at login, so of those the ones
+//! this server runs are shown (gamedata's lists); an operating event (a page with a button,
+//! such as a Recruitment banner's) it opens by itself, by the table's times. It then keeps:
 //!   - events of the banner's types (EActivityType 0, 1, 4, 5, 6, 8), except five it leaves
 //!     out by id (EXCLUDED);
 //!   - until their end;
@@ -30,6 +31,7 @@ pub const EXCLUDED: [u32; 5] = [260320388, 260320391, 260320498, 260320499, 2604
 const EVENT_QUESTS: u32 = 0;
 const SIGN_IN: u32 = 1;
 const REGULAR: u32 = 4;
+const OPERATING: u32 = 5;
 
 /// An event in the banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,14 +68,19 @@ pub fn banners(data: &GameData, player: Option<&PlayerState>, now: i64) -> Vec<B
         .collect()
 }
 
-/// The events this server sends the game at `now`, with their start and end.
+/// The events open in the game at `now`, with their start and end: those this server sends it,
+/// and the operating ones.
 fn running(data: &GameData, now: i64) -> HashMap<u32, (Option<i64>, Option<i64>)> {
     let sign_ins = (data.sign_ins.open_at(now)).map(|s| (s.activity, (s.opens, s.closes)));
     let quests = (data.activity_quests.open_at(now)).map(|e| (e.activity, (e.opens, e.closes)));
     let regular = (data.regular_events.open_at(now)).map(|e| (e.activity, (e.opens, e.closes)));
     let turntables =
         (data.turntables.open(now)).map(|t| (t.activity, (Some(t.opens), Some(t.closes))));
+    let operating = (data.carousel.events.iter())
+        .filter(|e| e.kind == OPERATING && e.open_at(now))
+        .map(|e| (e.activity, (e.opens, e.closes)));
     sign_ins
+        .chain(operating)
         .chain(quests)
         .chain(regular)
         .chain(turntables)

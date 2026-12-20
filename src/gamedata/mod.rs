@@ -323,7 +323,7 @@ impl GameData {
             sign_ins: sign_in::SignIns::load(dir, tz)?,
             regular_events: regular_events::RegularEvents::load(dir, tz, &items)?,
             activity_quests: activity_quests::ActivityQuests::load(dir, tz)?,
-            carousel: carousel::Carousel::load(dir)?,
+            carousel: carousel::Carousel::load(dir, tz)?,
             battle_passes: battle_pass::BattlePasses::load(dir, tz, &items)?,
             character_achievements: character_achievements::CharacterAchievements::load(dir)?,
             bless_trees: bless_trees::BlessTrees::load(dir, tz)?,
