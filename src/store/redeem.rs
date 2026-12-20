@@ -4,18 +4,13 @@ use rusqlite::{OptionalExtension, params};
 
 use super::{Db, Result};
 
-/// A code and the mail it gives.
+/// A code and what it gives.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RedeemCode {
     /// As the player has to type it, capitals included.
     pub code: String,
-    pub sender: String,
-    pub title: String,
-    pub content: String,
     /// "itemId:count,itemId:count"
     pub items: String,
-    /// Days the mail is kept; 0: until deleted.
-    pub keep_days: u32,
     /// Unix seconds from which on it works, and until when (None: no end).
     pub start_time: i64,
     pub end_time: Option<i64>,
@@ -27,8 +22,8 @@ pub struct RedeemCode {
 /// What came of a player's code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Redeemed {
-    /// Its mail is in the outbox, with these items.
-    Mail { items: String },
+    /// Noted as used; it gives these items.
+    Given { items: String },
     /// No code that works now, and why.
     Invalid(&'static str),
     /// The player had it before.
@@ -40,16 +35,13 @@ pub enum Redeemed {
 impl Db {
     /// Add a code (what operator tools do).
     pub fn add_redeem_code(&self, c: &RedeemCode) -> Result<()> {
+        // The columns of the mail a code once gave are left empty.
         self.conn.execute(
             "INSERT INTO redeem_codes (code, sender, title, content, items, keep_days, start_time, \
-             end_time, max_uses, active, created) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+             end_time, max_uses, active, created) VALUES (?,'','','',?,0,?,?,?,?,?)",
             params![
                 c.code,
-                c.sender,
-                c.title,
-                c.content,
                 c.items,
-                c.keep_days,
                 c.start_time,
                 c.end_time,
                 c.max_uses,
@@ -60,8 +52,8 @@ impl Db {
         Ok(())
     }
 
-    /// A player uses a code at `now`: noted, and its mail queued for them. Call inside a
-    /// transaction, so that a use and its mail are never one without the other.
+    /// A player uses a code at `now`: noted, for the caller to give its items. Call inside a
+    /// transaction.
     pub fn redeem(&self, code: &str, player_id: u32, now: i64) -> Result<Redeemed> {
         type Row = (String, i64, Option<i64>, Option<i64>, bool);
         let found: Option<Row> = self
@@ -99,11 +91,15 @@ impl Db {
             "INSERT INTO redeem_uses (code, player_id, used) VALUES (?,?,?)",
             params![code, player_id, now],
         )?;
+        Ok(Redeemed::Given { items })
+    }
+
+    /// Takes a player's use of a code back: its items did not reach them.
+    pub fn unredeem(&self, code: &str, player_id: u32) -> Result<()> {
         self.conn.execute(
-            "INSERT INTO mail_outbox (player_id, sender, title, content, items, keep_days, created, code) \
-             SELECT ?2, sender, title, content, items, keep_days, ?3, code FROM redeem_codes WHERE code=?1",
-            params![code, player_id, now],
+            "DELETE FROM redeem_uses WHERE code=? AND player_id=?",
+            params![code, player_id],
         )?;
-        Ok(Redeemed::Mail { items })
+        Ok(())
     }
 }

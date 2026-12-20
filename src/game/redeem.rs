@@ -1,9 +1,9 @@
 //! Redeem codes ("Redeem Code" in the settings): an operator makes a code, each player can use it
-//! once, and what it gives comes by mail (store::redeem).
+//! once, and what it gives goes into the bag (store::redeem).
 //!
-//!   UseRedemptionCodeReq{code} -> {code, rewards}: the rewards for the client's reward window;
-//!     the mail that holds them follows with ReceiveMailNotice.  Capitals count, spaces around
-//!     the code do not.
+//!   UseRedemptionCodeReq{code} -> {code, rewards: what was given}, then the bag's PackNotice.
+//!     Capitals count, spaces around the code do not.  When the player is gone by then, or the
+//!     items cannot be given (REDEMPTION_CODE_FAIL), the code is theirs to use again.
 //!   Refused, with the code as it was sent: no such code, or one switched off, not started or
 //!     ended REDEMPTION_CODE_NOT_EXIST; one the player used before REDEMPTION_CODE_USED; one that
 //!     as many players had as it is for REDEMPTION_CODE_NUM_IS_MAX; any code after WRONG_TRIES
@@ -42,7 +42,8 @@ pub fn redeem(ctx: &mut Ctx, req: pb::UseRedemptionCodeReq) -> HandlerResult {
         return Ok(());
     }
     let (store, sid, pkt) = (ctx.shared.store.clone(), ctx.session.id, ctx.pkt);
-    let code = req.code.trim().to_string();
+    let (code, undo) = (req.code.trim().to_string(), store.clone());
+    let used = code.clone();
     ctx.defer(
         async move {
             store
@@ -53,41 +54,59 @@ pub fn redeem(ctx: &mut Ctx, req: pb::UseRedemptionCodeReq) -> HandlerResult {
             if !matches!(result, Ok(Redeemed::Invalid(_))) {
                 game.shared.redeem_try_was_right(player, at);
             }
-            let given = matches!(result, Ok(Redeemed::Mail { .. }));
-            game.with_ctx(sid, pkt, |ctx| answer(ctx, req.code, result));
-            if given {
-                mail::take_outbox(game);
+            let noted = matches!(result, Ok(Redeemed::Given { .. }));
+            let given = game.with_ctx(sid, pkt, |ctx| answer(ctx, req.code, result));
+            if noted && given != Some(true) {
+                game.defer(
+                    async move { undo.call(move |db| db.unredeem(&used, player)).await },
+                    move |game, undone| {
+                        if let Err(e) = undone {
+                            log!(
+                                game.shared.log,
+                                "store-error",
+                                player = player,
+                                why = e.to_string()
+                            );
+                        }
+                    },
+                );
             }
         },
     );
     Ok(())
 }
 
-fn answer(ctx: &mut Ctx, code: String, result: Result<Redeemed, StoreError>) {
-    let (status, why) = match result {
-        Ok(Redeemed::Mail { items }) => {
-            log!(
-                ctx.shared.log,
-                "code-redeemed",
-                player = ctx.player.id(),
-                code = code,
-                items = items
-            );
+/// Gives what the code holds and answers; true when the player has it.
+fn answer(ctx: &mut Ctx, code: String, result: Result<Redeemed, StoreError>) -> bool {
+    ctx.request = "UseRedemptionCodeReq";
+    let why = match result {
+        Ok(Redeemed::Given { items }) => {
             let items: Vec<(u32, i64)> = mail::items_of(&items).collect();
-            let rewards = inventory::preview(ctx, &items);
-            ctx.reply(&pb::UseRedemptionCodeRsp {
-                status: Status::Ok as i32,
-                code,
-                rewards,
-            });
-            return;
+            match inventory::grant(ctx, &items) {
+                Ok(rewards) => {
+                    log!(
+                        ctx.shared.log,
+                        "code-redeemed",
+                        player = ctx.player.id(),
+                        code = code
+                    );
+                    ctx.reply(&pb::UseRedemptionCodeRsp {
+                        status: Status::Ok as i32,
+                        code,
+                        rewards,
+                    });
+                    return true;
+                }
+                Err(e) => Refused::new(Status::RedemptionCodeFail, e.why),
+            }
         }
-        Ok(Redeemed::Invalid(why)) => (Status::RedemptionCodeNotExist, why.to_string()),
-        Ok(Redeemed::Used) => (Status::RedemptionCodeUsed, "used before".into()),
-        Ok(Redeemed::UsedUp) => (Status::RedemptionCodeNumIsMax, "used up".into()),
-        Err(e) => (Status::RedemptionCodeFail, e.to_string()),
+        Ok(Redeemed::Invalid(why)) => Refused::new(Status::RedemptionCodeNotExist, why),
+        Ok(Redeemed::Used) => Refused::new(Status::RedemptionCodeUsed, "used before"),
+        Ok(Redeemed::UsedUp) => Refused::new(Status::RedemptionCodeNumIsMax, "used up"),
+        Err(e) => Refused::new(Status::RedemptionCodeFail, e.to_string()),
     };
-    refuse(ctx, code, Refused::new(status, why));
+    refuse(ctx, code, why);
+    false
 }
 
 fn refuse(ctx: &mut Ctx, code: String, why: Refused) {

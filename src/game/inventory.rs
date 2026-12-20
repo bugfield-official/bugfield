@@ -312,49 +312,6 @@ pub fn grant(ctx: &mut Ctx, gains: &[(u32, i64)]) -> Result<Vec<pb::ItemDetail>,
     Ok(out)
 }
 
-/// The most copies of one item `preview` lists one by one.
-const PREVIEW_MAX: i64 = 20;
-
-/// Items as a reward window shows them before the player has them (they wait in a mail): each of
-/// its kind, as `grant` would return it, but of no instance. Ones that cannot be granted are
-/// left out.
-pub fn preview(ctx: &Ctx, items: &[(u32, i64)]) -> Vec<pb::ItemDetail> {
-    let data = ctx.data();
-    let level = equipment::new_level(data, ctx.player.row.level, ctx.player.profile.world_level);
-    let mut out = Vec::new();
-    for &(item_id, n) in items {
-        let Ok((tag, way)) = way(data, item_id) else {
-            continue;
-        };
-        let of = |kind| pb::ItemInfo {
-            item_id,
-            item_tag: tag,
-            item: Some(kind),
-            ..Default::default()
-        };
-        match way {
-            Way::Stack | Way::Exp | Way::MonthCardDays => out.push(stack_info(item_id, tag, n)),
-            Way::Outfit => out.push(outfit_info(item_id, tag)),
-            Way::Instance => {
-                let copies = (0..n.min(PREVIEW_MAX))
-                    .filter_map(|_| rolled(data, item_id, level, 0).ok())
-                    .map(|(_, kind)| of(kind));
-                out.extend(copies);
-            }
-            Way::Character => out.push(of(Kind::Character(Box::new(pb::Character {
-                character_id: item_id,
-                ..Default::default()
-            })))),
-            Way::Attachment => out.push(of(Kind::Inscription(pb::Inscription {
-                inscription_id: item_id,
-                level: u32::try_from(n).unwrap_or(u32::MAX),
-                ..Default::default()
-            }))),
-        }
-    }
-    out.into_iter().map(detail).collect()
-}
-
 /// A character given (a pull, a reward).
 ///
 /// One the player lacks joins them. One they have pays as a pull's duplicate: under 5 stars, 3
@@ -671,21 +628,15 @@ pub fn roll_new(ctx: &mut Ctx, item_id: u32) -> Result<pb::ItemInfo, Refused> {
     roll_instance(ctx, item_id, level, 0)
 }
 
-/// A new instance of a weapon, armor piece or poster, not yet in the bag (`rolled`), with its
-/// instance id.
+/// A new instance of a weapon, armor piece or poster, not yet in the bag: equipment rolled at
+/// `level` and worn by `wearer` (0: nobody).
 fn roll_instance(
     ctx: &mut Ctx,
     item_id: u32,
     level: u32,
     wearer: u32,
 ) -> Result<pb::ItemInfo, Refused> {
-    let (tag, kind) = rolled(ctx.data(), item_id, level, wearer)?;
-    Ok(with_new_id(ctx, item_id, tag, kind))
-}
-
-/// A weapon, armor piece or poster of no instance yet: equipment rolled at `level` and worn by
-/// `wearer` (0: nobody).
-fn rolled(data: &GameData, item_id: u32, level: u32, wearer: u32) -> Result<(Tag, Kind), Refused> {
+    let data = ctx.data();
     let (tag, kind) = match data.items.tag(item_id).map(Tag::try_from) {
         Some(Ok(Tag::Weapon)) => (
             Tag::Weapon,
@@ -726,7 +677,7 @@ fn rolled(data: &GameData, item_id: u32, level: u32, wearer: u32) -> Result<(Tag
             format!("no property row for item {item_id}"),
         );
     };
-    Ok((tag, kind))
+    Ok(with_new_id(ctx, item_id, tag, kind))
 }
 
 /// The counter keeping the last instance id given for a kind.

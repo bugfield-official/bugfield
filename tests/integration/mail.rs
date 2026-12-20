@@ -484,3 +484,33 @@ async fn a_mailbox_keeps_thirty_mails() {
     gone.sort();
     assert_eq!(gone, [5, 32]);
 }
+
+/// Mail sent while its player logs in reaches them, however the two fall together, and once.
+#[tokio::test]
+async fn mail_sent_during_a_login_arrives() {
+    const TIMES: u64 = 4;
+    let (srv, players) = server_with(&["a"], |_, _| {}).await;
+    let (p, token) = &players[0];
+    for i in 0..TIMES {
+        let title = format!("Mail {i}");
+        let queued = title.clone();
+        (srv.store)
+            .call(move |db| {
+                queue_items(db, &queued, "101:1");
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let until = std::time::Instant::now() + std::time::Duration::from_millis(2100);
+        while std::time::Instant::now() < until {
+            drop(login(srv.gate, p, token).await);
+        }
+        let (mut c, _) = login(srv.gate, p, token).await;
+        mail_titled(&mut c, &title).await;
+        c.send(&pb::GetMailsReq::default()).await;
+        let all = next_named(&mut c, "GetMailsRsp")
+            .await
+            .msg::<pb::GetMailsRsp>();
+        assert_eq!(all.mails.iter().filter(|m| m.title == title).count(), 1);
+    }
+}

@@ -1,15 +1,15 @@
-//! Redeem codes (game::redeem): what a code answers and the mail it brings, once a player; codes
+//! Redeem codes (game::redeem): what a code gives, once a player; codes
 //! that do not work; how often a player may be wrong. UseRedemptionCodeReq{code} as the client
 //! sends it: the code as typed.
 
 use bugfield::game::redeem::WRONG_TRIES;
 use bugfield::log::unix_now;
-use bugfield::proto::pb::{self, MailOperateType as Op, item_info::Item as Kind};
+use bugfield::proto::pb::{self, item_info::Item as Kind};
 use bugfield::proto::{MsgId, Status};
 use bugfield::store::{Db, RedeemCode};
 
 use crate::common::{
-    CHAR, Client, held, login, mail_titled, next_named, reply_named, server_with, try_named,
+    CHAR, Client, held, held_in, login, login_pack, next_named, reply_named, server_with, try_named,
 };
 
 const CODE: &str = "XMAS2026";
@@ -21,11 +21,7 @@ const INVALID: i32 = Status::RedemptionCodeNotExist as i32;
 fn code(name: &str) -> RedeemCode {
     RedeemCode {
         code: name.into(),
-        sender: "Bugfield".into(),
-        title: format!("Gift {name}"),
-        content: "Merry Christmas!".into(),
         items: format!("{GOLD}:100"),
-        keep_days: 30,
         start_time: unix_now() - 60,
         end_time: None,
         max_uses: None,
@@ -54,11 +50,10 @@ async fn mail_told(c: &mut Client) -> Option<pb::MailBriefData> {
     told.msg::<pb::ReceiveMailNotice>().mail
 }
 
-/// The answer lists the rewards, the mail with the code's words holds them, and they are in the
-/// bag once it is claimed. A second time is refused, also after a new login; another player has
-/// a time of their own.
+/// The answer lists what the bag got with it, and no mail comes. A second time is refused, also
+/// after a new login; another player has a time of their own.
 #[tokio::test]
-async fn a_code_gives_its_mail_once_a_player() {
+async fn a_code_gives_its_items_once_a_player() {
     let (srv, players) = server_with(&["a", "b"], |db, _| add(db, [code(CODE)])).await;
     let (mut c, before) = login(srv.gate, &players[0].0, &players[0].1).await;
     let r = redeem(&mut c, CODE).await;
@@ -68,20 +63,10 @@ async fn a_code_gives_its_mail_once_a_player() {
         panic!("a stack: {shown:?}");
     };
     assert_eq!((r.rewards.len(), gold.item_id, gold.num), (1, GOLD, 100));
-
-    let mail = mail_told(&mut c).await.expect("the mail");
-    assert_eq!(
-        (mail.title.as_str(), mail.content.as_str()),
-        ("Gift XMAS2026", "Merry Christmas!")
-    );
-    assert_eq!((mail.sender.as_str(), mail.overdue_day), ("Bugfield", 30));
-    c.send(&pb::OperateMailsReq {
-        operate_type: Op::Claim as i32,
-        mail_id: mail.mail_id,
-    })
-    .await;
-    let claimed: pb::OperateMailsRsp = reply_named(&mut c, "OperateMailsRsp").await.msg();
-    assert_eq!((claimed.status, claimed.claim_result.len()), (OK, 1));
+    let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    let now = held(&before, GOLD) + 100;
+    assert_eq!(held_in(&pack, GOLD), now);
+    assert_eq!(mail_told(&mut c).await, None, "no mail");
 
     let used = Status::RedemptionCodeUsed as i32;
     let r = redeem(&mut c, CODE).await;
@@ -89,15 +74,13 @@ async fn a_code_gives_its_mail_once_a_player() {
         (r.status, r.code.as_str(), r.rewards.len()),
         (used, CODE, 0)
     );
-    assert_eq!(mail_told(&mut c).await, None, "no second mail");
     drop(c);
     let (mut c, after) = login(srv.gate, &players[0].0, &players[0].1).await;
-    assert_eq!(held(&after, GOLD), held(&before, GOLD) + 100, "once");
+    assert_eq!(held(&after, GOLD), now, "once");
     assert_eq!(redeem(&mut c, CODE).await.status, used);
 
     let (mut other, _) = login(srv.gate, &players[1].0, &players[1].1).await;
     assert_eq!(redeem(&mut other, CODE).await.status, OK);
-    assert!(mail_told(&mut other).await.is_some());
 }
 
 /// Unknown, in other capitals, switched off, not started, ended, empty: all the same "Invalid
@@ -224,39 +207,61 @@ async fn codes_sent_together() {
     assert_eq!(wrong, WRONG_TRIES);
 }
 
-/// A player who leaves right after the answer and comes straight back has the mail, however the
-/// mail and the login fall together: once, and beside the ones before.
+/// A player who leaves before the answer has the items or can use the code again: in the end they
+/// have them once.
 #[tokio::test]
-async fn the_mail_reaches_a_player_who_left_and_came_back() {
-    const TIMES: usize = 10;
-    let name = |i: usize| format!("Code{i}");
+async fn leaving_before_the_answer_loses_nothing() {
+    const TIMES: i64 = 10;
+    let name = |i: i64| format!("Code{i}");
     let (srv, players) = server_with(&["a"], |db, _| {
         add(db, (0..TIMES).map(|i| code(&name(i))));
     })
     .await;
     let (p, token) = &players[0];
-    let (mut c, _) = login(srv.gate, p, token).await;
+    let (mut c, before) = login(srv.gate, p, token).await;
     for i in 0..TIMES {
-        assert_eq!(redeem(&mut c, &name(i)).await.status, OK);
+        c.send(&request(&name(i))).await;
         drop(c);
         c = login(srv.gate, p, token).await.0;
-        mail_titled(&mut c, &format!("Gift {}", name(i))).await;
+        let status = redeem(&mut c, &name(i)).await.status;
+        assert!([OK, Status::RedemptionCodeUsed as i32].contains(&status));
     }
     drop(c);
-    let (mut c, _) = login(srv.gate, p, token).await;
-    c.send(&pb::GetMailsReq::default()).await;
-    let mails = next_named(&mut c, "GetMailsRsp").await;
-    let mut titles: Vec<String> = (mails.msg::<pb::GetMailsRsp>().mails.into_iter())
-        .map(|m| m.title)
-        .filter(|t| t.starts_with("Gift "))
-        .collect();
-    titles.sort();
-    let want: Vec<String> = (0..TIMES).map(|i| format!("Gift {}", name(i))).collect();
-    assert_eq!(titles, want, "each once");
+    let (_c, after) = login(srv.gate, p, token).await;
+    assert_eq!(held(&after, GOLD), held(&before, GOLD) + 100 * TIMES);
 }
 
-/// The reward window gets every kind of item as its own kind, and nothing is in the bag before
-/// the mail is claimed.
+/// A code with something the server cannot give (a pet) gives nothing and is not used up by it.
+#[tokio::test]
+async fn a_code_that_cannot_be_given_stays_unused() {
+    let pet = crate::common::game_data()
+        .items
+        .first_of_tag(pb::EBagItemTag::Pet as i32);
+    let items = format!("{GOLD}:5,{}:1", pet.expect("a pet"));
+    let (srv, players) = server_with(&["a"], |db, _| {
+        add(
+            db,
+            [RedeemCode {
+                items,
+                ..code(CODE)
+            }],
+        )
+    })
+    .await;
+    let (mut c, before) = login(srv.gate, &players[0].0, &players[0].1).await;
+    for _ in 0..2 {
+        assert_eq!(
+            redeem(&mut c, CODE).await.status,
+            Status::RedemptionCodeFail as i32
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    drop(c);
+    let (_c, after) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&after, GOLD), held(&before, GOLD));
+}
+
+/// Every kind of item is in the answer as its own kind, and in the bag.
 #[tokio::test]
 async fn the_answer_shows_every_kind_of_item() {
     const CAR: u32 = 1_009_002;
@@ -284,8 +289,8 @@ async fn the_answer_shows_every_kind_of_item() {
         .map(|m| {
             let kind = match m.item.as_ref().unwrap() {
                 Kind::BaseItem(b) if b.num == 5 => "stack",
-                Kind::Weapon(w) if w.weapon_id == m.item_id && w.instance_id == 0 => "weapon",
-                Kind::Armor(a) if a.armor_id == m.item_id && a.instance_id == 0 => "armor",
+                Kind::Weapon(w) if w.weapon_id == m.item_id && w.instance_id != 0 => "weapon",
+                Kind::Armor(a) if a.armor_id == m.item_id && a.instance_id != 0 => "armor",
                 Kind::Inscription(x) if x.level == 2 => "attachment",
                 Kind::Outfit(o) if o.outfit_id == m.item_id => "outfit",
                 Kind::Poster(p) if p.poster_id == m.item_id && p.star == 1 => "poster",
@@ -309,10 +314,10 @@ async fn the_answer_shows_every_kind_of_item() {
             (CHAR, "character"),
         ]
     );
-    let next = next_named(&mut c, "ReceiveMailNotice").await;
-    let mail = next.msg::<pb::ReceiveMailNotice>().mail.unwrap();
-    assert_eq!(mail.items.len(), 7);
     drop(c);
     let (_c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
-    assert_eq!(held(&frames, CAR), 0, "still in the mail");
+    let cars = (login_pack(&frames).items.iter())
+        .filter(|d| d.main_item.as_ref().is_some_and(|m| m.item_id == CAR))
+        .count();
+    assert_eq!(cars, 2);
 }
