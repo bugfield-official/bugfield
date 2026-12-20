@@ -13,9 +13,10 @@
 //!     (players whose tools came before this rule), before the main data is sent.
 //!
 //!   UpdateCharacterAppearanceReq{charId, appearance} -> the character's appearance as asked;
-//!     {OK, charId, appearance: the whole appearance now worn}.  A screen may send only the
-//!     looks it changes (the umbrella alone), so a field left 0 keeps what the character
-//!     wears: a badge, umbrella or tool is changed, never taken off.  CHAR_NOT_EXIST for a
+//!     {OK, charId, appearance: as asked}.  The client sends only the looks it changes (the
+//!     umbrella alone), so a field left 0 keeps what the character wears: a badge, umbrella or
+//!     tool is changed, never taken off.  The reply names the same looks and no others: the
+//!     client takes each one in it for changed and keeps the rest.  CHAR_NOT_EXIST for a
 //!     character the player lacks; GATHER_WEAPON_TYPE_DIFFER for a tool slot naming no owned
 //!     tool of that kind.
 //!     A badge or umbrella changed must be a held item of its bag tag (Badge, Umbrella): of
@@ -178,26 +179,26 @@ pub fn update(ctx: &mut Ctx, req: pb::UpdateCharacterAppearanceReq) -> HandlerRe
         );
     }
     let worn = ch.character_appearance.unwrap_or_default();
-    let asked = kept(worn, asked);
+    let now = kept(worn, asked);
     for (id, was, tag) in [
-        (asked.badge, worn.badge, EBagItemTag::Badge),
-        (asked.umbrella_id, worn.umbrella_id, EBagItemTag::Umbrella),
+        (now.badge, worn.badge, EBagItemTag::Badge),
+        (now.umbrella_id, worn.umbrella_id, EBagItemTag::Umbrella),
     ] {
         if id != 0 && id != was {
             inventory::check_held(ctx, id, tag, Status::CfgNotFound, Status::ItemNotEnough)?;
         }
     }
-    ch.character_appearance = Some(asked);
+    ch.character_appearance = Some(now);
     ctx.player.put_character(ch, &mut ctx.uow);
     ctx.reply(&pb::UpdateCharacterAppearanceRsp {
         status: Status::Ok as i32,
         char_id: req.char_id,
         appearance: Some(asked),
     });
-    if asked.badge != worn.badge {
+    if now.badge != worn.badge {
         quests::on(ctx, quests::Event::CardChanged);
     }
-    for kind in looks_changed(&worn, &asked) {
+    for kind in looks_changed(&worn, &now) {
         quests::on(ctx, quests::Event::LookChanged(kind as u32));
     }
     Ok(())
@@ -220,43 +221,44 @@ fn kept(mut worn: Appearance, mut asked: Appearance) -> Appearance {
     asked
 }
 
-/// The EPlayerAppearanceType of each look `asked` changes from `worn` (the umbrella, the tools).
-fn looks_changed(worn: &Appearance, asked: &Appearance) -> Vec<Look> {
+/// The EPlayerAppearanceType of each look that differs from `worn` to `now` (the umbrella, the
+/// tools).
+fn looks_changed(worn: &Appearance, now: &Appearance) -> Vec<Look> {
     [
-        (worn.umbrella_id, asked.umbrella_id, Look::Umbrella),
+        (worn.umbrella_id, now.umbrella_id, Look::Umbrella),
         (
             worn.insect_net_instance_id,
-            asked.insect_net_instance_id,
+            now.insect_net_instance_id,
             Look::InsectNet,
         ),
         (
             worn.logging_axe_instance_id,
-            asked.logging_axe_instance_id,
+            now.logging_axe_instance_id,
             Look::LoggingAxe,
         ),
         (
             worn.water_bottle_instance_id,
-            asked.water_bottle_instance_id,
+            now.water_bottle_instance_id,
             Look::WaterBottle,
         ),
         (
             worn.mining_hammer_instance_id,
-            asked.mining_hammer_instance_id,
+            now.mining_hammer_instance_id,
             Look::MiningHammer,
         ),
         (
             worn.collection_gloves_instance_id,
-            asked.collection_gloves_instance_id,
+            now.collection_gloves_instance_id,
             Look::CollectionGloves,
         ),
         (
             worn.fishing_rod_instance_id,
-            asked.fishing_rod_instance_id,
+            now.fishing_rod_instance_id,
             Look::FishingRod,
         ),
     ]
     .into_iter()
-    .filter(|(was, now, _)| was != now)
+    .filter(|(was, is, _)| was != is)
     .map(|(_, _, look)| look)
     .collect()
 }

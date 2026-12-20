@@ -13,6 +13,7 @@ use crate::common::{
 const BOTTLE: u32 = 1_005_001;
 const ROD: u32 = 1_006_001;
 const ROD_INSTANCE: u32 = 77;
+const VEHICLE: u32 = 1_009_001;
 
 /// CHAR wearing exactly this appearance (in `server_with`'s prepare).
 fn dress(db: &Db, player_id: u32, worn: pb::CharacterAppearance) {
@@ -110,7 +111,7 @@ async fn choosing_a_characters_tools() {
     })
     .await;
     let (p, token) = &players[0];
-    let (mut c, main, _) = login_main(srv.gate, p, token).await;
+    let (mut c, _, _) = login_main(srv.gate, p, token).await;
     let asked = pb::CharacterAppearance {
         badge: 5000,
         umbrella_id: 4050,
@@ -125,16 +126,10 @@ async fn choosing_a_characters_tools() {
     let rsp = reply_named(&mut c, "UpdateCharacterAppearanceRsp")
         .await
         .msg::<pb::UpdateCharacterAppearanceRsp>();
-    let now = pb::CharacterAppearance {
-        badge: 5000,
-        umbrella_id: 4050,
-        fishing_rod_instance_id: ROD_INSTANCE,
-        ..appearance(&main, CHAR)
-    };
     assert_eq!(
         (rsp.status, rsp.char_id, rsp.appearance),
-        (Status::Ok as i32, CHAR, Some(now)),
-        "the whole appearance: the rod chosen, the rest kept"
+        (Status::Ok as i32, CHAR, Some(asked)),
+        "the looks asked for"
     );
 
     // A rod id that is the gloves: refused.
@@ -163,9 +158,9 @@ async fn choosing_a_characters_tools() {
     assert_eq!(rsp.status, Status::CharNotExist as i32);
 }
 
-/// A screen may send only the look it changes (the umbrella alone: {charId, appearance
-/// {umbrellaId}}): every field left 0 keeps what the character wears, and the reply carries
-/// the whole appearance. So one look at a time (umbrella, badge, rod) and an empty appearance
+/// The client sends only the look it changes (the umbrella alone: {charId, appearance
+/// {umbrellaId}}): every field left 0 keeps what the character wears, and the reply names the
+/// looks asked for alone. So one look at a time (umbrella, badge, rod) and an empty appearance
 /// change nothing else; a refused one changes nothing at all; the badge kept shows on the
 /// card others see.
 #[tokio::test]
@@ -203,7 +198,7 @@ async fn one_look_at_a_time_keeps_the_rest() {
     };
     assert_eq!(
         wear(&mut c, Some(asked)).await,
-        (ok, now),
+        (ok, asked),
         "the umbrella alone"
     );
     now.badge = 5_000;
@@ -213,7 +208,7 @@ async fn one_look_at_a_time_keeps_the_rest() {
     };
     assert_eq!(
         wear(&mut c, Some(asked)).await,
-        (ok, now),
+        (ok, asked),
         "the badge alone"
     );
     now.fishing_rod_instance_id = ROD_INSTANCE;
@@ -221,16 +216,32 @@ async fn one_look_at_a_time_keeps_the_rest() {
         fishing_rod_instance_id: ROD_INSTANCE,
         ..Default::default()
     };
-    assert_eq!(wear(&mut c, Some(asked)).await, (ok, now), "the rod alone");
-    let nothing = Some(pb::CharacterAppearance::default());
-    assert_eq!(wear(&mut c, nothing).await, (ok, now), "nothing asked");
-    assert_eq!(wear(&mut c, None).await, (ok, now), "no appearance at all");
+    assert_eq!(
+        wear(&mut c, Some(asked)).await,
+        (ok, asked),
+        "the rod alone"
+    );
+    let nothing = pb::CharacterAppearance::default();
+    assert_eq!(
+        wear(&mut c, Some(nothing)).await,
+        (ok, nothing),
+        "nothing asked"
+    );
+    assert_eq!(
+        wear(&mut c, None).await,
+        (ok, nothing),
+        "no appearance at all"
+    );
     now.badge = BADGE;
     let asked = pb::CharacterAppearance {
         badge: BADGE,
         ..Default::default()
     };
-    assert_eq!(wear(&mut c, Some(asked)).await, (ok, now), "the badge back");
+    assert_eq!(
+        wear(&mut c, Some(asked)).await,
+        (ok, asked),
+        "the badge back"
+    );
 
     for (asked, status) in [
         (
@@ -280,4 +291,60 @@ async fn one_look_at_a_time_keeps_the_rest() {
         card.team_leader_badge, BADGE,
         "the card shows the kept badge"
     );
+}
+
+/// A character with a tool of every kind changes them one by one: each reply names that tool
+/// alone, and everything else stays worn. Choosing the one worn already is answered the same way.
+#[tokio::test]
+async fn one_tool_changed_is_the_only_one_answered() {
+    type Look = pb::CharacterAppearance;
+    type Slot = fn(&mut Look) -> &mut u32;
+    /// Each kind's slot, and a tool of that kind.
+    const TOOLS: [(Slot, u32); 8] = [
+        (|a| &mut a.collection_gloves_instance_id, 1_001_001),
+        (|a| &mut a.logging_axe_instance_id, 1_002_001),
+        (|a| &mut a.mining_hammer_instance_id, 1_003_001),
+        (|a| &mut a.insect_net_instance_id, 1_004_001),
+        (|a| &mut a.water_bottle_instance_id, BOTTLE),
+        (|a| &mut a.fishing_rod_instance_id, ROD),
+        (|a| &mut a.shovel_instance_id, 1_007_001),
+        (|a| &mut a.vehicle_instance_id, VEHICLE),
+    ];
+    const FIRST: u32 = 100;
+    const SECOND: u32 = 200;
+    let mut now = Look {
+        badge: 5_000,
+        umbrella_id: crate::common::UMBRELLA,
+        ..Default::default()
+    };
+    for (i, (slot, _)) in (0..).zip(TOOLS) {
+        *slot(&mut now) = FIRST + i;
+    }
+    let (srv, players) = server_with(&["me"], move |db, ps| {
+        let pid = ps[0].player_id;
+        for (i, (_, tool)) in (0..).zip(TOOLS) {
+            give_weapon(db, pid, tool, FIRST + i, 1000);
+            give_weapon(db, pid, tool, SECOND + i, 1000);
+        }
+        dress(db, pid, now);
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, main, _) = login_main(srv.gate, p, token).await;
+    assert_eq!(appearance(&main, CHAR), now);
+    for (i, (slot, tool)) in (0..).zip(TOOLS) {
+        let mut asked = Look::default();
+        *slot(&mut asked) = SECOND + i;
+        *slot(&mut now) = SECOND + i;
+        for again in [false, true] {
+            assert_eq!(
+                wear(&mut c, Some(asked)).await,
+                (Status::Ok as i32, asked),
+                "tool {tool}, worn already: {again}"
+            );
+        }
+    }
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, p, token).await;
+    assert_eq!(appearance(&main, CHAR), now, "each changed, the rest kept");
 }
