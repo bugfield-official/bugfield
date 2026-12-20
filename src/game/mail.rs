@@ -13,7 +13,8 @@
 //!   checks CLAIM_ALL itself: with nothing to claim it shows its own tip and sends nothing.
 //!
 //! Server mail: `deliver` puts a mail in an online player's mailbox with ReceiveMailNotice;
-//! offline players find it at their next login (store::add_mail). Operator tools queue mail in
+//! offline players find it at their next login (store::add_mail), also one whose login was being
+//! loaded just then (`arrived`). Operator tools queue mail in
 //! the outbox (a row in mail_outbox, read by store::take_outbox), for one player or everyone; the
 //! server takes it every OUTBOX_EVERY_S and keeps the row (delivered).
 //! An outbox mail may be one of the game's templates (OutboxMail.template, migration 22): sent as
@@ -24,7 +25,7 @@
 //!
 //! Records: Mails kind 0, id = mail id, MailBriefData.
 
-use super::{Ctx, Game, HandlerResult, Refused, inventory, refuse};
+use super::{Ctx, Game, HandlerResult, Refused, SessionId, inventory, refuse};
 use crate::log::unix_now;
 use crate::proto::pb::{self, MailContentType, MailOperateType as Op, MailState};
 use crate::proto::{Message, Status};
@@ -215,10 +216,20 @@ pub fn brief(out: &OutboxMail, id: u32) -> pb::MailBriefData {
     }
 }
 
-/// Into an online player's mailbox, with the notice.
+/// Into an online player's mailbox, with the notice; without one while they are still logging in
+/// (the client asks for the mailbox after that).
+fn bring(ctx: &mut Ctx, m: pb::MailBriefData) {
+    if ctx.session.main_data_sent {
+        put_and_notify(ctx, m);
+    } else {
+        put_quietly(ctx, &m);
+    }
+}
+
+/// A queued mail to an online player.
 pub fn deliver(ctx: &mut Ctx, out: &OutboxMail) {
     let id = next_id(ctx);
-    put_and_notify(ctx, brief(out, id));
+    bring(ctx, brief(out, id));
 }
 
 /// The id a new mail in the player's mailbox gets.
@@ -282,17 +293,24 @@ fn send(game: &mut Game, out: &OutboxMail, to: &[u32]) {
         async move {
             store
                 .call(move |db| {
+                    let mut stored = Vec::with_capacity(offline.len());
                     for pid in offline {
-                        db.add_mail(pid, |id| brief(&queued, id).encode_to_vec())?;
+                        db.add_mail(pid, |id| {
+                            let mail = brief(&queued, id);
+                            let data = mail.encode_to_vec();
+                            stored.push((pid, mail));
+                            data
+                        })?;
                     }
-                    Ok(())
+                    Ok(stored)
                 })
                 .await
         },
-        |game, r| {
-            if let Err(e) = r {
-                log!(game.shared.log, "mail-send-error", why = e.to_string());
-            }
+        |game, r| match r {
+            Ok(stored) => stored
+                .into_iter()
+                .for_each(|(pid, m)| keep_up(game, pid, m)),
+            Err(e) => log!(game.shared.log, "mail-send-error", why = e.to_string()),
         },
     );
     log!(
@@ -301,4 +319,43 @@ fn send(game: &mut Game, out: &OutboxMail, to: &[u32]) {
         title = out.title,
         players = to.len()
     );
+}
+
+/// A mail stored for a player who was away. One who has come in since may lack it: it goes to
+/// them now. One whose login is still loading gets it when that is done (`arrived`).
+fn keep_up(game: &mut Game, pid: u32, mail: pb::MailBriefData) {
+    if let Some(sid) = game.session_of(pid) {
+        game.with_ctx(sid, None, |ctx| add_missing(ctx, mail));
+    } else if game.sessions.values().any(|s| s.logging_in) {
+        game.late_mail.push((pid, mail));
+    }
+}
+
+/// A player's login is done: the mail stored for them while it was loading.
+pub fn arrived(game: &mut Game, sid: SessionId, pid: u32) {
+    let (own, others) = std::mem::take(&mut game.late_mail)
+        .into_iter()
+        .partition::<Vec<_>, _>(|(to, _)| *to == pid);
+    if game.sessions.values().any(|s| s.logging_in) {
+        game.late_mail = others;
+    }
+    for (_, mail) in own {
+        game.with_ctx(sid, None, |ctx| add_missing(ctx, mail));
+    }
+}
+
+/// Into the mailbox, unless it was read with the mail in it. Its number may have gone to a newer
+/// mail: then it takes the next one.
+fn add_missing(ctx: &mut Ctx, mail: pb::MailBriefData) {
+    ctx.request = "mail-outbox";
+    let own: Option<pb::MailBriefData> = (ctx.player).record(System::Mails, 0, mail.mail_id.into());
+    let same = |own: &pb::MailBriefData| {
+        (own.send_time, &own.title, &own.content, &own.items)
+            == (mail.send_time, &mail.title, &mail.content, &mail.items)
+    };
+    if own.as_ref().is_some_and(same) {
+        return;
+    }
+    let mail_id = own.map_or(mail.mail_id, |_| next_id(ctx));
+    bring(ctx, pb::MailBriefData { mail_id, ..mail });
 }

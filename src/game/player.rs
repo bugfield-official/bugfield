@@ -266,6 +266,7 @@ fn finish_login(
         label = label,
         name = name
     );
+    super::mail::arrived(game, sid, pid);
 }
 
 pub fn player_login(ctx: &mut Ctx, _req: pb::PlayerLoginReq) -> HandlerResult {

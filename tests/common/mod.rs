@@ -1038,9 +1038,9 @@ pub fn queue_items(db: &Db, title: &str, items: &str) {
     .unwrap();
 }
 
-/// The mail with this title, once the server has taken it from the outbox.
+/// The mail with this title, once the server has taken it from the outbox (within 10 s).
 pub async fn mail_titled(c: &mut Client, title: &str) -> pb::MailBriefData {
-    loop {
+    for _ in 0..200 {
         c.send(&pb::GetMailsReq::default()).await;
         let mails = next_named(c, "GetMailsRsp")
             .await
@@ -1051,6 +1051,7 @@ pub async fn mail_titled(c: &mut Client, title: &str) -> pb::MailBriefData {
         }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
+    panic!("no mail {title:?}");
 }
 
 /// Give a player an armor piece (in `server_with`'s prepare).

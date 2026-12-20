@@ -186,6 +186,9 @@ pub struct Game {
     online: HashMap<u32, SessionId>,
     pub world: World,
     events: mpsc::Sender<Event>,
+    /// Mail stored while a login was loading: that player's mailbox may have been read before
+    /// (mail::arrived).
+    late_mail: Vec<(u32, crate::proto::pb::MailBriefData)>,
     rounds: u64,
     /// The weather everyone was last told.
     weather: crate::proto::pb::WeatherType,
@@ -279,6 +282,7 @@ impl Game {
                 online: HashMap::new(),
                 world,
                 events: tx.clone(),
+                late_mail: Vec::new(),
                 rounds: 0,
                 weather: weather::now(crate::log::unix_now()),
             },
