@@ -22,7 +22,7 @@
 //! The daily wishing tasks (`tasks`: slot 1-4 -> quest, EQuestType RandomEventQuest): four a
 //! game day, each slot from its pools (gamedata::wishing::SLOTS; a pool picked at random, then
 //! one of its quests), all different. Only quests the server can count are drawn
-//! (`drawable`), and those naming a field only for a field the player has been to. They are
+//! (`drawable`), and only for a player who can do them (quests::in_reach). They are
 //! drawn at the day's first login, before main data (main data and the login's QuestNotice have
 //! the new four in progress and yesterday's as Finish), or at the first request of a player
 //! online across the day's start (then with a DailyTaskUpdateNotice). They are ordinary quests:
@@ -36,7 +36,6 @@ use super::periods::Period;
 use super::{Ctx, HandlerResult, inventory, quests};
 use crate::ensure;
 use crate::gamedata::GameData;
-use crate::gamedata::quests::kind;
 use crate::gamedata::wishing::{NEVER_DRAWN, SLOTS};
 use crate::proto::{Status, pb};
 
@@ -52,8 +51,6 @@ const WAITING: &str = "wish_waiting";
 const TASKS_DAY: &str = "wish_tasks_day";
 /// Counters: each slot's daily task (0: none).
 const TASK_SLOTS: [&str; 4] = ["wish_task_1", "wish_task_2", "wish_task_3", "wish_task_4"];
-/// Condition kinds whose Param names a field: "in <field>".
-const IN_FIELD: &[u32] = &[kind::OPEN_BOX, kind::FINISH_ENCOUNTER, kind::SIDE_QUEST_IN];
 
 /// Conversions today.
 pub fn today_converted(ctx: &Ctx) -> u32 {
@@ -140,20 +137,9 @@ pub fn drawable(data: &GameData, quest: u32) -> bool {
     quests::doable(data, quest) && !NEVER_DRAWN.contains(&quest)
 }
 
-/// Whether a quest can be a daily task for this player: any field its conditions name is one the
-/// player has been to.
+/// Whether a quest can be a daily task for this player.
 fn offered(ctx: &Ctx, quest: u32) -> bool {
-    let data = ctx.data();
-    if !drawable(data, quest) {
-        return false;
-    }
-    let conditions = (data.quests.quest(quest).into_iter())
-        .flat_map(|q| &q.conditions)
-        .filter_map(|c| data.quests.conditions.get(c));
-    conditions
-        .filter(|c| IN_FIELD.contains(&c.kind))
-        .filter_map(|c| c.params.first())
-        .all(|&scene| ctx.player.scene(scene).is_some())
+    drawable(ctx.data(), quest) && quests::in_reach(ctx, quest)
 }
 
 /// Main data's daily_task.

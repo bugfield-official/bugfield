@@ -38,8 +38,7 @@
 //!                ITEM_NOT_ENOUGH.
 //!   Any of them, for no running pass ({}): FAIL.
 //! No notice follows a claim (the replies carry the state).
-//! Quests the server can't count yet stay in progress: "Complete 3 Part-time Quests" (Side Jobs,
-//! not built), "Dismantle Weapons" (dismantling not built).
+//! Quests the server can't count yet stay in progress: "Dismantle Weapons" (dismantling not built).
 //! Records: Activities, kind BATTLE_PASS, id = the pass, data = PlayerActivityBattlePass (the
 //! times added when sent); counters `battle_pass_day` / `battle_pass_week`: the game day and the
 //! week whose quests the player has.

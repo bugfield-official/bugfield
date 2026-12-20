@@ -45,6 +45,7 @@ pub mod regular_events;
 pub mod scene_progress;
 pub mod scenic;
 pub mod shop;
+pub mod side_jobs;
 pub mod sign_in;
 pub mod spawns;
 pub mod turntables;
@@ -170,6 +171,7 @@ pub struct GameData {
     pub gacha: gacha::Gacha,
     pub dye: dye::Dye,
     pub wishing: wishing::Wishing,
+    pub side_jobs: side_jobs::SideJobs,
     pub foods: buffs::Foods,
     pub characters: HashMap<u32, characters::CharacterCfg>,
     /// Outfit item id -> its slot, gender and owner.
@@ -287,6 +289,7 @@ impl GameData {
         let profile = profile::Profile::load(dir, &items)?;
         let quests = quests::Quests::load(dir, tz)?;
         let wishing = wishing::Wishing::load(dir, &quests)?;
+        let side_jobs = side_jobs::SideJobs::load(&quests, &items)?;
         let attachments = attachments::Attachments::load(dir, &items, &quests, GOLD)?;
         let world_levels = world_levels::WorldLevels::load(dir, &quests)?;
         Ok(Self {
@@ -330,6 +333,7 @@ impl GameData {
             gacha: gacha::Gacha::load(dir, tz, &items)?,
             dye: dye::Dye::load(dir, &items)?,
             wishing,
+            side_jobs,
             foods: buffs::Foods::load(dir)?,
             chests: chests::Chests::load(dir)?,
             equipment: equipment::Equipment::load(dir)?,

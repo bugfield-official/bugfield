@@ -50,14 +50,15 @@
 //! explored) are read once a request's changes are in (`state`); a request that changes those
 //! without a bag or quest change says so (`Changes::state_changed`).
 //!
-//! Not built: chapter unlocks by map completion, the Side Job (DailyQuest) quests and their
-//! bonuses, condition kinds not in `COUNTED`, the other flags not tied to quests (scene 1's
-//! 15001-15015, 15101-15106, 15301 and 25101).
+//! The Side Jobs (DailyQuest) are game::side_jobs'.
+//!
+//! Not built: chapter unlocks by map completion, condition kinds not in `COUNTED`, the other
+//! flags not tied to quests (scene 1's 15001-15015, 15101-15106, 15301 and 25101).
 
 use std::collections::BTreeSet;
 
 use super::stamina::{ENERGY, VITALITY};
-use super::{Ctx, HandlerResult, PlayerState, inventory, refuse, rolls};
+use super::{Ctx, HandlerResult, PlayerState, inventory, refuse, rolls, side_jobs};
 use crate::ensure;
 use crate::gamedata::items::story_gift;
 use crate::gamedata::quests::{Condition, Flag, QuestCfg, Story, kind};
@@ -106,6 +107,10 @@ const FINISH: i32 = pb::QuestStatus::Finish as i32;
 const SIDE_QUEST: i32 = pb::EQuestType::SideQuest as i32;
 const DELEGATE_QUEST: i32 = pb::EQuestType::DelegateQuest as i32;
 const WISH_TASK: i32 = pb::EQuestType::RandomEventQuest as i32;
+const SIDE_JOB: i32 = pb::EQuestType::DailyQuest as i32;
+
+/// Condition kinds whose Param names a field: "in <field>".
+const IN_FIELD: &[u32] = &[kind::OPEN_BOX, kind::FINISH_ENCOUNTER, kind::SIDE_QUEST_IN];
 
 /// Something the player did that quest conditions may count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -281,6 +286,7 @@ const COUNTED: &[u32] = &[
     kind::PICK_GATHER,
     kind::CATCH_THE_SEA,
     kind::LOGIN_DAYS,
+    kind::SIDE_JOBS,
     kind::WISH_TASKS,
     kind::CHARACTER_LEVELS,
     kind::EXPLORE_GATHER,
@@ -327,6 +333,19 @@ pub fn doable(data: &GameData, quest: u32) -> bool {
         (q.conditions.iter())
             .all(|c| (data.quests.conditions.get(c)).is_some_and(|c| COUNTED.contains(&c.kind)))
     })
+}
+
+/// Whether a quest drawn for this player can be done by them: they have been to any field its
+/// conditions name, and have Side Jobs if it asks for one.
+pub fn in_reach(ctx: &Ctx, quest: u32) -> bool {
+    let data = ctx.data();
+    (data.quests.quest(quest).into_iter())
+        .flat_map(|q| &q.conditions)
+        .filter_map(|c| data.quests.conditions.get(c))
+        .all(|c| match c.params.first() {
+            Some(&scene) if IN_FIELD.contains(&c.kind) => ctx.player.scene(scene).is_some(),
+            _ => c.kind != kind::SIDE_JOBS || side_jobs::unlocked(ctx),
+        })
 }
 
 /// The EGatherType a ...Gains kind counts.
@@ -449,6 +468,7 @@ fn step(c: &Condition, ev: Event) -> u32 {
             Event::Gather { tool, .. },
         ) => gathers_with(c.kind) == Some(tool),
         (kind::LOGIN_DAYS, Event::LoginDay) => true,
+        (kind::SIDE_JOBS, Event::Finished { kind: SIDE_JOB, .. }) => true,
         (
             kind::WISH_TASKS,
             Event::Finished {
@@ -600,7 +620,7 @@ fn fresh(cfg: &QuestCfg, done_before: u32) -> pb::Quest {
             .collect(),
         status: IN_PROGRESS,
         complete_count: done_before,
-        bonus_times: 1, // Always 1
+        bonus_times: 1,
         activity_id: 0,
     }
 }
@@ -759,8 +779,8 @@ fn complete(ctx: &mut Ctx, mut q: pb::Quest) {
     }
 }
 
-/// Finish a quest: rewarded (the first time also its first reward), then its group's next
-/// quest starts. Returns the items given.
+/// Finish a quest: rewarded as many times over as its bonus says (the first time also its first
+/// reward, once), then its group's next quest starts. Returns the items given.
 fn finish(ctx: &mut Ctx, q: &mut pb::Quest) -> Vec<pb::ItemDetail> {
     let Some(cfg) = ctx.data().quests.quest(q.quest_id).cloned() else {
         return vec![];
@@ -769,7 +789,12 @@ fn finish(ctx: &mut Ctx, q: &mut pb::Quest) -> Vec<pb::ItemDetail> {
     let first = (q.complete_count == 0)
         .then_some(cfg.first_reward)
         .flatten();
-    for r in cfg.reward.into_iter().chain(first) {
+    let times = i64::from(q.bonus_times.max(1));
+    if let Some(r) = cfg.reward {
+        let reward = rolls::reward(ctx, r).into_iter();
+        gains.extend(reward.map(|(item, n)| (item, n * times)));
+    }
+    if let Some(r) = first {
         gains.extend(rolls::reward(ctx, r));
     }
     if q.complete_count == 0 {
@@ -822,9 +847,17 @@ fn finish(ctx: &mut Ctx, q: &mut pb::Quest) -> Vec<pb::ItemDetail> {
 
 /// Start a quest afresh (its earlier finishes kept).
 pub fn start(ctx: &mut Ctx, id: u32) -> Option<pb::Quest> {
+    start_paying(ctx, id, 1)
+}
+
+/// Start a quest that pays its reward `times` over.
+pub fn start_paying(ctx: &mut Ctx, id: u32, times: u32) -> Option<pb::Quest> {
     let cfg = ctx.data().quests.quest(id)?.clone();
     let before = quest(ctx.player, id).map_or(0, |q| q.complete_count);
-    let q = fresh(&cfg, before);
+    let q = pb::Quest {
+        bonus_times: times,
+        ..fresh(&cfg, before)
+    };
     put(ctx, &q);
     Some(q)
 }
@@ -907,6 +940,11 @@ pub fn accept(ctx: &mut Ctx, req: pb::AcceptQuestReq) -> HandlerResult {
     let Some(cfg) = ctx.data().quests.quest(id).cloned() else {
         return refuse(Status::CfgNotFound, format!("no quest {id}"));
     };
+    ensure!(
+        cfg.kind != SIDE_JOB,
+        Status::BadReq,
+        "quest {id} is a Side Job: it is drawn"
+    );
     if let Some(q) = quest(ctx.player, id) {
         ensure!(
             q.status == FINISH && q.complete_count < cfg.limit,
@@ -974,7 +1012,15 @@ pub fn claim(ctx: &mut Ctx, req: pb::ClaimQuestRewardReq) -> HandlerResult {
         );
     };
     let items = finish(ctx, &mut q);
-    ctx.quests.0.remove(&(QUEST, id));
+    ctx.quests.0.remove(&(QUEST, id)); // The reply carries it
+    if ctx
+        .data()
+        .quests
+        .quest(id)
+        .is_some_and(|c| c.kind == SIDE_JOB)
+    {
+        side_jobs::claimed(ctx, &q);
+    }
     ctx.reply(&pb::ClaimQuestRewardRsp {
         status: Status::Ok as i32,
         quest: Some(q),
@@ -1123,13 +1169,13 @@ pub fn flush(ctx: &mut Ctx) {
     ctx.notify(&pb::QuestNotice {
         status: Status::Ok as i32,
         quests,
-        daily_quest_day_bonus_info: None,
+        daily_quest_day_bonus_info: Some(side_jobs::bonus_left(ctx)),
         random_quest_bonus_info: Some(Default::default()),
     });
     update_flags(ctx);
 }
 
-/// The quest part of PlayerMainDataRsp.
+/// The player's quests and chapters, as PlayerMainDataRsp lists them.
 pub fn detail(p: &PlayerState) -> pb::QuestDetail {
     let mut d = p
         .record::<pb::QuestDetail>(System::Quests, BONUS, 0)

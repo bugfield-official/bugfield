@@ -78,6 +78,7 @@ mod resource_dungeons;
 mod saving;
 mod scene;
 mod shop;
+mod side_jobs;
 mod sign_in;
 mod stamina;
 mod startup;

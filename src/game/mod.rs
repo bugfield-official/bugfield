@@ -83,6 +83,7 @@ pub mod router;
 pub mod scene;
 pub mod session;
 pub mod shop;
+pub mod side_jobs;
 pub mod sign_in;
 pub mod social;
 pub mod stamina;
@@ -469,6 +470,9 @@ impl Game {
         if ctx.session.main_data_sent && wishing::new_day(&mut ctx) {
             let tasks = wishing::update_notice(&ctx);
             ctx.notify(&tasks);
+        }
+        if ctx.session.main_data_sent {
+            side_jobs::new_day(&mut ctx);
         }
         // A login day for the sign-ins: at the day's first login, after its notices, or
         // online across 04:00.

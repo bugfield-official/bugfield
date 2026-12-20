@@ -338,7 +338,12 @@ pub fn main_data(ctx: &Ctx) -> pb::PlayerMainDataRsp {
         char3: p.team[2],
     });
     rsp.characters = ctx.player.characters.clone();
-    rsp.quest_detail = Some(quests::detail(ctx.player));
+    let bonuses = Some(super::side_jobs::bonus_left(ctx));
+    rsp.quest_detail = Some(pb::QuestDetail {
+        daily_quest_bonus_day_left: bonuses,
+        daily_quest_bonus_week_left: bonuses,
+        ..quests::detail(ctx.player)
+    });
     // Sent to every account, empty when there is nothing (appearance {}, questionnaire_info {}).
     // The client reads them without a null check, so a new player without them crashed opening
     // the costume menu and the player card (NullReferenceException in
@@ -430,6 +435,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     super::stamina::refill_energy(ctx)?; // The game: energy fully recovers daily
     super::game_coins::refill(ctx); // Game Coins back at login, on a 3 h clock
     super::wishing::new_day(ctx); // The day's wishing tasks, in main data and its QuestNotice
+    super::side_jobs::new_day(ctx); // The day's Side Jobs, likewise
     super::activity_quests::start_running(ctx); // The events' quests, in main data too
     super::battle_pass::refresh(ctx); // The pass's quests for today and this week, likewise
     super::buffs::end(ctx, false); // Buffs that ended while away, and when the next one ends

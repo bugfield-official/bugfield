@@ -96,6 +96,8 @@ pub mod kind {
     pub const CATCH_THE_SEA: u32 = 76;
     /// A game day logged in on.
     pub const LOGIN_DAYS: u32 = 82;
+    /// A Side Job (EQuestType DailyQuest) claimed.
+    pub const SIDE_JOBS: u32 = 84;
     /// A daily wishing task (EQuestType RandomEventQuest) finished.
     pub const WISH_TASKS: u32 = 179;
     /// [level]: characters at it or above (a state).

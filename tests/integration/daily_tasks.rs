@@ -28,10 +28,11 @@ const GOLD: u32 = 101;
 const STARSTONE: u32 = 102;
 const WISH_STONE: u32 = 125;
 
-/// Tasks the server can't count yet, never drawn: "Complete 1 Part-time" (Side Jobs, EQuestType
-/// DailyQuest, not built), "Dismantle 1 time".
-/// TODO: Take each task out of this list once the server counts it.
-const NOT_OFFERED: [u32; 2] = [521_008, 524_003];
+/// The task the server can't count yet, never drawn: "Dismantle 1 time".
+/// TODO: Take it out of this list once the server counts it.
+const NOT_OFFERED: [u32; 1] = [524_003];
+/// "Complete 1 Part-time": only for players with Side Jobs.
+const PART_TIME: u32 = 521_008;
 
 // Tasks by what they ask.
 const STAMINA_30: u32 = 521_001;
@@ -231,6 +232,7 @@ async fn the_day_draws_four_by_their_slots() {
             );
             assert!(!NOT_OFFERED.contains(q), "{q} can't be done yet");
             assert!(!NEVER_DRAWN.contains(q), "{q} is never drawn");
+            assert_ne!(*q, PART_TIME, "without Side Jobs");
             if let Some(scene) = field_of(*q) {
                 assert!(i % 2 == 0 && scene == 1, "{q} names field {scene}");
             }
