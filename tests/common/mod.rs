@@ -13,7 +13,7 @@ use bugfield::gamedata::GameData;
 use bugfield::log::{Log, unix_now};
 use bugfield::proto::{Head, Message, MsgId, Status, frame, name_of, parse_frame, pb};
 use bugfield::server::Running;
-use bugfield::store::{Db, PlayerRow, SceneRow, StoreHandle, System};
+use bugfield::store::{Db, OutboxMail, PlayerRow, SceneRow, StoreHandle, System};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
@@ -1022,6 +1022,35 @@ pub fn give_weapon(db: &Db, player_id: u32, weapon_id: u32, instance_id: u32, du
         },
         instance_id,
     );
+}
+
+/// Queue a mail with these items ("id:count,...") for everyone (in `server_with`'s prepare).
+pub fn queue_items(db: &Db, title: &str, items: &str) {
+    db.queue_mail(&OutboxMail {
+        player_id: None,
+        sender: "Bugfield".into(),
+        title: title.into(),
+        content: "For everyone".into(),
+        items: items.into(),
+        keep_days: 30,
+        template: None,
+    })
+    .unwrap();
+}
+
+/// The mail with this title, once the server has taken it from the outbox.
+pub async fn mail_titled(c: &mut Client, title: &str) -> pb::MailBriefData {
+    loop {
+        c.send(&pb::GetMailsReq::default()).await;
+        let mails = next_named(c, "GetMailsRsp")
+            .await
+            .msg::<pb::GetMailsRsp>()
+            .mails;
+        if let Some(m) = mails.into_iter().find(|m| m.title == title) {
+            return m;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
 }
 
 /// Give a player an armor piece (in `server_with`'s prepare).

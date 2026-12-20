@@ -5,7 +5,10 @@ use bugfield::proto::pb::{self, MailOperateType as Op, MailState};
 use bugfield::proto::{Message, Status};
 use bugfield::store::{Db, OutboxMail, System};
 
-use crate::common::{Client, game_data, login, login_main, next_named, server, server_with};
+use crate::common::{
+    Client, Frame, game_data, held, login, login_main, login_pack, mail_titled, next_named,
+    queue_items, server, server_with,
+};
 
 async fn operate(c: &mut Client, op: Op, mail_id: u32) -> pb::OperateMailsRsp {
     c.send(&pb::OperateMailsReq {
@@ -241,16 +244,7 @@ async fn characters_in_a_mail_join_or_pay_as_duplicates() {
                     .unwrap();
             }
         }
-        db.queue_mail(&OutboxMail {
-            player_id: None,
-            sender: "Bugfield".into(),
-            title: "New friends".into(),
-            content: "Two characters".into(),
-            items: "101004:1,301004:1".into(),
-            keep_days: 30,
-            template: None,
-        })
-        .unwrap();
+        queue_items(db, "New friends", "101004:1,301004:1");
     })
     .await;
     let count = |items: &[pb::ItemInfo]| -> Vec<(u32, i64)> {
@@ -263,16 +257,7 @@ async fn characters_in_a_mail_join_or_pay_as_duplicates() {
     };
     for ((p, token), star) in players.iter().zip(stars) {
         let (mut c, _, _) = login_main(srv.gate, p, token).await;
-        let mail = loop {
-            c.send(&pb::GetMailsReq::default()).await;
-            let got = next_named(&mut c, "GetMailsRsp").await;
-            let found =
-                (got.msg::<pb::GetMailsRsp>().mails.into_iter()).find(|m| m.title == "New friends");
-            if let Some(m) = found {
-                break m;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        };
+        let mail = mail_titled(&mut c, "New friends").await;
         let r = operate(&mut c, Op::Claim, mail.mail_id).await;
         assert_eq!(r.status, Status::Ok as i32, "star {star:?}");
         assert_eq!(r.claim_result.len(), SENT.len());
@@ -319,6 +304,123 @@ async fn characters_in_a_mail_join_or_pay_as_duplicates() {
             }
         }
     }
+}
+
+/// The weapons, armor pieces and attachments among these items, whole.
+fn gear(items: &[pb::ItemDetail]) -> Vec<pb::item_info::Item> {
+    use pb::item_info::Item as Kind;
+    (items.iter())
+        .filter_map(|d| d.main_item.as_ref()?.item.clone())
+        .filter(|i| matches!(i, Kind::Weapon(_) | Kind::Armor(_) | Kind::Inscription(_)))
+        .collect()
+}
+
+/// All gear a player holds, as the game asks for it: the weapons, the armor, and the login bag's
+/// attachments.
+async fn gear_held(c: &mut Client, login: &[Frame]) -> Vec<pb::item_info::Item> {
+    use pb::item_info::Item as Kind;
+    c.send(&pb::GetWeaponReq::default()).await;
+    let weapons: pb::GetWeaponRsp = next_named(c, "GetWeaponRsp").await.msg();
+    c.send(&pb::GetArmorReq::default()).await;
+    let armor: pb::GetArmorRsp = next_named(c, "GetArmorRsp").await.msg();
+    let attachments = gear(&login_pack(login).items)
+        .into_iter()
+        .filter(|i| matches!(i, Kind::Inscription(_)));
+    (weapons.weapons.into_iter().map(Kind::Weapon))
+        .chain(armor.armors.into_iter().map(Kind::Armor))
+        .chain(attachments)
+        .collect()
+}
+
+/// Weapons, armor and attachments in a mail: each copy of a weapon is one of its own, the
+/// copies of an attachment are its levels. The reply, the bag's notice after it and the next
+/// login show the same ones.
+#[tokio::test]
+async fn equipment_in_a_mail_is_new_and_whole() {
+    use pb::item_info::Item as Kind;
+    const WEAPON: u32 = 1_101_305;
+    const ARMOR: u32 = 2_111_001;
+    const ATTACHMENT: u32 = 20_001;
+    let (srv, players) = server_with(&["a"], |db, _| {
+        queue_items(db, "Gear", &format!("{WEAPON}:2,{ARMOR}:1,{ATTACHMENT}:2"));
+        queue_items(db, "More", &format!("{ATTACHMENT}:1"));
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, before) = login(srv.gate, p, token).await;
+    let had = gear_held(&mut c, &before).await;
+
+    let mail = mail_titled(&mut c, "Gear").await;
+    let r = operate(&mut c, Op::Claim, mail.mail_id).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    let got = gear(&r.claim_result);
+    let [
+        Kind::Weapon(first),
+        Kind::Weapon(second),
+        Kind::Armor(armor),
+        Kind::Inscription(attachment),
+    ] = &got[..]
+    else {
+        panic!("two weapons, an armor piece and an attachment: {got:?}");
+    };
+    assert_ne!(first.instance_id, second.instance_id, "each its own");
+    for w in [first, second] {
+        assert_eq!((w.weapon_id, w.star, w.wearer_id), (WEAPON, 1, 0));
+        assert!(w.level > 0 && w.attack > 0, "rolled: {w:?}");
+    }
+    assert_eq!((armor.armor_id, armor.wearer_id), (ARMOR, 0));
+    assert!(armor.level > 0 && armor.main_property_val > 0, "rolled");
+    assert_eq!(
+        (attachment.inscription_id, attachment.level),
+        (ATTACHMENT, 2)
+    );
+    for new in &got {
+        assert!(!had.contains(new), "new: {new:?}");
+    }
+    let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    let shown = gear(&pack.items);
+    for new in &got {
+        assert!(shown.contains(new), "in the bag's notice: {new:?}");
+    }
+    let again = operate(&mut c, Op::Claim, mail.mail_id).await;
+    assert_eq!(again.status, Status::MailNoReward as i32, "once");
+
+    // One more of the attachment is a level more.
+    let more = mail_titled(&mut c, "More").await;
+    let r = operate(&mut c, Op::Claim, more.mail_id).await;
+    let raised = Kind::Inscription(pb::Inscription {
+        level: 3,
+        ..*attachment
+    });
+    assert_eq!(gear(&r.claim_result), std::slice::from_ref(&raised));
+
+    drop(c);
+    let (mut c, after) = login(srv.gate, p, token).await;
+    let kept = gear_held(&mut c, &after).await;
+    assert_eq!(kept.len(), had.len() + 4);
+    for new in got[..3].iter().chain([&raised]) {
+        assert!(kept.contains(new), "kept: {new:?}");
+    }
+}
+
+/// A mail with something the server cannot give (a pet) gives nothing and stays unclaimed.
+#[tokio::test]
+async fn a_mail_with_a_pet_is_not_claimed_in_part() {
+    const GOLD: u32 = 101;
+    let pet = game_data().items.first_of_tag(pb::EBagItemTag::Pet as i32);
+    let items = format!("{GOLD}:5,{}:1", pet.expect("a pet"));
+    let (srv, players) = server_with(&["a"], |db, _| queue_items(db, "Pet", &items)).await;
+    let (p, token) = &players[0];
+    let gold = |frames: &[Frame]| held(frames, GOLD);
+    let (mut c, before) = login(srv.gate, p, token).await;
+    let mail = mail_titled(&mut c, "Pet").await;
+    let r = operate(&mut c, Op::Claim, mail.mail_id).await;
+    assert_eq!(r.status, Status::CfgNotFound as i32);
+    let mail = mail_titled(&mut c, "Pet").await;
+    assert_ne!(mail.mail_state, MailState::Claimed as i32);
+    drop(c);
+    let (_c, after) = login(srv.gate, p, token).await;
+    assert_eq!(gold(&after), gold(&before), "nothing of it");
 }
 
 #[tokio::test]

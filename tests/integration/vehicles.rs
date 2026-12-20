@@ -6,7 +6,7 @@ use bugfield::store::{Db, PlayerRow};
 
 use crate::common::{
     CHAR, Client, GATHER_TOOL_INSTANCE, SECOND, TestServer, auto_join, give_weapon, login,
-    next_named, reply_named, server_with, try_named,
+    mail_titled, next_named, queue_items, reply_named, server_with, try_named,
 };
 
 const CAR: u32 = 1_009_001;
@@ -337,4 +337,64 @@ async fn a_passenger_who_leaves_frees_the_seat() {
         get_on(&mut rider, o, 1).await,
         Status::PlayerChairRemoved as i32
     );
+}
+
+/// A vehicle claimed from a mail is there at once: the bag's notice shows it whole, the player
+/// can choose it and drive it, and another gets in, all without a new login. A player's first
+/// vehicle is chosen by itself; one with a vehicle keeps theirs until they choose.
+#[tokio::test]
+async fn a_vehicle_from_a_mail_drives_at_once() {
+    let (srv, players) = server_with(&["first", "another", "passenger"], |db, rows| {
+        give_weapon(db, rows[1].player_id, CAR, CAR_INSTANCE, 100);
+        queue_items(db, "A car", &format!("{OTHER_CAR}:1"));
+    })
+    .await;
+    let (mut passenger, _) = login(srv.gate, &players[2].0, &players[2].1).await;
+    enter(&mut passenger).await;
+    for ((p, token), has_one) in players[..2].iter().zip([false, true]) {
+        let (mut c, _) = login(srv.gate, p, token).await;
+        enter(&mut c).await;
+        let mail = mail_titled(&mut c, "A car").await;
+        c.send(&pb::OperateMailsReq {
+            operate_type: pb::MailOperateType::Claim as i32,
+            mail_id: mail.mail_id,
+        })
+        .await;
+        if !has_one {
+            let told = next_named(&mut c, "CharacterAppearanceUpdateNotice").await;
+            let told = told.msg::<pb::CharacterAppearanceUpdateNotice>();
+            assert_ne!(told.appearance.unwrap().vehicle_instance_id, 0);
+        }
+        let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+        let car = (pack.items.iter())
+            .filter_map(|d| d.main_item.as_ref()?.item.as_ref())
+            .find_map(|i| match i {
+                pb::item_info::Item::Weapon(w) if w.weapon_id == OTHER_CAR => Some(w.clone()),
+                _ => None,
+            })
+            .expect("the car, whole");
+
+        assert!(car.instance_id != 0 && car.durability > 0, "{car:?}");
+
+        let asked = pb::CharacterAppearance {
+            vehicle_instance_id: car.instance_id,
+            ..Default::default()
+        };
+        c.send(&pb::UpdateCharacterAppearanceReq {
+            char_id: CHAR,
+            appearance: Some(asked),
+        })
+        .await;
+        let chosen = reply_named(&mut c, "UpdateCharacterAppearanceRsp").await;
+        let chosen = chosen.msg::<pb::UpdateCharacterAppearanceRsp>();
+        assert_eq!(
+            (chosen.status, chosen.appearance),
+            (Status::Ok as i32, Some(asked)),
+            "has one: {has_one}"
+        );
+        hold(&mut c, car.instance_id).await;
+        let sat = get_on(&mut passenger, p.player_id, 0).await;
+        assert_eq!(sat, Status::Ok as i32, "has one: {has_one}");
+        get_off(&mut passenger, p.player_id).await;
+    }
 }

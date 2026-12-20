@@ -116,3 +116,30 @@ fn a_tool_comes_with_its_durability() {
         assert_eq!(w.durability, durability, "weapon {id}");
     }
 }
+
+/// Every weapon, armor piece and attachment of the tables can be given, at any level.
+#[test]
+fn every_piece_of_equipment_can_be_given() {
+    use bugfield::game::inventory::grantable;
+    use bugfield::proto::pb::EBagItemTag as Tag;
+
+    let data = game_data();
+    let ids = |tag: Tag| -> Vec<u32> {
+        let ids: Vec<u32> = (data.items.of_tag(tag as i32).iter())
+            .map(|i| i.id)
+            .collect();
+        assert!(!ids.is_empty(), "{tag:?}");
+        assert!(ids.iter().all(|&id| grantable(data, id)), "{tag:?}");
+        ids
+    };
+    let (weapons, armor) = (ids(Tag::Weapon), ids(Tag::Armor));
+    ids(Tag::Inscription);
+    for level in [1, 50, 100] {
+        for &id in &weapons {
+            assert!(equipment::weapon(data, id, level).is_some(), "weapon {id}");
+        }
+        for &id in &armor {
+            assert!(equipment::armor(data, id, level).is_some(), "armor {id}");
+        }
+    }
+}
