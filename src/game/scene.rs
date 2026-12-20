@@ -293,8 +293,8 @@ fn create_scene(ctx: &mut Ctx, scene_id: u32) {
 }
 
 /// How the others in a scene see the player: name, avatar frame (on every card),
-/// phone case, team (no position) and who of it is dead, the vehicle the leader has out, the
-/// abyss title.
+/// phone case, team (no position) and who of it is dead, the vehicle the leader has out, the pet
+/// that follows them, the abyss title.
 pub fn card(ctx: &Ctx) -> pb::ScenePlayer {
     let p = &*ctx.player;
     let mut team = character::scene_team(p, ctx.data(), &p.team(), None, None);
@@ -309,7 +309,7 @@ pub fn card(ctx: &Ctx) -> pb::ScenePlayer {
         team: Some(team),
         food_buff_ids: super::buffs::food_buff_ids(ctx),
         global_buff_ids: super::buffs::global_buff_ids(ctx),
-        ..Default::default()
+        ..super::pets::shown(p)
     };
     music::on_card(&mut card, &p.instrument);
     card

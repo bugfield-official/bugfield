@@ -691,7 +691,7 @@ impl Client {
 }
 
 /// Number of notices the server sends after PlayerMainDataRsp.
-pub const LOGIN_NOTICES: usize = 24;
+pub const LOGIN_NOTICES: usize = 25;
 
 /// Log in as a player: returns the client and the login notices.
 pub async fn login(gate: SocketAddr, player: &PlayerRow, token: &str) -> (Client, Vec<Frame>) {
@@ -1069,6 +1069,28 @@ pub async fn mail_titled(c: &mut Client, title: &str) -> pb::MailBriefData {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     panic!("no mail {title:?}");
+}
+
+/// Give a player a pet (in `server_with`'s prepare): the Pudding Pup is 200001205.
+pub fn give_pet(db: &Db, player_id: u32, pet_id: u32, instance_id: u32, name: &str) {
+    let p = pb::PetInstance {
+        item_id: pet_id,
+        instance_id,
+        name: name.into(),
+        level: 1,
+        ..Default::default()
+    };
+    item(
+        db,
+        player_id,
+        pb::ItemInfo {
+            item_id: pet_id,
+            item_tag: pb::EBagItemTag::Pet as i32,
+            item: Some(pb::item_info::Item::Pet(Box::new(p))),
+            ..Default::default()
+        },
+        instance_id,
+    );
 }
 
 /// Give a player an armor piece (in `server_with`'s prepare).

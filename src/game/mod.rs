@@ -72,6 +72,7 @@ pub mod notice;
 pub mod others;
 pub mod outfit;
 pub mod periods;
+pub mod pets;
 pub mod photos;
 pub mod play_rewards;
 pub mod player;

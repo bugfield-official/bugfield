@@ -402,6 +402,8 @@ fn login_notices(ctx: &mut Ctx) {
         status: Status::Ok as i32,
         rank,
     });
+    let storage = super::pets::storage_notice(ctx);
+    ctx.notify(&storage);
     ctx.notify(&pb::ModuleCloseNotice {
         status: Status::Ok as i32,
         ..Default::default()

@@ -1,8 +1,8 @@
 //! The bag: what the login PackNotice carries, and the paged battle equipment lists.
 //!
-//! The login PackNotice holds every item except battle equipment, which
-//! the client pages in with GetWeapon/GetArmor/GetPoster; equipment the team wears is in the
-//! PackNotice too.
+//! The login PackNotice holds every item except battle equipment and pets, which the client
+//! pages in with GetWeapon/GetArmor/GetPoster and GetPet (game::pets); equipment the team wears
+//! is in the PackNotice too.
 
 use std::collections::HashSet;
 
@@ -67,6 +67,7 @@ fn in_login_pack(data: &GameData, it: &Item, equipped: &HashSet<(i32, u32)>) -> 
         }
         Some(Kind::Armor(a)) => worn(EBagItemTag::Armor, a.instance_id),
         Some(Kind::Poster(p)) => worn(EBagItemTag::Poster, p.instance_id),
+        Some(Kind::Pet(_)) => false,
         _ => true,
     }
 }

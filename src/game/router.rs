@@ -15,9 +15,9 @@ use super::{
     character_achievements, chat, chests, collection, crafting, dice, dismantle, dungeon, dye,
     encounters, fallen, fishing, friend, friend_info, friendship, furniture, gacha, game_coins,
     game_hall, garden, gathering, gear, generic, growth, handbook, items, kill_drops, life, likes,
-    mail, missions, moons, music, new_player, outfit, photos, player, poster_book, poster_stars,
-    presets, profile, quests, redeem, regular_events, scene, shop, sign_in, social, stamina,
-    strengthen, supply_box, tools, turntables, vehicles, visits, wishing, world_level,
+    mail, missions, moons, music, new_player, outfit, pets, photos, player, poster_book,
+    poster_stars, presets, profile, quests, redeem, regular_events, scene, shop, sign_in, social,
+    stamina, strengthen, supply_box, tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -252,6 +252,9 @@ routes! {
     AbyssFriendRankReq => AbyssFriendRankRsp: abyss::friend_rank,
     AbyssQuestRewardReq => AbyssQuestRewardRsp: abyss::claim,
     SendActionReq => SendActionRsp: actions::send_action,
+    GetPetReq => GetPetRsp: pets::list,
+    ChangePetReq => ChangePetRsp: pets::follow,
+    PetRenameReq => PetRenameRsp: pets::rename,
     ChangeNickNameReq => ChangeNickNameRsp: new_player::change_nick_name,
     UnlockHeadListReq => UnlockHeadListRsp: profile::unlock_head_list,
     ChangeHeadReq => ChangeHeadRsp: profile::change_head,
