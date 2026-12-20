@@ -72,6 +72,7 @@ mod presets;
 mod profile;
 mod quests;
 mod records;
+mod redeem;
 mod regular_events;
 mod request_log;
 mod resource_dungeons;

@@ -13,7 +13,7 @@ use crate::auth::service::AccountService;
 use crate::config::Settings;
 use crate::game::banners::EventBanners;
 use crate::game::world::Known;
-use crate::game::{Event, Game, Shared, World};
+use crate::game::{Event, Game, Shared, World, redeem};
 use crate::gamedata::GameData;
 use crate::log;
 use crate::log::Log;
@@ -117,6 +117,7 @@ pub async fn start_with(
         log: log.clone(),
         store: store.clone(),
         item_rows: max_item.into(),
+        wrong_codes: redeem::limiter().into(),
     });
     let (game, rx, events) = Game::new(shared, world);
     let game = watched(game.run(rx));

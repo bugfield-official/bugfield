@@ -185,14 +185,17 @@ pub fn operate(ctx: &mut Ctx, req: pb::OperateMailsReq) -> HandlerResult {
     Ok(())
 }
 
-/// A server mail as the mailbox keeps it, with `id`.
-pub fn brief(out: &OutboxMail, id: u32) -> pb::MailBriefData {
-    let items = out
-        .items
-        .split(',')
+/// The (item, count) of a list as the outbox keeps it ("id:count,id:count").
+pub fn items_of(list: &str) -> impl Iterator<Item = (u32, i64)> + '_ {
+    list.split(',')
         .filter_map(|s| s.split_once(':'))
         .filter_map(|(i, n)| Some((i.trim().parse().ok()?, n.trim().parse().ok()?)))
-        .filter(|&(_, num): &(u32, i64)| num > 0)
+        .filter(|&(_, num)| num > 0)
+}
+
+/// A server mail as the mailbox keeps it, with `id`.
+pub fn brief(out: &OutboxMail, id: u32) -> pb::MailBriefData {
+    let items = items_of(&out.items)
         .map(|(item_id, num)| pb::BaseItem { item_id, num })
         .collect();
     let (model_id, content_type) = match out.template {

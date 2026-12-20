@@ -31,6 +31,7 @@ mod notice;
 mod players;
 mod plaza;
 mod records;
+mod redeem;
 pub mod rows;
 mod shop;
 
@@ -38,10 +39,11 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
-pub use handle::{StoreHandle, UnitOfWork};
+pub use handle::{StoreError, StoreHandle, UnitOfWork};
 pub use mail::OutboxMail;
 pub use notice::{NoticeRow, QueuedNotice};
 pub use records::{PityRow, RecordRow, System};
+pub use redeem::{RedeemCode, Redeemed};
 pub use rows::*;
 
 pub const FIRST_ACCOUNT: i64 = 1_000_001;
@@ -84,6 +86,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0031_board_notices.sql"),
     include_str!("../../migrations/0032_dungeon_chests.sql"),
     include_str!("../../migrations/0033_dungeon_objectives.sql"),
+    include_str!("../../migrations/0034_redeem_codes.sql"),
 ];
 
 /// The schema version this build creates and reads.

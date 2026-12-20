@@ -16,8 +16,8 @@ use super::{
     encounters, fallen, fishing, friend, friendship, furniture, gacha, game_coins, game_hall,
     garden, gathering, gear, generic, growth, handbook, items, kill_drops, life, likes, mail,
     missions, moons, music, new_player, outfit, player, poster_book, poster_stars, presets,
-    profile, quests, regular_events, scene, shop, sign_in, social, stamina, strengthen, supply_box,
-    tools, turntables, vehicles, visits, wishing, world_level,
+    profile, quests, redeem, regular_events, scene, shop, sign_in, social, stamina, strengthen,
+    supply_box, tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -165,6 +165,7 @@ routes! {
     DailyTaskExchangeReq => DailyTaskExchangeRsp: wishing::exchange,
     GetMailsReq => GetMailsRsp: mail::list,
     OperateMailsReq => OperateMailsRsp: mail::operate,
+    UseRedemptionCodeReq => UseRedemptionCodeRsp: redeem::redeem,
     FriendReq => FriendRsp: friend::list,
     FriendSearchReq => FriendSearchRsp: friend::search,
     OtherPlayerInfoReq => OtherPlayerInfoRsp: friend::other_player,

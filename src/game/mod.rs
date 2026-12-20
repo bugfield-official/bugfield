@@ -77,6 +77,7 @@ pub mod poster_stars;
 pub mod presets;
 pub mod profile;
 pub mod quests;
+pub mod redeem;
 pub mod regular_events;
 pub mod rolls;
 pub mod router;
@@ -104,6 +105,7 @@ use std::{collections::HashMap, future::Future, sync::Arc};
 
 use tokio::sync::{mpsc, oneshot};
 
+use crate::auth::rules::Limiter;
 use crate::config::Settings;
 use crate::gamedata::GameData;
 use crate::log;
@@ -116,7 +118,8 @@ pub use session::{Outbox, Outgoing, Session, SessionId};
 pub use state::PlayerState;
 pub use world::World;
 
-/// What the game reads and never changes while running (and the item row counter).
+/// What the game reads and never changes while running (and the item row counter and the wrong
+/// redeem codes).
 pub struct Shared {
     pub settings: Settings,
     pub data: Arc<GameData>,
@@ -125,9 +128,30 @@ pub struct Shared {
     /// The last item row id handed out: new bag rows are numbered here, so memory knows a
     /// row's id before the store writes it.
     pub item_rows: std::sync::atomic::AtomicI64,
+    /// Each player's wrong redeem codes of late (game::redeem).
+    pub wrong_codes: std::sync::Mutex<Limiter>,
 }
 
 impl Shared {
+    fn wrong_codes(&self) -> std::sync::MutexGuard<'_, Limiter> {
+        (self.wrong_codes.lock()).unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Counts a player's redeem code as wrong until it turns out right; false when they were
+    /// wrong too often already.
+    pub fn redeem_try(&self, player_id: u32, at: std::time::Instant) -> bool {
+        let (mut wrong, key) = (self.wrong_codes(), player_id.to_string());
+        let allowed = wrong.allows(&key, at);
+        if allowed {
+            wrong.record(&key, at);
+        }
+        allowed
+    }
+
+    pub fn redeem_try_was_right(&self, player_id: u32, at: std::time::Instant) {
+        self.wrong_codes().take_back(&player_id.to_string(), at);
+    }
+
     pub fn new_item_row(&self) -> i64 {
         self.item_rows
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
