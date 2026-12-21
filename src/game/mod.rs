@@ -43,6 +43,7 @@ pub mod fallen;
 pub mod fatigue;
 pub mod fishing;
 pub mod friend;
+pub mod friend_info;
 pub mod friendship;
 pub mod furniture;
 pub mod gacha;

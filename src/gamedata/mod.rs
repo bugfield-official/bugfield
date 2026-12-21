@@ -29,6 +29,7 @@ pub mod game_hall;
 pub mod gathering;
 pub mod gift_bags;
 pub mod handbook;
+pub mod intimacy;
 pub mod items;
 pub mod life;
 pub mod monsters;
@@ -116,6 +117,8 @@ pub struct GameData {
     pub new_player: new_player::NewPlayer,
     /// Profile pictures and the status line.
     pub profile: profile::Profile,
+    /// The friend tags and card backgrounds, and the intimacy each takes.
+    pub intimacy: intimacy::Intimacy,
     pub music: music::Music,
     pub plaza: plaza::Plaza,
     pub campfires: campfires::Campfires,
@@ -313,6 +316,7 @@ impl GameData {
                 ..new_player::NewPlayer::from_config(&items)
             },
             profile,
+            intimacy: intimacy::Intimacy::load(dir, &items)?,
             music: music::Music::load(dir)?,
             plaza: plaza::Plaza::load(dir, &items)?,
             campfires: campfires::Campfires::load(&items),

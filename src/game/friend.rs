@@ -1,5 +1,6 @@
 //! Friends: the player's friend list, applications and block list, and other players' cards.
-//! Changing them is game::friendship; the wish list is not built yet.
+//! Changing them is game::friendship, what a player notes about a friend game::friend_info; the
+//! wish list is not built yet.
 //!
 //! A friend is a Bugfield player (friends.id references players, migration 16). The stored
 //! row keeps only the relationship (alias, tag, intimacy, background); the friend's own card

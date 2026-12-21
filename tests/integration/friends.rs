@@ -8,8 +8,8 @@ use bugfield::store::{PlayerRow, System};
 use prost::Message;
 
 use crate::common::{
-    CHAR, Client, Frame, SECOND, befriend, give, held, login, next_named, reply_named, server_with,
-    try_named, wear_badge,
+    CHAR, Client, Frame, SECOND, TestServer, befriend, give, held, login, next_named, reply_named,
+    server_with, try_named, wear_badge,
 };
 
 const FRIEND: i64 = pb::FriendListType::Friend as i64;
@@ -882,4 +882,186 @@ async fn the_block_list_stops_at_the_friend_limit() {
         block(&mut almost, pid(0), false).await,
         Status::FriendLimit as i32
     );
+}
+
+/// Asks for these (type, nickname, number) of a friend.
+async fn set_info(
+    c: &mut Client,
+    friend: u32,
+    data: &[(u32, &str, u32)],
+) -> pb::SetFriendExtInfoRsp {
+    let data = (data.iter())
+        .map(|&(kind, value, int_value)| pb::SetFriendExtInfoData {
+            r#type: kind,
+            value: value.into(),
+            int_value,
+        })
+        .collect();
+    let req = pb::SetFriendExtInfoReq {
+        player_id: friend,
+        data,
+    };
+    ask(c, &req).await
+}
+
+/// The nickname, tag, background and intimacy on the player's own entry of a friend.
+async fn info_of(c: &mut Client, friend: u32) -> (String, u32, u32, u32) {
+    let req = pb::FriendReq {
+        r#type: FRIEND as i32,
+    };
+    let r: pb::FriendRsp = ask(c, &req).await;
+    let f = (r.info.into_iter())
+        .find(|f| f.info.as_ref().unwrap().player_id == friend)
+        .unwrap();
+    (
+        f.alias,
+        f.friend_tag,
+        f.friend_background,
+        f.friend_intimacy,
+    )
+}
+
+/// A server whose first player has each other one as a friend, with these intimacies.
+async fn with_friends(intimacies: &'static [u32]) -> (TestServer, Vec<(PlayerRow, String)>) {
+    let names = ["a", "b", "c", "d", "e", "f"];
+    server_with(&names[..=intimacies.len()], move |db, p| {
+        for (i, &friend_intimacy) in intimacies.iter().enumerate() {
+            let entry = pb::FriendBriefInfo {
+                friend_intimacy,
+                ..Default::default()
+            };
+            for (me, other) in [(&p[0], &p[i + 1]), (&p[i + 1], &p[0])] {
+                let (me, other) = (me.player_id, other.player_id.into());
+                db.put_record(me, System::Friends, FRIEND, other, &entry.encode_to_vec())
+                    .unwrap();
+            }
+        }
+    })
+    .await
+}
+
+/// A tag and a background go in one request, a nickname in another; each answer repeats what was
+/// asked. They stand on the player's own entry, beside each other and the intimacy, show on the
+/// card too, and are there after a new login.
+#[tokio::test]
+async fn a_friend_gets_a_nickname_a_tag_and_a_background() {
+    let (srv, players) = with_friends(&[100]).await;
+    let (a, b) = (players[0].0.player_id, players[1].0.player_id);
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let r = set_info(&mut c, b, &[(2, "", 3), (3, "", 2002)]).await;
+    assert_eq!((r.status, r.player_id), (OK, b));
+    let echoed: Vec<_> = (r.data.iter()).map(|d| (d.r#type, d.int_value)).collect();
+    assert_eq!(echoed, [(2, 3), (3, 2002)]);
+    let r = set_info(&mut c, b, &[(1, "Tao", 0)]).await;
+    assert_eq!((r.status, r.data[0].value.as_str()), (OK, "Tao"));
+    let all = ("Tao".to_string(), 3, 2002, 100);
+    assert_eq!(info_of(&mut c, b).await, all);
+    let card: pb::OtherPlayerInfoRsp = ask(&mut c, &pb::OtherPlayerInfoReq { player_id: b }).await;
+    assert_eq!(
+        (card.alias.as_str(), card.friend_tag, card.friend_background),
+        ("Tao", 3, 2002)
+    );
+
+    let (mut cb, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(
+        info_of(&mut cb, a).await,
+        (String::new(), 0, 0, 100),
+        "b's own"
+    );
+    drop(c);
+    assert!(cb.silent(300).await);
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(info_of(&mut c, b).await, all, "after a new login");
+    assert_eq!(set_info(&mut c, b, &[(2, "", 1)]).await.status, OK);
+    assert_eq!(
+        info_of(&mut c, b).await,
+        ("Tao".into(), 1, 2002, 100),
+        "changed again"
+    );
+}
+
+/// Every tag and background of the table opens at its level's intimacy (100, 600), those of the
+/// first level with tags themselves (100); a tag without a picture is no background.
+#[tokio::test]
+async fn friend_tags_open_with_intimacy() {
+    let steps = [0, 99, 100, 599, 600];
+    let (srv, players) = with_friends(&[0, 99, 100, 599, 600]).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (few, missing) = (
+        Status::FriendIntimacyNotEnough as i32,
+        Status::CfgNotFound as i32,
+    );
+    let pictured = [1, 2, 2001, 2002, 3001, 3002, 3003];
+    for id in (1..=10).chain(2001..=2010).chain(3001..=3011) {
+        let needs = if id > 3000 { 600 } else { 100 };
+        for (i, has) in steps.into_iter().enumerate() {
+            let friend = players[i + 1].0.player_id;
+            let expected = if has >= needs { OK } else { few };
+            let tag = set_info(&mut c, friend, &[(2, "", id)]).await.status;
+            assert_eq!(tag, expected, "tag {id} at {has}");
+            let shown = if pictured.contains(&id) {
+                expected
+            } else {
+                missing
+            };
+            let background = set_info(&mut c, friend, &[(3, "", id)]).await.status;
+            assert_eq!(background, shown, "background {id} at {has}");
+        }
+    }
+    for id in [0, 11, 2011, 3012] {
+        let friend = players[5].0.player_id;
+        for kind in [2, 3] {
+            let r = set_info(&mut c, friend, &[(kind, "", id)]).await;
+            assert_eq!(r.status, missing, "type {kind}, {id}");
+        }
+    }
+}
+
+/// A nickname has 1 to 18 characters of any script and no control characters, at any intimacy.
+/// A refused request changes nothing, also when part of it was fine.
+#[tokio::test]
+async fn refused_friend_info_changes_nothing() {
+    let (srv, players) = with_friends(&[0, 100]).await;
+    let (new, close) = (players[1].0.player_id, players[2].0.player_id);
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    for name in ["x", "リーダー", &"친".repeat(18)] {
+        assert_eq!(set_info(&mut c, new, &[(1, name, 0)]).await.status, OK);
+        assert_eq!(info_of(&mut c, new).await.0, name);
+    }
+    let before = info_of(&mut c, new).await;
+    for (name, status) in [
+        ("", Status::IllegalLen),
+        ("  ", Status::IllegalLen),
+        (&"친".repeat(19), Status::IllegalLen),
+        ("a\nb", Status::IllegalChar),
+    ] {
+        let r = set_info(&mut c, new, &[(1, name, 0)]).await;
+        assert_eq!(r.status, status as i32, "{name:?}");
+    }
+    assert_eq!(info_of(&mut c, new).await, before);
+
+    let before = info_of(&mut c, close).await;
+    for (data, status) in [
+        (&[][..], Status::BadReq),
+        (&[(0, "x", 1)], Status::BadReq),
+        (&[(4, "x", 1)], Status::BadReq),
+        (
+            &[(1, "x", 0), (2, "", 3001)],
+            Status::FriendIntimacyNotEnough,
+        ),
+        (&[(2, "", 2), (3, "", 3)], Status::CfgNotFound),
+    ] {
+        let r = set_info(&mut c, close, data).await;
+        assert_eq!(r.status, status as i32, "{data:?}");
+    }
+    assert_eq!(info_of(&mut c, close).await, before);
+
+    let me = players[0].0.player_id;
+    for stranger in [0, me, 9_999_999] {
+        let r = set_info(&mut c, stranger, &[(1, "x", 0)]).await;
+        assert_eq!(r.status, Status::FriendNotExist as i32, "{stranger}");
+    }
+    assert_eq!(unfriend(&mut c, close).await, OK);
+    let r = set_info(&mut c, close, &[(1, "x", 0)]).await;
+    assert_eq!(r.status, Status::FriendNotExist as i32, "a friend no more");
 }
