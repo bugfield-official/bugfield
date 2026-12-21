@@ -343,7 +343,7 @@ pub fn main_data(ctx: &Ctx) -> pb::PlayerMainDataRsp {
     rsp.quest_detail = Some(pb::QuestDetail {
         daily_quest_bonus_day_left: bonuses,
         daily_quest_bonus_week_left: bonuses,
-        ..quests::detail(ctx.player)
+        ..quests::shown(ctx)
     });
     // Sent to every account, empty when there is nothing (appearance {}, questionnaire_info {}).
     // The client reads them without a null check, so a new player without them crashed opening

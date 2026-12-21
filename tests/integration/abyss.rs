@@ -1,12 +1,14 @@
 //! The abyss: teams saved per dungeon and tier; season goals need their clears.
 
+use std::collections::BTreeMap;
+
 use bugfield::proto::pb::{self, AbyssRankType as Tier};
 use bugfield::proto::{Message, Status};
-use bugfield::store::{Db, System};
+use bugfield::store::{Db, PlayerRow, System};
 
 use crate::common::{
-    CHAR, Client, Frame, SECOND, auto_join, befriend, game_data, login, next_named, server,
-    server_with, try_named,
+    CHAR, Client, Frame, SECOND, TestServer, auto_join, befriend, game_data, login, login_main,
+    next_named, server, server_with, try_named,
 };
 
 /// A stage of the permanent season (9000001) and its goal "clear it".
@@ -306,6 +308,172 @@ async fn star_goals_count_the_stars_of_the_best_times() {
     let (mut c, _) = login(srv.gate, &players[6].0, &players[6].1).await;
     let again = claim(&mut c, PERMANENT, 17_020_012).await;
     assert_eq!(again.status, Status::BadReq as i32, "paid once");
+}
+
+/// The abyss goals among quests: by condition, how far and which status. Each is there once, by
+/// itself, and says the same as its one condition.
+fn goals(quests: &[pb::Quest]) -> BTreeMap<u32, (u32, i32)> {
+    let mut all = BTreeMap::new();
+    for q in quests {
+        let [c] = &q.conditions[..] else { continue };
+        if q.quest_id != 0 || !(17_000_000..17_300_000).contains(&c.condition_id) {
+            continue;
+        }
+        let claimed = u32::from(q.status == FINISH);
+        assert_eq!((c.status, q.complete_count), (q.status, claimed));
+        let twice = all.insert(c.condition_id, (c.progress, q.status));
+        assert_eq!(twice, None, "goal {}", c.condition_id);
+    }
+    all
+}
+
+/// The goals a player is shown at login.
+async fn goals_at_login(
+    srv: &TestServer,
+    player: &(PlayerRow, String),
+) -> BTreeMap<u32, (u32, i32)> {
+    let (_, main, _) = login_main(srv.gate, &player.0, &player.1).await;
+    goals(&main.quest_detail.unwrap().quests)
+}
+
+const OPEN: i32 = pb::QuestStatus::InProgress as i32;
+const READY: i32 = pb::QuestStatus::Completed as i32;
+const FINISH: i32 = pb::QuestStatus::Finish as i32;
+
+/// Everyone is shown each goal of the permanent season (24) and of the dated one open now (9): how
+/// far it is, whether it can be claimed, and once claimed that it was, also after a new login.
+#[tokio::test]
+async fn goals_are_shown_open_ready_and_claimed() {
+    let (season, [one, two, _], _) = ranked_season();
+    let (srv, players) = server_with(&["new", "some"], |db, p| {
+        let runs = [
+            (PERMANENT, 100, STAGE, 90_000),
+            (season, 0, one, 1),
+            (season, 50, two, 1),
+        ];
+        cleared(db, p[1].player_id, &runs);
+    })
+    .await;
+    let new = goals_at_login(&srv, &players[0]).await;
+    assert_eq!(new.len(), 24 + 9);
+    assert!(new.values().all(|goal| *goal == (0, OPEN)));
+    assert!(
+        new.contains_key(&(17_200_001 + season * 100)),
+        "this season's challenge"
+    );
+
+    let mut some = new.clone();
+    some.extend([
+        (CLEAR_GOAL, (1, READY)),
+        (17_020_001, (3, READY)), // 3 stars of 3
+        (17_100_101, (1, READY)), // 1 stage of 1
+        (17_100_102, (2, READY)),
+        (17_100_103, (2, OPEN)),
+    ]);
+    // Every other star goal has the 3 stars too.
+    some.extend((17_020_002..=17_020_012).map(|goal| (goal, (3, OPEN))));
+    assert_eq!(goals_at_login(&srv, &players[1]).await, some);
+
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    for (of, goal) in [
+        (PERMANENT, CLEAR_GOAL),
+        (PERMANENT, 17_020_001),
+        (season, 17_100_102),
+    ] {
+        assert_eq!(claim(&mut c, of, goal).await.status, Status::Ok as i32);
+        some.get_mut(&goal).unwrap().1 = FINISH;
+    }
+    assert_eq!(goals_at_login(&srv, &players[1]).await, some, "claimed");
+}
+
+/// The dated seasons share their goals, and each starts anew: claims of an earlier season, made
+/// here or before an import, count for that one only. The permanent season's stay claimed.
+#[tokio::test]
+async fn a_new_season_starts_with_no_goal_claimed() {
+    let (season, [one, ..], _) = ranked_season();
+    let (srv, players) = server_with(&["a"], |db, p| {
+        let me = p[0].player_id;
+        let runs = [
+            (PERMANENT, 100, STAGE, 90_000),
+            (SEASON_1, 100, 99_030_101, 1),
+            (season, 100, one, 1),
+        ];
+        cleared(db, me, &runs);
+        // As an import keeps them; the last is of a season that is over.
+        for goal in [CLEAR_GOAL, 17_100_101, 17_100_103, 17_200_101] {
+            let entry = pb::Quest {
+                conditions: vec![pb::Condition {
+                    condition_id: goal,
+                    progress: 3,
+                    status: FINISH,
+                }],
+                status: FINISH,
+                complete_count: 1,
+                ..Default::default()
+            };
+            db.put_record(me, System::Quests, 1, goal.into(), &entry.encode_to_vec())
+                .unwrap();
+        }
+    })
+    .await;
+    let shown = goals_at_login(&srv, &players[0]).await;
+    assert_eq!(shown.len(), 24 + 9, "none of a season that is over");
+    assert_eq!(
+        shown[&CLEAR_GOAL],
+        (1, FINISH),
+        "the permanent season's stays"
+    );
+    assert_eq!(shown[&17_100_101], (1, READY), "cleared again");
+    assert_eq!(shown[&17_100_103], (1, OPEN));
+
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    for (of, goal, status) in [
+        (PERMANENT, CLEAR_GOAL, Status::BadReq),
+        (SEASON_1, 17_100_101, Status::Ok),
+        (season, 17_100_101, Status::Ok),
+        (SEASON_1, 17_100_101, Status::BadReq),
+        (season, 17_100_101, Status::BadReq),
+        (season, 17_100_103, Status::QuestNotFinish),
+    ] {
+        let r = claim(&mut c, of, goal).await;
+        assert_eq!(r.status, status as i32, "season {of}, goal {goal}");
+    }
+}
+
+/// A clear tells the player of the goals it moves, and of nothing when it moves none.
+#[tokio::test]
+async fn a_clear_tells_of_the_goals_it_moves() {
+    let (_, [one, two, _], _) = ranked_season();
+    let (srv, players) = server_with(&["a"], |db, p| {
+        cleared(db, p[0].player_id, &[(PERMANENT, 100, LAST, 1)])
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    run(&mut c, one, Tier::Bonus0).await;
+    let first = [
+        (17_100_101, (1, READY)),
+        (17_100_102, (1, OPEN)),
+        (17_100_103, (1, OPEN)),
+    ];
+    assert_eq!(moved_goals(&mut c).await, BTreeMap::from(first));
+    run(&mut c, one, Tier::Bonus100).await;
+    assert_eq!(
+        moved_goals(&mut c).await,
+        BTreeMap::new(),
+        "the same stage again"
+    );
+    run(&mut c, two, Tier::Bonus100).await;
+    let second = [(17_100_102, (2, READY)), (17_100_103, (2, OPEN))];
+    assert_eq!(moved_goals(&mut c).await, BTreeMap::from(second));
+}
+
+/// The abyss goals told of until nothing more comes for a while.
+async fn moved_goals(c: &mut Client) -> BTreeMap<u32, (u32, i32)> {
+    let mut all = BTreeMap::new();
+    while let Some(f) = try_named(c, "QuestNotice", 200).await {
+        all.extend(goals(&f.msg::<pb::QuestNotice>().quests));
+    }
+    all
 }
 
 /// The season ranked now, its three stages and its challenge.

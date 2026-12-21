@@ -3,8 +3,13 @@
 //!
 //! The player's abyss is one AbyssInfo (record Abyss 0/0): per season, per bonus tier
 //! (BONUS_100 dungeonInfo, BONUS_50 dungeonInfo_50, BONUS_0 dungeonInfo_0), per dungeon the
-//! saved teams and the best clear time (ms). Claimed season rewards are records Abyss
-//! 2/<the goal's condition id>.
+//! saved teams and the best clear time (ms). Claimed goals are records Abyss 2/<condition id> for
+//! the permanent season, and 3/<season id, condition id> for a dated one: the dated seasons share
+//! most of their goals, and each starts with none claimed.
+//!
+//! The client shows the goals from the login data's quests without an id, one for each goal of the
+//! seasons open now: in progress, completed (to claim) or finished (claimed). A clear that moves
+//! some is followed by a QuestNotice of those.
 //!
 //!   AbyssInfoReq       -> the player's seasons and the dated season open now
 //!   AbyssTeamUpdateReq{abyssTeam, dungeonId, teamIndex, bonus_type} -> the team saved for
@@ -31,19 +36,20 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::{
-    Ctx, Game, HandlerResult, PlayerState, character, dungeon, friend, inventory, others, refuse,
-    rolls, scene,
+    Ctx, Game, HandlerResult, PlayerState, character, dungeon, friend, inventory, others, quests,
+    refuse, rolls, scene,
 };
 use crate::ensure;
 use crate::gamedata::abyss::Season;
 use crate::gamedata::dungeons::Dungeon;
-use crate::gamedata::quests::kind;
+use crate::gamedata::quests::{Condition, kind};
 use crate::log::unix_now;
-use crate::proto::pb::{self, AbyssRankType as Tier, SceneActionType};
+use crate::proto::pb::{self, AbyssRankType as Tier, QuestStatus, SceneActionType};
 use crate::proto::{Message, Status};
 use crate::store::System;
 
 const CLAIMED: i64 = 2;
+const CLAIMED_DATED: i64 = 3;
 
 type Dungeons = HashMap<u32, pb::AbyssDungeonInfo>;
 
@@ -217,8 +223,13 @@ pub fn record_clear(ctx: &mut Ctx, dungeon: u32, run_ms: i64) {
     let mut info = load(ctx);
     let d = dungeon_mut(&mut info, &season, tier, dungeon);
     if d.finish_time == 0 || run_ms < d.finish_time {
+        let before = goals(ctx);
         d.finish_time = run_ms;
         save(ctx, &info);
+        let moved = (goals(ctx).into_iter())
+            .filter(|q| !before.contains(q))
+            .collect();
+        quests::tell(ctx, moved);
         rank(ctx, &season, &info);
     }
 }
@@ -381,6 +392,85 @@ fn cleared(s: Option<&pb::AbyssSeasonInfo>, dungeon: u32) -> bool {
     })
 }
 
+/// How far a goal is, at most its count; None for a kind that is not built.
+fn progress(ctx: &Ctx, season: &Season, info: &pb::AbyssInfo, goal: &Condition) -> Option<u32> {
+    let s = info.season_info.get(&season.id);
+    let times = best_times(season, s);
+    let done = |met: bool| if met { goal.count } else { 0 };
+    let param = goal.params.first().copied();
+    let reached = match goal.kind {
+        kind::ABYSS_STAGE_CLEAR => times.len() as u32,
+        kind::ABYSS_TIME => {
+            let stages = season.stages.iter().filter(|st| !st.challenge).count();
+            let total = times.iter().map(|(_, ms)| ms).sum::<u32>();
+            done(times.len() == stages && param.is_some_and(|max| total <= max))
+        }
+        kind::ABYSS_STAR => {
+            let dungeons = &ctx.data().dungeons;
+            let stars = |(dungeon, ms): &(u32, u32)| {
+                (dungeons.get(dungeon)).map_or(0, |d| dungeon::stars(&d.star_timers, (*ms).into()))
+            };
+            times.iter().map(stars).sum()
+        }
+        kind::DUNGEON_PASS => done(param.is_some_and(|d| cleared(s, d))),
+        _ => return None,
+    };
+    Some(reached.min(goal.count))
+}
+
+/// The record of a claimed goal.
+fn claim_record(season: &Season, goal: u32) -> (i64, i64) {
+    match season.start {
+        None => (CLAIMED, goal.into()),
+        Some(_) => (CLAIMED_DATED, i64::from(season.id) << 32 | i64::from(goal)),
+    }
+}
+
+/// Whether a goal's reward was claimed: here, or for the permanent season before an import.
+fn claimed(p: &PlayerState, season: &Season, goal: u32) -> bool {
+    let (kind, id) = claim_record(season, goal);
+    p.record::<()>(System::Abyss, kind, id).is_some()
+        || (season.start.is_none() && quests::finished_before(p, goal))
+}
+
+/// The goals of the seasons open now, as the client is shown them.
+pub fn goals(ctx: &Ctx) -> Vec<pb::Quest> {
+    let (abyss, info, now) = (&ctx.data().abyss, load(ctx), unix_now());
+    let mut open: Vec<&Season> = abyss.seasons.values().filter(|s| s.open_at(now)).collect();
+    open.sort_unstable_by_key(|s| s.id);
+    let mut all = vec![];
+    for season in open {
+        for c in season
+            .goals
+            .iter()
+            .filter_map(|g| abyss.conditions.get(&g.condition))
+        {
+            let Some(reached) = progress(ctx, season, &info, c) else {
+                continue;
+            };
+            let (reached, status) = if claimed(ctx.player, season, c.id) {
+                (c.count, QuestStatus::Finish)
+            } else if reached >= c.count {
+                (reached, QuestStatus::Completed)
+            } else {
+                (reached, QuestStatus::InProgress)
+            };
+            all.push(pb::Quest {
+                conditions: vec![pb::Condition {
+                    condition_id: c.id,
+                    progress: reached,
+                    status: status as i32,
+                }],
+                status: status as i32,
+                complete_count: u32::from(status == QuestStatus::Finish),
+                bonus_times: 1,
+                ..Default::default()
+            });
+        }
+    }
+    all
+}
+
 pub fn claim(ctx: &mut Ctx, req: pb::AbyssQuestRewardReq) -> HandlerResult {
     let (season_id, cond) = (req.season_id, req.condition_id);
     let abyss = &ctx.data().abyss;
@@ -395,44 +485,26 @@ pub fn claim(ctx: &mut Ctx, req: pb::AbyssQuestRewardReq) -> HandlerResult {
         );
     };
     ensure!(
-        ctx.player
-            .record::<()>(System::Abyss, CLAIMED, cond.into())
-            .is_none(),
+        !claimed(ctx.player, &season, cond),
         Status::BadReq,
         "goal {cond} is claimed"
     );
-    let info = load(ctx);
-    let s = info.season_info.get(&season_id);
-    let times = best_times(&season, s);
-    let stages = season.stages.iter().filter(|st| !st.challenge).count();
-    let met = match c.kind {
-        kind::ABYSS_STAGE_CLEAR => times.len() as u32 >= c.count,
-        kind::ABYSS_TIME => {
-            times.len() == stages
-                && c.params
-                    .first()
-                    .is_some_and(|max| times.iter().map(|(_, t)| t).sum::<u32>() <= *max)
-        }
-        kind::ABYSS_STAR => {
-            let dungeons = &ctx.data().dungeons;
-            let stars = |(dungeon, ms): &(u32, u32)| {
-                (dungeons.get(dungeon)).map_or(0, |d| dungeon::stars(&d.star_timers, (*ms).into()))
-            };
-            times.iter().map(stars).sum::<u32>() >= c.count
-        }
-        kind::DUNGEON_PASS => c.params.first().is_some_and(|d| cleared(s, *d)),
-        other => {
-            return refuse(
-                Status::ModuleClose,
-                format!("abyss goal kind {other} is not built"),
-            );
-        }
+    let Some(reached) = progress(ctx, &season, &load(ctx), &c) else {
+        return refuse(
+            Status::ModuleClose,
+            format!("abyss goal kind {} is not built", c.kind),
+        );
     };
-    ensure!(met, Status::QuestNotFinish, "goal {cond} is not met");
+    ensure!(
+        reached >= c.count,
+        Status::QuestNotFinish,
+        "goal {cond} is not met"
+    );
     let gains = rolls::reward(ctx, goal.reward);
     let rewards = inventory::grant(ctx, &gains)?;
+    let (kind, id) = claim_record(&season, cond);
     ctx.player
-        .put_record(System::Abyss, CLAIMED, cond.into(), &(), &mut ctx.uow);
+        .put_record(System::Abyss, kind, id, &(), &mut ctx.uow);
     ctx.reply(&pb::AbyssQuestRewardRsp {
         status: Status::Ok as i32,
         rewards,

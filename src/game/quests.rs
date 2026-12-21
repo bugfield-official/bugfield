@@ -58,7 +58,7 @@
 use std::collections::BTreeSet;
 
 use super::stamina::{ENERGY, VITALITY};
-use super::{Ctx, HandlerResult, PlayerState, inventory, refuse, rolls, side_jobs};
+use super::{Ctx, HandlerResult, PlayerState, abyss, inventory, refuse, rolls, side_jobs};
 use crate::ensure;
 use crate::gamedata::items::story_gift;
 use crate::gamedata::quests::{Condition, Flag, QuestCfg, Story, kind};
@@ -1166,16 +1166,41 @@ pub fn flush(ctx: &mut Ctx) {
         .into_iter()
         .filter_map(|(kind, id)| ctx.player.record(System::Quests, kind, id.into()))
         .collect();
+    tell(ctx, quests);
+    update_flags(ctx);
+}
+
+/// Tells the player of changed quests, if there are any.
+pub fn tell(ctx: &mut Ctx, quests: Vec<pb::Quest>) {
+    if quests.is_empty() {
+        return;
+    }
     ctx.notify(&pb::QuestNotice {
         status: Status::Ok as i32,
         quests,
         daily_quest_day_bonus_info: Some(side_jobs::bonus_left(ctx)),
         random_quest_bonus_info: Some(Default::default()),
     });
-    update_flags(ctx);
 }
 
-/// The player's quests and chapters, as PlayerMainDataRsp lists them.
+/// Whether an imported entry says that this condition was met and rewarded.
+pub fn finished_before(p: &PlayerState, condition: u32) -> bool {
+    p.record::<pb::Quest>(System::Quests, LOOSE, condition.into())
+        .is_some_and(|q| q.status == FINISH)
+}
+
+/// The player's quests and chapters, as PlayerMainDataRsp lists them: those kept, and the abyss
+/// goals, of which an import's entries are not shown.
+pub fn shown(ctx: &Ctx) -> pb::QuestDetail {
+    let mut d = detail(ctx.player);
+    let goals = &ctx.data().abyss.conditions;
+    d.quests
+        .retain(|q| !(q.conditions.first()).is_some_and(|c| goals.contains_key(&c.condition_id)));
+    d.quests.extend(abyss::goals(ctx));
+    d
+}
+
+/// The quests and chapters kept for a player.
 pub fn detail(p: &PlayerState) -> pb::QuestDetail {
     let mut d = p
         .record::<pb::QuestDetail>(System::Quests, BONUS, 0)
