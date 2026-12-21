@@ -14,15 +14,17 @@
 //!   AbyssInfoReq       -> the player's seasons and the dated season open now
 //!   AbyssTeamUpdateReq{abyssTeam, dungeonId, teamIndex, bonus_type} -> the team saved for
 //!                         that dungeon of its open season in that tier (index 1 only for
-//!                         two-team dungeons; owned characters only)
+//!                         two-team dungeons; owned characters only); Hard and Extreme open
+//!                         with the stage cleared on Normal, else DUNGEON_UNLOCK
 //!   AbyssTeamSwitchReq{bonus_type} -> in a two-team dungeon its second team takes over:
 //!                         {team: its view, placed at the level's spawn point}
 //!   DungeonEnterReq of an abyss dungeon: DUNGEON_UNLOCK unless its season is open, the stage
 //!                         before it is cleared and, for a dated season, the permanent one's last
 //!   DungeonOperateReq{bonusType} -> the tier the run counts for
-//!   DungeonFinishReq in an abyss dungeon -> its clear time kept if better (`record_clear`); a
-//!                         player whose title changes by it gets AbyssServerRankNotice{rank} (0:
-//!                         none), and those who see them UPDATE_ABYSS_RANK
+//!   DungeonFinishReq in an abyss dungeon -> its clear time kept if better, in a tier open to
+//!                         the player (`record_clear`); a player whose title changes by it gets
+//!                         AbyssServerRankNotice{rank} (0: none), and those who see them
+//!                         UPDATE_ABYSS_RANK
 //!   AbyssQuestRewardReq{seasonId, conditionId} -> a season goal met is rewarded once:
 //!                         clear N stages, all stages within a total time, a dungeon cleared,
 //!                         N stars (a stage's best time against its star timers)
@@ -106,6 +108,18 @@ fn dungeon_mut<'a>(
         })
 }
 
+/// Whether a tier of a stage is open: Hard and Extreme once it was cleared on Normal. The
+/// challenge has no tiers.
+fn tier_open(info: &pb::AbyssInfo, season: &Season, tier: Tier, dungeon: u32) -> bool {
+    let challenge = season.stage(dungeon).is_some_and(|s| s.challenge);
+    let on_normal = || {
+        let s = info.season_info.get(&season.id);
+        s.and_then(|s| s.dungeon_info.get(&dungeon))
+            .is_some_and(|d| d.finish_time > 0)
+    };
+    challenge || !matches!(tier, Tier::Bonus50 | Tier::Bonus0) || on_normal()
+}
+
 fn tier_of(v: i32) -> Tier {
     Tier::try_from(v).unwrap_or(Tier::Bonus100)
 }
@@ -167,6 +181,11 @@ pub fn update_team(ctx: &mut Ctx, req: pb::AbyssTeamUpdateReq) -> HandlerResult 
     character::check_team(ctx.player, [team.char1, team.char2, team.char3], max)?;
     let tier = tier_of(req.bonus_type);
     let mut info = load(ctx);
+    ensure!(
+        tier_open(&info, &season, tier, dungeon),
+        Status::DungeonUnlock,
+        "stage {dungeon} is not cleared on Normal"
+    );
     let d = dungeon_mut(&mut info, &season, tier, dungeon);
     if d.abyss_teams.len() <= i {
         d.abyss_teams.resize(i + 1, pb::Team::default());
@@ -221,6 +240,9 @@ pub fn record_clear(ctx: &mut Ctx, dungeon: u32, run_ms: i64) {
     };
     let tier = tier_of(ctx.session.abyss_tier);
     let mut info = load(ctx);
+    if !tier_open(&info, &season, tier, dungeon) {
+        return;
+    }
     let d = dungeon_mut(&mut info, &season, tier, dungeon);
     if d.finish_time == 0 || run_ms < d.finish_time {
         let before = goals(ctx);

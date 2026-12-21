@@ -449,14 +449,14 @@ async fn a_clear_tells_of_the_goals_it_moves() {
     })
     .await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    run(&mut c, one, Tier::Bonus0).await;
+    run(&mut c, one, Tier::Bonus100).await;
     let first = [
         (17_100_101, (1, READY)),
         (17_100_102, (1, OPEN)),
         (17_100_103, (1, OPEN)),
     ];
     assert_eq!(moved_goals(&mut c).await, BTreeMap::from(first));
-    run(&mut c, one, Tier::Bonus100).await;
+    run(&mut c, one, Tier::Bonus0).await;
     assert_eq!(
         moved_goals(&mut c).await,
         BTreeMap::new(),
@@ -719,6 +719,78 @@ async fn run(c: &mut Client, dungeon_id: u32, tier: Tier) {
     assert_eq!(finished.status, Status::Ok as i32);
 }
 
+/// Hard and Extreme open stage by stage, with the stage cleared on Normal: before that no team is
+/// saved for them and a run in them does not count. The challenge has no such tiers.
+#[tokio::test]
+async fn hard_and_extreme_open_with_normal() {
+    let (season, [one, two, _], challenge) = ranked_season();
+    let (srv, players) = server_with(&["a", "b"], |db, p| {
+        cleared(db, p[0].player_id, &[(PERMANENT, 100, LAST, 1)]);
+        cleared(db, p[1].player_id, &all_stages());
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let locked = Status::DungeonUnlock;
+    for tier in [Tier::Bonus50, Tier::Bonus0] {
+        assert_eq!(save_team(&mut c, one, tier).await, locked as i32);
+        run(&mut c, one, tier).await;
+        assert_eq!(
+            times(&mut c, season, one).await,
+            [0; 3],
+            "{tier:?} does not count"
+        );
+    }
+    assert_eq!(
+        save_team(&mut c, one, Tier::Bonus100).await,
+        Status::Ok as i32
+    );
+    run(&mut c, one, Tier::Bonus100).await;
+    for tier in [Tier::Bonus50, Tier::Bonus0] {
+        assert_eq!(save_team(&mut c, one, tier).await, Status::Ok as i32);
+        assert_eq!(
+            save_team(&mut c, two, tier).await,
+            locked as i32,
+            "the next stage"
+        );
+        run(&mut c, one, tier).await;
+    }
+    assert!(times(&mut c, season, one).await.iter().all(|ms| *ms > 0));
+
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    for tier in [Tier::Bonus100, Tier::Bonus0, Tier::Challenge] {
+        assert_eq!(
+            save_team(&mut c, challenge, tier).await,
+            Status::Ok as i32,
+            "{tier:?}"
+        );
+    }
+}
+
+async fn save_team(c: &mut Client, dungeon_id: u32, tier: Tier) -> i32 {
+    c.send(&pb::AbyssTeamUpdateReq {
+        abyss_team: Some(pb::Team {
+            char1: CHAR,
+            ..Default::default()
+        }),
+        dungeon_id,
+        bonus_type: tier as i32,
+        ..Default::default()
+    })
+    .await;
+    let r: pb::AbyssTeamUpdateRsp = next_named(c, "AbyssTeamUpdateRsp").await.msg();
+    r.status
+}
+
+/// A stage's times on Normal, Hard and Extreme, 0 for not cleared.
+async fn times(c: &mut Client, season: u32, stage: u32) -> [u32; 3] {
+    c.send(&pb::AbyssInfoReq {}).await;
+    let r: pb::AbyssInfoRsp = next_named(c, "AbyssInfoRsp").await.msg();
+    let info = r.abyss_info.unwrap();
+    let s = info.season_info.get(&season).cloned().unwrap_or_default();
+    [&s.dungeon_info, &s.dungeon_info_50, &s.dungeon_info_0]
+        .map(|tier| tier.get(&stage).map_or(0, |d| d.finish_time))
+}
+
 /// The rank a player is told as their title.
 async fn title(c: &mut Client) -> u32 {
     let told = next_named(c, "AbyssServerRankNotice").await;
@@ -740,6 +812,7 @@ async fn titles_follow_the_extreme_ranking() {
     let (srv, players) = server_with(&["a", "b", "c", "d"], |db, p| {
         let runs = [
             (PERMANENT, 100, LAST, 1),
+            (season, 100, three, 1),
             (season, 0, one, 1),
             (season, 0, two, 1),
         ];
