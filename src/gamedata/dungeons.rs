@@ -278,20 +278,31 @@ fn kind(box_id: u32, reward_type: u32) -> Option<DungeonChest> {
     }
 }
 
+/// The reward pool an Aberrant Field's boss chest pays from the second time on (S is 7, V 1).
+pub fn boss_again_pool(dungeon_id: u32) -> Option<u32> {
+    Some(pool_family(dungeon_id)? + 71)
+}
+
+/// Where the pools of an Aberrant Field of a main world start (30 W II 00).
+fn pool_family(dungeon_id: u32) -> Option<u32> {
+    let (world, index) = (dungeon_id / 10_000, dungeon_id % 100);
+    (10_000..100_000)
+        .contains(&dungeon_id)
+        .then_some(3_000_000 + world * 10_000 + index * 100)
+}
+
 /// The reward pool a chest pays in an Aberrant Field of a main world (dungeon W11II: world W,
 /// index II). The field's pools are 30 W II S V: S is 2 for the boss chest (with V 1), 5 for a
 /// chest in the open and 6 for a sealed one (V is its variant). The hidden chest's pool is
 /// 3000 + (W - 1) II, one specific item. None outside those fields, or for a variant no pool
 /// digit can hold.
 pub fn chest_pool(dungeon_id: u32, chest: DungeonChest) -> Option<u32> {
-    if !(10_000..100_000).contains(&dungeon_id) {
-        return None;
-    }
-    let (world, index) = (dungeon_id / 10_000, dungeon_id % 100);
-    let family = 3_000_000 + world * 10_000 + index * 100;
+    let family = pool_family(dungeon_id)?;
     match chest {
         DungeonChest::Boss => Some(family + 21),
-        DungeonChest::Hidden => Some(3_000_000 + (world - 1) * 100 + index),
+        DungeonChest::Hidden => {
+            Some(3_000_000 + (dungeon_id / 10_000 - 1) * 100 + dungeon_id % 100)
+        }
         DungeonChest::Normal(v) => (1..=9).contains(&v).then_some(family + 50 + v),
         DungeonChest::Sealed(v) => (1..=9).contains(&v).then_some(family + 60 + v),
     }

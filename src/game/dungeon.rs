@@ -35,9 +35,11 @@
 //!
 //! Aberrant Fields (EMissionType Dungeon; their chests and Yellow Stars: gamedata::dungeons):
 //!   DungeonEnterRsp lists the field's chests at their indexes, open if opened before (an
-//!     opened chest stays open: record DungeonChests).
+//!     opened chest stays open: record DungeonChests), save the boss chest, which is back on
+//!     every visit (TreasureBox.json NewRefreshType 4, SceneRefresh).
 //!   TreasureBoxOpenReq{loc DUNGEON, index} -> the chest's pool (gamedata::dungeons::chest_pool)
-//!     shown; the boss chest only once the field was finished this run (DUNGEON_CANT_REWARD);
+//!     shown; the boss chest only once the field was finished this run (DUNGEON_CANT_REWARD),
+//!     once a run, and from the second time on another pool (gamedata::dungeons::boss_again_pool);
 //!     the hidden chest also sets DungeonData.isOpenSecretBox. No such chest, or one opened
 //!     before: TREASURE_BOX_NOT_EXIST.
 //!   TreasureBoxPickupReq{loc DUNGEON, index, pickIndex} -> picked up as from a field chest
@@ -60,7 +62,7 @@ use super::{
 };
 use crate::ensure;
 use crate::gamedata::GameData;
-use crate::gamedata::dungeons::{Dungeon, DungeonChest};
+use crate::gamedata::dungeons::{Dungeon, DungeonChest, boss_again_pool};
 use crate::log;
 use crate::log::unix_now;
 use crate::proto::Status;
@@ -102,6 +104,8 @@ pub struct Run {
     shown: HashMap<u32, Shown>,
     /// The dungeon was finished this run: its boss is beaten.
     cleared: bool,
+    /// Whether its boss chest was opened in this run.
+    boss_chest_open: bool,
 }
 
 /// What an opened Aberrant Field chest shows until picked up.
@@ -116,7 +120,7 @@ struct Shown {
 /// The chests a dungeon's level shows, as its entry lists them (DungeonEnterRsp.treasureBoxes;
 /// the client opens one by its index there): a resource stage's final box at index 0, chest
 /// 3 + the stage's id; an Aberrant Field's chests at their indexes in its list, open if the
-/// player opened them before. Other dungeons list none.
+/// player opened them before (never the boss's). Other dungeons list none.
 fn chests_of(ctx: &Ctx, d: &Dungeon) -> Vec<pb::TreasureBoxData> {
     let listed = |index, box_id, open: bool| pb::TreasureBoxData {
         index,
@@ -133,9 +137,10 @@ fn chests_of(ctx: &Ctx, d: &Dungeon) -> Vec<pb::TreasureBoxData> {
         return vec![listed(0, FINAL_BOX_IDS + d.id, false)];
     }
     let opened = opened_chests(ctx, d.id);
+    let boss = |box_id| ctx.data().dungeon_chests.kind(box_id) == Some(DungeonChest::Boss);
     (0..)
         .zip(&d.chests)
-        .map(|(i, &box_id)| listed(i, box_id, opened.contains(&i)))
+        .map(|(i, &box_id)| listed(i, box_id, opened.contains(&i) && !boss(box_id)))
         .collect()
 }
 
@@ -543,13 +548,14 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
         });
         return Ok(());
     }
-    ensure!(
-        !opened_chests(ctx, d.id).contains(&index),
-        Status::TreasureBoxNotExist,
-        "chest {index} of {} is open",
-        d.id
-    );
+    let opened_before = opened_chests(ctx, d.id).contains(&index);
     let paid = d.chest_pool(&ctx.data().dungeon_chests, index as usize);
+    let paid = match paid {
+        Some((DungeonChest::Boss, _)) if opened_before => {
+            boss_again_pool(d.id).map(|pool| (DungeonChest::Boss, pool))
+        }
+        first => first,
+    };
     let Some((kind, pool)) = paid.filter(|(_, p)| ctx.data().items.has_reward(*p)) else {
         return refuse(
             Status::CfgNotFound,
@@ -564,6 +570,16 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
             d.id
         );
     }
+    let open = match kind {
+        DungeonChest::Boss => ctx.session.dungeon_run.boss_chest_open,
+        _ => opened_before,
+    };
+    ensure!(
+        !open,
+        Status::TreasureBoxNotExist,
+        "chest {index} of {} is open",
+        d.id
+    );
     let gains = roll_paid(ctx, pool, None, 1)?;
     let items = chests::show(ctx, gains)?;
     ctx.player.put_record(
@@ -578,6 +594,7 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
         data.is_open_secret_box = true;
         ctx.player.put_dungeon(data, &mut ctx.uow);
     }
+    ctx.session.dungeon_run.boss_chest_open |= kind == DungeonChest::Boss;
     let packed = kind != DungeonChest::Hidden;
     let shown = Shown {
         items: items.clone(),

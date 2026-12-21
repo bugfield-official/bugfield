@@ -1,6 +1,6 @@
 //! Aberrant Fields: the chests their levels place (listed on entry, opened by index, opened for
-//! good), the boss chest after the boss, the hidden chest's own item, Yellow Stars, and
-//! DungeonView.
+//! good), the boss chest after the boss on every visit, the hidden chest's own item, Yellow Stars,
+//! and DungeonView.
 
 use bugfield::proto::{Status, pb};
 
@@ -19,6 +19,8 @@ pub(crate) const STARS: u32 = 4;
 /// The hidden chest's item (pool 3000001) and the boss chest's Regular ticket.
 const BIG_BAGUETTE: u32 = 1_101_305;
 const RECRUIT_TICKET: u32 = 104;
+/// An EXP book, in what the boss chest pays from the second time on.
+const EXP_BOOK: u32 = 191;
 /// A field whose level lists no chests (its config names no chest prefab).
 const UNREAD_FIELD: u32 = 11_108;
 
@@ -197,13 +199,43 @@ async fn the_boss_chest_waits_for_the_boss_and_pays_a_regular_ticket() {
         "{:?}",
         ids(&boss.items)
     );
-    exit(&mut c).await;
-    enter(&mut c, FIELD).await;
-    assert_eq!(
-        open(&mut c, BOSS).await.status,
+}
+
+/// The boss chest is back on every visit: closed on entry, opened again once the boss is beaten
+/// again, once a run, also after a new login. From the second time on it pays its other pool
+/// (3010171: gold and EXP books, no ticket). The other chests stay open.
+#[tokio::test]
+async fn the_boss_chest_is_back_on_every_visit() {
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    let (not_beaten, gone) = (
+        Status::DungeonCantReward as i32,
         Status::TreasureBoxNotExist as i32,
-        "once"
     );
+    enter(&mut c, FIELD).await;
+    open(&mut c, 0).await;
+    for visit in 1..=3 {
+        assert_eq!(open(&mut c, BOSS).await.status, not_beaten, "visit {visit}");
+        finish(&mut c).await;
+        let boss = open(&mut c, BOSS).await;
+        assert_eq!(boss.status, Status::Ok as i32, "visit {visit}");
+        let paid = ids(&boss.items);
+        assert_eq!(paid.contains(&RECRUIT_TICKET), visit == 1, "{paid:?}");
+        assert_eq!(paid.contains(&EXP_BOOK), visit > 1, "{paid:?}");
+        let shown = open(&mut c, BOSS).await;
+        assert_eq!(ids(&shown.items), paid, "still shown");
+        assert_eq!(pick_up(&mut c, BOSS, -1).await.status, Status::Ok as i32);
+        assert_eq!(open(&mut c, BOSS).await.status, gone, "once a run");
+        exit(&mut c).await;
+        if visit == 2 {
+            c = login(srv.gate, p, token).await.0;
+        }
+        let again = listed(&enter(&mut c, FIELD).await);
+        let open_ones: Vec<u32> = (again.iter().filter(|l| l.2)).map(|l| l.0).collect();
+        assert_eq!(open_ones, [0], "visit {visit}");
+        assert_eq!(open(&mut c, 0).await.status, gone, "opened for good");
+    }
 }
 
 #[tokio::test]

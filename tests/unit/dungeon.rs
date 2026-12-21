@@ -113,7 +113,7 @@ mod team_spawn {
 }
 
 mod aberrant_chests {
-    use bugfield::gamedata::dungeons::{DungeonChest as Chest, chest_pool};
+    use bugfield::gamedata::dungeons::{DungeonChest as Chest, boss_again_pool, chest_pool};
 
     use crate::common::game_data;
 
@@ -139,6 +139,32 @@ mod aberrant_chests {
         );
         assert_eq!(kinds.kind(101_001), None, "a field chest");
         assert_eq!(kinds.kind(3_120_107), None, "a resource stage's box");
+    }
+
+    /// Each boss chest has a pool for the first time, with a ticket, and one for every later time
+    /// without; outside the main worlds there is none.
+    #[test]
+    fn a_boss_chest_pays_another_pool_from_the_second_time_on() {
+        let data = game_data();
+        assert_eq!(boss_again_pool(FIELD), Some(3_010_171));
+        assert_eq!(boss_again_pool(120_107), None, "a resource stage");
+        let boss = |id: &&u32| data.dungeon_chests.kind(**id) == Some(Chest::Boss);
+        let mut fields = 0;
+        for d in data
+            .dungeons
+            .values()
+            .filter(|d| d.chests.iter().any(|c| boss(&c)))
+        {
+            let ticket = |pool: Option<u32>| {
+                let items = data.items.reward_item_ids(pool.unwrap());
+                assert!(!items.is_empty(), "field {}", d.id);
+                items.contains(&RECRUIT_TICKET)
+            };
+            assert!(ticket(chest_pool(d.id, Chest::Boss)), "field {}", d.id);
+            assert!(!ticket(boss_again_pool(d.id)), "field {}", d.id);
+            fields += 1;
+        }
+        assert_eq!(fields, 62);
     }
 
     #[test]
