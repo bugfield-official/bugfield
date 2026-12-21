@@ -10,6 +10,7 @@ use bugfield::auth::rules::new_token;
 use bugfield::config::Settings;
 use bugfield::game::periods::Period;
 use bugfield::gamedata::GameData;
+use bugfield::gamedata::dungeons::Dungeon;
 use bugfield::log::{Log, unix_now};
 use bugfield::proto::{Head, Message, MsgId, Status, frame, name_of, parse_frame, pb};
 use bugfield::server::Running;
@@ -54,6 +55,19 @@ pub fn test_log() -> Log {
 pub fn game_data() -> &'static GameData {
     static DATA: OnceLock<std::sync::Arc<GameData>> = OnceLock::new();
     DATA.get_or_init(shared_data)
+}
+
+/// A dungeon like this that anyone may enter: no resource or abyss stage, which open one after
+/// another.
+pub fn open_dungeon(like: impl Fn(&Dungeon) -> bool) -> &'static Dungeon {
+    let data = game_data();
+    let staged = |d: &Dungeon| {
+        let mut seasons = data.abyss.seasons.values();
+        d.is_resource() || seasons.any(|s| s.stage(d.id).is_some())
+    };
+    (data.dungeons.values())
+        .find(|d| !staged(d) && like(d))
+        .expect("a dungeon like this")
 }
 
 pub fn settings() -> Settings {

@@ -1,4 +1,5 @@
-//! The abyss: seasons of ranked dungeons (gamedata::abyss), and the boss rush menu.
+//! The abyss: seasons of ranked dungeons (gamedata::abyss, game::abyss_ranks), and the boss rush
+//! menu.
 //!
 //! The player's abyss is one AbyssInfo (record Abyss 0/0): per season, per bonus tier
 //! (BONUS_100 dungeonInfo, BONUS_50 dungeonInfo_50, BONUS_0 dungeonInfo_0), per dungeon the
@@ -8,24 +9,38 @@
 //!   AbyssInfoReq       -> the player's seasons and the dated season open now
 //!   AbyssTeamUpdateReq{abyssTeam, dungeonId, teamIndex, bonus_type} -> the team saved for
 //!                         that dungeon of its open season in that tier (index 1 only for
-//!                         two-team dungeons; owned characters only); runs count for that tier
+//!                         two-team dungeons; owned characters only)
 //!   AbyssTeamSwitchReq{bonus_type} -> in a two-team dungeon its second team takes over:
 //!                         {team: its view, placed at the level's spawn point}
-//!   DungeonFinishReq in an abyss dungeon -> its clear time kept if better (`record_clear`)
+//!   DungeonEnterReq of an abyss dungeon: DUNGEON_UNLOCK unless its season is open, the stage
+//!                         before it is cleared and, for a dated season, the permanent one's last
+//!   DungeonOperateReq{bonusType} -> the tier the run counts for
+//!   DungeonFinishReq in an abyss dungeon -> its clear time kept if better (`record_clear`); a
+//!                         player whose title changes by it gets AbyssServerRankNotice{rank} (0:
+//!                         none), and those who see them UPDATE_ABYSS_RANK
 //!   AbyssQuestRewardReq{seasonId, conditionId} -> a season goal met is rewarded once:
-//!                         clear N stages, all stages within a total time, a dungeon cleared
+//!                         clear N stages, all stages within a total time, a dungeon cleared,
+//!                         N stars (a stage's best time against its star timers)
+//!   AbyssAllServerRankReq{bonus_type} -> the ranking of that tier, whichever season is asked
+//!   AbyssFriendRankReq{seasonId} -> the player and the friends who cleared a stage in it, with
+//!                         their times
+//!   AbyssServerRankNotice at login -> the player's title
 //!   BossRushInfoReq    -> no boss rush records
-//! Not built: the rankings (all-server, friends), boss rush.
+//! Not built: boss rush.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use super::{Ctx, HandlerResult, character, dungeon, inventory, refuse, rolls};
+use super::{
+    Ctx, Game, HandlerResult, PlayerState, character, dungeon, friend, inventory, others, refuse,
+    rolls, scene,
+};
 use crate::ensure;
 use crate::gamedata::abyss::Season;
+use crate::gamedata::dungeons::Dungeon;
 use crate::gamedata::quests::kind;
 use crate::log::unix_now;
-use crate::proto::Status;
-use crate::proto::pb::{self, AbyssRankType as Tier};
+use crate::proto::pb::{self, AbyssRankType as Tier, SceneActionType};
+use crate::proto::{Message, Status};
 use crate::store::System;
 
 const CLAIMED: i64 = 2;
@@ -96,6 +111,29 @@ pub fn info(ctx: &mut Ctx, _req: pb::AbyssInfoReq) -> HandlerResult {
         abyss_info: Some(load(ctx)),
         in_progress_season_id,
     });
+    Ok(())
+}
+
+/// Whether an abyss dungeon may be entered; any other dungeon may, as far as the abyss goes.
+pub fn check_open(ctx: &Ctx, dungeon: &Dungeon) -> HandlerResult {
+    let (abyss, id) = (&ctx.data().abyss, dungeon.id);
+    if !abyss.seasons.values().any(|s| s.stage(id).is_some()) {
+        return Ok(());
+    }
+    let Some(season) = abyss.season_of(id, unix_now()) else {
+        return refuse(
+            Status::DungeonUnlock,
+            format!("the abyss season of stage {id} is not open"),
+        );
+    };
+    let info = load(ctx);
+    for before in season.unlock.into_iter().chain(dungeon.previous) {
+        ensure!(
+            info.season_info.values().any(|s| cleared(Some(s), before)),
+            Status::DungeonUnlock,
+            "stage {id} opens once stage {before} is cleared"
+        );
+    }
     Ok(())
 }
 
@@ -181,11 +219,143 @@ pub fn record_clear(ctx: &mut Ctx, dungeon: u32, run_ms: i64) {
     if d.finish_time == 0 || run_ms < d.finish_time {
         d.finish_time = run_ms;
         save(ctx, &info);
+        rank(ctx, &season, &info);
     }
 }
 
-/// For each stage cleared (not the challenge), the best time over the tiers.
-fn best_times(season: &Season, s: Option<&pb::AbyssSeasonInfo>) -> Vec<u32> {
+/// The player's new times in the rankings, and the titles that change by them.
+fn rank(ctx: &mut Ctx, season: &Season, info: &pb::AbyssInfo) {
+    let me = ctx.player.id();
+    if let Some(times) = info.season_info.get(&season.id) {
+        ctx.world.abyss.enter(season, me, times);
+    }
+    if ctx.data().abyss.ranked(unix_now()).map(|s| s.id) != Some(season.id) {
+        return;
+    }
+    for (player, rank) in ctx.world.abyss.retitle(season.id) {
+        if player == me {
+            show_title(ctx, rank);
+        } else {
+            ctx.defer(async {}, move |game: &mut Game, ()| {
+                others::in_session(game, player, "abyss title", |ctx| show_title(ctx, rank));
+            });
+        }
+    }
+}
+
+/// Tells the player, and those who see them, of a new title.
+fn show_title(ctx: &mut Ctx, rank: u32) {
+    ctx.notify(&pb::AbyssServerRankNotice {
+        status: Status::Ok as i32,
+        rank,
+    });
+    let changed = pb::ScenePlayer {
+        abyss_rank: rank,
+        ..Default::default()
+    };
+    scene::announce_change(ctx, SceneActionType::UpdateAbyssRank, changed);
+}
+
+/// The player's title: their rank among the best of Extreme, 0 for none.
+pub fn title(ctx: &Ctx) -> u32 {
+    (ctx.data().abyss.ranked(unix_now())).map_or(0, |season| {
+        ctx.world.abyss.title(season.id, ctx.player.id())
+    })
+}
+
+pub fn server_rank(ctx: &mut Ctx, req: pb::AbyssAllServerRankReq) -> HandlerResult {
+    let Ok(tier) = Tier::try_from(req.bonus_type) else {
+        return refuse(
+            Status::BadReq,
+            format!("no abyss ranking {}", req.bonus_type),
+        );
+    };
+    let top = (ctx.data().abyss.ranked(unix_now()))
+        .map_or(vec![], |season| ctx.world.abyss.top(season.id, tier));
+    let ids = top.iter().map(|(player, _)| *player).collect();
+    friend::cards(ctx, ids, move |ctx, cards| {
+        let rank_list = (top.into_iter().zip(cards))
+            .filter_map(|((_, total_time), card)| {
+                Some(pb::AbyssAllServerRankInfo {
+                    total_time,
+                    player_info: Some(card?),
+                    ..Default::default()
+                })
+            })
+            .collect();
+        ctx.reply(&pb::AbyssAllServerRankRsp {
+            status: Status::Ok as i32,
+            rank_list,
+        });
+    });
+    Ok(())
+}
+
+/// A player's season for their friends: with a stage cleared, else None.
+fn shared_season(info: Option<pb::AbyssInfo>, season: u32) -> Option<pb::AbyssSeasonInfo> {
+    info?.season_info.remove(&season).filter(|s| {
+        (tiers(s).into_iter())
+            .flat_map(HashMap::values)
+            .any(|d| d.finish_time > 0)
+    })
+}
+
+pub fn friend_rank(ctx: &mut Ctx, req: pb::AbyssFriendRankReq) -> HandlerResult {
+    let season = req.season_id;
+    let of = |p: &PlayerState| p.record::<pb::AbyssInfo>(System::Abyss, 0, 0);
+    let friends = (ctx.player).record_ids(System::Friends, pb::FriendListType::Friend as i64);
+    // Online friends' times from memory, the others' from the database.
+    let mut times: BTreeMap<u32, pb::AbyssSeasonInfo> = shared_season(of(ctx.player), season)
+        .map(|s| (ctx.player.id(), s))
+        .into_iter()
+        .collect();
+    let mut offline = vec![];
+    for id in friends.into_iter().map(|id| id as u32) {
+        match ctx.others.get(&id) {
+            Some(p) => times.extend(shared_season(of(p), season).map(|s| (id, s))),
+            None => offline.push(id),
+        }
+    }
+    let (store, sid, pkt) = (ctx.shared.store.clone(), ctx.session.id, ctx.pkt);
+    ctx.defer(
+        async move {
+            store
+                .call(move |db| {
+                    (offline.into_iter())
+                        .map(|id| db.record(id, System::Abyss, 0, 0).map(|r| (id, r)))
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                })
+                .await
+        },
+        move |game: &mut Game, stored| {
+            for (id, record) in stored.unwrap_or_default() {
+                let info = record.and_then(|b| pb::AbyssInfo::decode(b.as_slice()).ok());
+                times.extend(shared_season(info, season).map(|s| (id, s)));
+            }
+            game.with_ctx(sid, pkt, move |ctx| {
+                let ids = times.keys().copied().collect();
+                friend::cards(ctx, ids, move |ctx, cards| {
+                    let rank_list = (times.into_values().zip(cards))
+                        .filter_map(|(season, card)| {
+                            Some(pb::AbyssFriendRankInfo {
+                                player_info: Some(card?),
+                                abyss_info: Some(season),
+                            })
+                        })
+                        .collect();
+                    ctx.reply(&pb::AbyssFriendRankRsp {
+                        status: Status::Ok as i32,
+                        rank_list,
+                    });
+                });
+            });
+        },
+    );
+    Ok(())
+}
+
+/// Each stage cleared (not the challenge), with its best time over the tiers.
+fn best_times(season: &Season, s: Option<&pb::AbyssSeasonInfo>) -> Vec<(u32, u32)> {
     let Some(s) = s else { return vec![] };
     season
         .stages
@@ -198,6 +368,7 @@ fn best_times(season: &Season, s: Option<&pb::AbyssSeasonInfo>) -> Vec<u32> {
                 .map(|d| d.finish_time)
                 .filter(|t| *t > 0)
                 .min()
+                .map(|t| (st.dungeon, t))
         })
         .collect()
 }
@@ -240,7 +411,14 @@ pub fn claim(ctx: &mut Ctx, req: pb::AbyssQuestRewardReq) -> HandlerResult {
             times.len() == stages
                 && c.params
                     .first()
-                    .is_some_and(|max| times.iter().sum::<u32>() <= *max)
+                    .is_some_and(|max| times.iter().map(|(_, t)| t).sum::<u32>() <= *max)
+        }
+        kind::ABYSS_STAR => {
+            let dungeons = &ctx.data().dungeons;
+            let stars = |(dungeon, ms): &(u32, u32)| {
+                (dungeons.get(dungeon)).map_or(0, |d| dungeon::stars(&d.star_timers, (*ms).into()))
+            };
+            times.iter().map(stars).sum::<u32>() >= c.count
         }
         kind::DUNGEON_PASS => c.params.first().is_some_and(|d| cleared(s, *d)),
         other => {

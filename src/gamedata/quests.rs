@@ -66,6 +66,7 @@ pub mod kind {
     pub const FINISH_ENCOUNTER: u32 = 5;
     pub const DUNGEON_PASS: u32 = 6;
     pub const TALK: u32 = 9;
+    pub const ABYSS_STAR: u32 = 58;
     pub const ABYSS_STAGE_CLEAR: u32 = 59;
     pub const ABYSS_TIME: u32 = 60;
     pub const PLAYER_LV: u32 = 36;

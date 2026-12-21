@@ -1,9 +1,13 @@
 //! The abyss: teams saved per dungeon and tier; season goals need their clears.
 
-use bugfield::proto::{Message, Status, pb};
+use bugfield::proto::pb::{self, AbyssRankType as Tier};
+use bugfield::proto::{Message, Status};
 use bugfield::store::{Db, System};
 
-use crate::common::{CHAR, Client, SECOND, game_data, login, next_named, server, server_with};
+use crate::common::{
+    CHAR, Client, Frame, SECOND, auto_join, befriend, game_data, login, next_named, server,
+    server_with, try_named,
+};
 
 /// A stage of the permanent season (9000001) and its goal "clear it".
 const STAGE: u32 = 99_030_001;
@@ -73,7 +77,8 @@ async fn the_second_team_starts_at_the_spawn_point() {
                 .is_some_and(|d| data.team_spawn(d.scene_id).is_some())
         })
         .expect("an open two-team stage in a level with a known spawn point");
-    let (srv, players) = server(&["a"]).await;
+    let (srv, players) =
+        server_with(&["a"], |db, p| cleared(db, p[0].player_id, &all_stages())).await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
     for (index, char1) in [(0, CHAR), (1, SECOND)] {
         c.send(&pb::AbyssTeamUpdateReq {
@@ -159,6 +164,8 @@ async fn claim(c: &mut Client, season_id: u32, condition_id: u32) -> pb::AbyssQu
 /// stages within 900/800/700/600/500 s in total (AbyssTime), best time per stage over the tiers.
 const SEASON_1: u32 = 1;
 const PERMANENT: u32 = 9_000_001;
+/// The permanent season's last stage: cleared, the dated seasons open.
+const LAST: u32 = 99_030_012;
 
 /// Each goal kind built: met or not by the record, the best time over the tiers, the challenge
 /// stage not counted, exactly at a time limit and one ms over; a goal pays once (also after a
@@ -250,28 +257,384 @@ async fn season_goals_pay_once_when_met() {
     }
 }
 
-/// The permanent season's star goals (AbyssStar, 17020001-012: 3, 6 ... 36 stars): a stage's
-/// stars come from its best time against the stage's star timers (99030001: 200/150/100 s), as
-/// for dungeon runs. Not built yet: the server refuses them MODULE_CLOSE today.
-/// TODO: This test fails until the star goals are built.
+/// The permanent season's star goals (17020001-012: 3, 6 ... 36 stars): a stage's stars come from
+/// its best time against its star timers, each limit still counting; every stage adds its own.
 #[tokio::test]
 async fn star_goals_count_the_stars_of_the_best_times() {
-    let (srv, players) = server_with(&["a"], |db, p| {
-        cleared(db, p[0].player_id, &[(PERMANENT, 100, STAGE, 90_000)]); // 3 stars
+    let stages = &game_data().abyss.seasons[&PERMANENT].stages;
+    let limit = |stage: usize, stars: usize| {
+        let timers = &game_data().dungeons[&stages[stage].dungeon].star_timers;
+        timers[stars - 1] * 1000
+    };
+    // The times of the first stages, one a stage, and the stars they make.
+    let all_three: Vec<u32> = (0..12).map(|i| limit(i, 3)).collect();
+    let mut one_short = all_three.clone();
+    one_short[11] += 1;
+    let cases: Vec<(Vec<u32>, u32)> = vec![
+        (vec![], 0),
+        (vec![limit(0, 1) + 1, limit(1, 2)], 2),
+        (vec![limit(0, 1), limit(1, 2)], 3),
+        (vec![limit(0, 2) + 1, limit(1, 3) + 1], 3),
+        (vec![limit(0, 3), limit(1, 3)], 6),
+        (one_short, 35),
+        (all_three, 36),
+    ];
+    let names = ["a", "b", "c", "d", "e", "f", "g"];
+    let (srv, players) = server_with(&names, |db, p| {
+        for ((times, _), p) in cases.iter().zip(p) {
+            let runs: Vec<_> = (stages.iter().zip(times))
+                .map(|(stage, ms)| (PERMANENT, 100, stage.dungeon, *ms))
+                .collect();
+            cleared(db, p.player_id, &runs);
+        }
+    })
+    .await;
+    for ((_, stars), (player, token)) in cases.iter().zip(&players) {
+        let (mut c, _) = login(srv.gate, player, token).await;
+        for goal in 1..=12 {
+            let r = claim(&mut c, PERMANENT, 17_020_000 + goal).await;
+            let met = goal * 3 <= *stars;
+            let status = if met {
+                Status::Ok
+            } else {
+                Status::QuestNotFinish
+            };
+            assert_eq!(r.status, status as i32, "{} stars of {stars}", goal * 3);
+            assert_eq!(r.rewards.is_empty(), !met, "{} stars of {stars}", goal * 3);
+        }
+    }
+    let (mut c, _) = login(srv.gate, &players[6].0, &players[6].1).await;
+    let again = claim(&mut c, PERMANENT, 17_020_012).await;
+    assert_eq!(again.status, Status::BadReq as i32, "paid once");
+}
+
+/// The season ranked now, its three stages and its challenge.
+fn ranked_season() -> (u32, [u32; 3], u32) {
+    let season = (game_data().abyss.ranked(bugfield::log::unix_now())).unwrap();
+    let of = |challenge| {
+        (season.stages.iter())
+            .filter(move |s| s.challenge == challenge)
+            .map(|s| s.dungeon)
+    };
+    let stages: Vec<u32> = of(false).collect();
+    (
+        season.id,
+        stages.try_into().unwrap(),
+        of(true).next().unwrap(),
+    )
+}
+
+/// Runs that open every stage of the permanent season and the one ranked now.
+fn all_stages() -> Vec<(u32, u32, u32, u32)> {
+    let (season, stages, _) = ranked_season();
+    let permanent = game_data().abyss.seasons[&PERMANENT].stages.iter();
+    (permanent.map(|stage| (PERMANENT, 100, stage.dungeon, 1)))
+        .chain(stages.map(|stage| (season, 100, stage, 1)))
+        .collect()
+}
+
+/// Each stage opens once the one before it is cleared, in any difficulty; a dated season's take
+/// the permanent season's last one too, and a season that is over has none.
+#[tokio::test]
+async fn abyss_stages_open_one_after_another() {
+    let (season, [one, two, three], challenge) = ranked_season();
+    let second = game_data().abyss.seasons[&PERMANENT].stages[1].dungeon;
+    let (last, over) = ((PERMANENT, 100, LAST, 1), 99_030_101);
+    // The runs a player has, the stages open to them and those closed.
+    let cases = [
+        (vec![], vec![STAGE], vec![second, one, two, challenge, over]),
+        (
+            vec![(PERMANENT, 100, STAGE, 1), (season, 100, one, 1)],
+            vec![second],
+            vec![LAST, one, two],
+        ),
+        (vec![last], vec![one], vec![two, three, challenge]),
+        (
+            vec![last, (season, 0, one, 1)],
+            vec![one, two],
+            vec![three, challenge],
+        ),
+        (all_stages(), vec![one, two, three, challenge], vec![over]),
+    ];
+    let (srv, players) = server_with(&["a", "b", "c", "d", "e"], |db, p| {
+        for ((runs, ..), p) in cases.iter().zip(p) {
+            cleared(db, p.player_id, runs);
+        }
+    })
+    .await;
+    for (i, ((_, open, closed), (player, token))) in cases.iter().zip(&players).enumerate() {
+        let (mut c, _) = login(srv.gate, player, token).await;
+        for (stages, status) in [(closed, Status::DungeonUnlock), (open, Status::Ok)] {
+            for &dungeon_id in stages {
+                c.send(&pb::DungeonEnterReq {
+                    dungeon_id,
+                    char1: CHAR,
+                    ..Default::default()
+                })
+                .await;
+                let r: pb::DungeonEnterRsp = next_named(&mut c, "DungeonEnterRsp").await.msg();
+                assert_eq!(r.status, status as i32, "player {i}, stage {dungeon_id}");
+                assert_eq!(r.team.is_some(), status == Status::Ok);
+            }
+        }
+    }
+}
+
+/// The ranking of a difficulty: each player and their total time.
+async fn ranking(c: &mut Client, season_id: u32, tier: Tier) -> Vec<(u32, u32)> {
+    c.send(&pb::AbyssAllServerRankReq {
+        season_id,
+        bonus_type: tier as i32,
+    })
+    .await;
+    let r: pb::AbyssAllServerRankRsp = next_named(c, "AbyssAllServerRankRsp").await.msg();
+    assert_eq!(r.status, Status::Ok as i32);
+    (r.rank_list.iter())
+        .map(|r| (r.player_info.as_ref().unwrap().player_id, r.total_time))
+        .collect()
+}
+
+/// Each difficulty has a ranking of its own, the fastest first: the sum of the three stages once
+/// all are cleared, the challenge by itself. Players are listed online or not, as they are now;
+/// the season asked for does not matter, and another season's times do not count.
+#[tokio::test]
+async fn rankings_sum_the_stages_of_each_difficulty() {
+    let (season, [one, two, three], challenge) = ranked_season();
+    let (srv, players) = server_with(&["a", "b", "c", "d"], |db, p| {
+        let all = |tier, ms: [u32; 3]| {
+            [one, two, three]
+                .into_iter()
+                .zip(ms)
+                .map(move |(stage, ms)| (season, tier, stage, ms))
+        };
+        let runs: Vec<_> = (all(100, [30_000, 20_000, 10_000]))
+            .chain(all(0, [50_000, 50_000, 50_000]))
+            .chain([
+                (season, 100, challenge, 9_000),
+                (season, 0, challenge, 7_000),
+            ])
+            .collect();
+        cleared(db, p[0].player_id, &runs);
+        let runs: Vec<_> = (all(100, [10_000, 10_000, 10_000]))
+            .chain(all(50, [40_000, 1, 1]))
+            .collect();
+        cleared(db, p[1].player_id, &runs);
+        // Two stages of three, the challenge, and the third stage in another difficulty.
+        let runs = [
+            (season, 100, one, 1),
+            (season, 100, two, 1),
+            (season, 50, three, 1),
+            (season, 100, challenge, 8_000),
+        ];
+        cleared(db, p[2].player_id, &runs);
+        let old = [99_030_101, 99_030_102, 99_030_103, 99_030_104];
+        cleared(
+            db,
+            p[3].player_id,
+            &old.map(|stage| (SEASON_1, 100, stage, 1)),
+        );
+    })
+    .await;
+    let [a, b, c, _] = [0, 1, 2, 3].map(|i| players[i].0.player_id);
+    let (mut client, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    for asked in [season, SEASON_1, 0] {
+        let normal = ranking(&mut client, asked, Tier::Bonus100).await;
+        assert_eq!(normal, [(b, 30_000), (a, 60_000)], "season {asked}");
+    }
+    assert_eq!(
+        ranking(&mut client, season, Tier::Bonus50).await,
+        [(b, 40_002)]
+    );
+    assert_eq!(
+        ranking(&mut client, season, Tier::Bonus0).await,
+        [(a, 150_000)]
+    );
+    let fastest = ranking(&mut client, season, Tier::Challenge).await;
+    assert_eq!(
+        fastest,
+        [(a, 7_000), (c, 8_000)],
+        "the best over the difficulties"
+    );
+    client
+        .send(&pb::AbyssAllServerRankReq {
+            season_id: season,
+            bonus_type: 4,
+        })
+        .await;
+    let r: pb::AbyssAllServerRankRsp = next_named(&mut client, "AbyssAllServerRankRsp").await.msg();
+    assert_eq!(r.status, Status::BadReq as i32, "no such ranking");
+}
+
+/// The friend ranking shows the season asked for: the player and each friend, online or not, with
+/// a stage cleared in it, and their times. No strangers are in it.
+#[tokio::test]
+async fn the_friend_ranking_shows_friends_who_cleared_a_stage() {
+    let (season, [one, ..], _) = ranked_season();
+    let names = ["me", "online", "offline", "idle", "stranger"];
+    let (srv, players) = server_with(&names, |db, p| {
+        let id = |i: usize| p[i].player_id;
+        for friend in 1..4 {
+            befriend(db, id(0), id(friend), 0);
+        }
+        for i in [0, 1, 2, 4] {
+            cleared(db, id(i), &[(season, 0, one, 1_000 + i as u32)]);
+        }
+        // A team saved without a clear, and a clear of another season.
+        cleared(
+            db,
+            id(3),
+            &[(season, 0, one, 0), (SEASON_1, 100, 99_030_101, 5_000)],
+        );
     })
     .await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    assert_eq!(
-        claim(&mut c, PERMANENT, 17_020_002).await.status,
-        Status::QuestNotFinish as i32,
-        "6 stars: only 3"
+    let (_online, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    let id = |i: usize| players[i].0.player_id;
+    for (season_id, stage, expected) in [
+        (
+            season,
+            one,
+            vec![
+                (id(0), true, 1_000),
+                (id(1), true, 1_001),
+                (id(2), false, 1_002),
+            ],
+        ),
+        (SEASON_1, 99_030_101, vec![(id(3), false, 5_000)]),
+        (99, one, vec![]),
+        (0, one, vec![]),
+    ] {
+        c.send(&pb::AbyssFriendRankReq { season_id }).await;
+        let r: pb::AbyssFriendRankRsp = next_named(&mut c, "AbyssFriendRankRsp").await.msg();
+        assert_eq!(r.status, Status::Ok as i32);
+        let shown: Vec<_> = (r.rank_list.iter())
+            .map(|r| {
+                let (card, s) = (
+                    r.player_info.as_ref().unwrap(),
+                    r.abyss_info.as_ref().unwrap(),
+                );
+                assert_eq!(s.season_id, season_id);
+                let runs = if season_id == season {
+                    &s.dungeon_info_0
+                } else {
+                    &s.dungeon_info
+                };
+                (card.player_id, card.is_online, runs[&stage].finish_time)
+            })
+            .collect();
+        assert_eq!(shown, expected, "season {season_id}");
+    }
+}
+
+/// Clears a stage in this difficulty.
+async fn run(c: &mut Client, dungeon_id: u32, tier: Tier) {
+    use pb::dungeon_operate_req::DungeonOperateType as Op;
+    c.send(&pb::DungeonEnterReq {
+        dungeon_id,
+        char1: CHAR,
+        ..Default::default()
+    })
+    .await;
+    let entered: pb::DungeonEnterRsp = next_named(c, "DungeonEnterRsp").await.msg();
+    assert_eq!(entered.status, Status::Ok as i32);
+    for op in [Op::Start, Op::End] {
+        c.send(&pb::DungeonOperateReq {
+            operate_type: op as i32,
+            bonus_type: tier as i32,
+        })
+        .await;
+        next_named(c, "DungeonOperateRsp").await;
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    c.send(&pb::DungeonFinishReq::default()).await;
+    let finished: pb::DungeonFinishRsp = next_named(c, "DungeonFinishRsp").await.msg();
+    assert_eq!(finished.status, Status::Ok as i32);
+}
+
+/// The rank a player is told as their title.
+async fn title(c: &mut Client) -> u32 {
+    let told = next_named(c, "AbyssServerRankNotice").await;
+    told.msg::<pb::AbyssServerRankNotice>().rank
+}
+
+/// The title in the frames of a login.
+fn title_at_login(frames: &[Frame]) -> u32 {
+    let told = frames.iter().find(|f| f.name == "AbyssServerRankNotice");
+    told.unwrap().msg::<pb::AbyssServerRankNotice>().rank
+}
+
+/// Extreme's best carry their rank as a title: told at login, on the card others are shown, and
+/// told anew to everyone whose rank a clear changes and to those who see them. A run counts for
+/// the difficulty it was started in; one in another difficulty changes no title.
+#[tokio::test]
+async fn titles_follow_the_extreme_ranking() {
+    let (season, [one, two, three], _) = ranked_season();
+    let (srv, players) = server_with(&["a", "b", "c", "d"], |db, p| {
+        let runs = [
+            (PERMANENT, 100, LAST, 1),
+            (season, 0, one, 1),
+            (season, 0, two, 1),
+        ];
+        cleared(db, p[0].player_id, &runs);
+        for (i, ms) in [(1, 60_000), (2, 70_000)] {
+            let runs = [one, two, three].map(|stage| (season, 0, stage, ms));
+            cleared(db, p[i].player_id, &runs);
+        }
+    })
+    .await;
+    let (mut a, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(title_at_login(&frames), 0, "a stage is missing");
+    let (mut b, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(title_at_login(&frames), 1);
+    enter(&mut b).await;
+    let (mut d, frames) = login(srv.gate, &players[3].0, &players[3].1).await;
+    assert_eq!(title_at_login(&frames), 0);
+    let ids = [0, 1, 2].map(|i| players[i].0.player_id);
+    let shown = enter(&mut d).await;
+    let card = shown.iter().find(|p| p.player_id == ids[1]).unwrap();
+    assert_eq!(card.abyss_rank, 1, "on b's card");
+
+    run(&mut a, three, Tier::Bonus50).await;
+    assert!(
+        try_named(&mut b, "AbyssServerRankNotice", 200)
+            .await
+            .is_none()
     );
-    let r = claim(&mut c, PERMANENT, 17_020_001).await;
-    assert_eq!(
-        (r.status, r.rewards.is_empty()),
-        (Status::Ok as i32, false),
-        "3 stars"
-    );
+    run(&mut a, three, Tier::Bonus0).await;
+    assert_eq!(title(&mut a).await, 1);
+    assert_eq!(title(&mut b).await, 2);
+    assert_eq!(title_change(&mut d).await, (ids[1], 2), "seen by d");
+    let extreme = ranking(&mut d, season, Tier::Bonus0).await;
+    let order: Vec<u32> = extreme.iter().map(|(player, _)| *player).collect();
+    assert_eq!(order, ids);
+    let (_, frames) = login(srv.gate, &players[2].0, &players[2].1).await;
+    assert_eq!(title_at_login(&frames), 3, "c was offline");
+}
+
+/// Enters the field's public channel: the players shown there.
+async fn enter(c: &mut Client) -> Vec<pb::ScenePlayer> {
+    auto_join(c, true).await;
+    c.send(&pb::ChangeSceneChannelReq {
+        scene_id: 1,
+        ..Default::default()
+    })
+    .await;
+    let told = next_named(c, "SceneDataNotice").await;
+    told.msg::<pb::SceneDataNotice>().data.unwrap().players
+}
+
+/// The next change of a title a player sees: whose, and the new rank.
+async fn title_change(c: &mut Client) -> (u32, u32) {
+    loop {
+        let notice = next_named(c, "ServerSceneSyncDataNotice").await;
+        for d in notice.msg::<pb::ServerSceneSyncDataNotice>().data {
+            for s in d.server_data {
+                if s.action_type == pb::SceneActionType::UpdateAbyssRank as i32 {
+                    return (d.player_id, s.player.unwrap().abyss_rank);
+                }
+            }
+        }
+    }
 }
 
 /// Switching to the second team outside an abyss dungeon, or in one without a second team
@@ -289,7 +652,8 @@ async fn the_second_team_needs_an_abyss_run_and_a_saved_team() {
         .find(|st| st.double_team)
         .map(|st| st.dungeon)
         .expect("an open two-team stage");
-    let (srv, players) = server(&["a"]).await;
+    let (srv, players) =
+        server_with(&["a"], |db, p| cleared(db, p[0].player_id, &all_stages())).await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
     let switch = async |c: &mut Client| {
         c.send(&pb::AbyssTeamSwitchReq::default()).await;

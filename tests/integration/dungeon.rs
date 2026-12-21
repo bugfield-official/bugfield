@@ -1,6 +1,6 @@
 use bugfield::proto::{Status, pb};
 
-use crate::common::{CHAR, OUTFIT, SECOND, game_data, login, server};
+use crate::common::{CHAR, OUTFIT, SECOND, login, open_dungeon, server};
 
 fn v(x: i32, y: i32, z: i32) -> Option<pb::Vector3> {
     Some(pb::Vector3 {
@@ -15,18 +15,8 @@ fn v(x: i32, y: i32, z: i32) -> Option<pb::Vector3> {
 async fn a_dungeon_uses_the_chosen_team_and_returns_to_the_entry_spot() {
     let (srv, players) = server(&["a"]).await;
     let (p, token) = &players[0];
-    let trio = game_data()
-        .dungeons
-        .values()
-        .find(|d| d.max_chars == 3 && !d.is_resource())
-        .unwrap()
-        .id;
-    let solo = game_data()
-        .dungeons
-        .values()
-        .find(|d| d.max_chars == 1 && !d.is_resource())
-        .unwrap()
-        .id;
+    let trio = open_dungeon(|d| d.max_chars == 3).id;
+    let solo = open_dungeon(|d| d.max_chars == 1).id;
     let (mut c, _) = login(srv.gate, p, token).await;
     c.send(&pb::ChangeSceneChannelReq {
         scene_id: 1,
@@ -132,13 +122,8 @@ async fn a_dungeon_uses_the_chosen_team_and_returns_to_the_entry_spot() {
 async fn a_dungeon_run_is_timed_and_its_finish_counted() {
     let (srv, players) = server(&["a"]).await;
     let (p, token) = &players[0];
-    // A dungeon with star timers and no reward.
-    let d = game_data()
-        .dungeons
-        .values()
-        .find(|d| d.star_timers.len() == 3 && d.reward_id.is_none() && d.max_chars >= 1)
-        .unwrap()
-        .id;
+    // The first abyss stage: open to everyone, with star timers and no reward.
+    let d = 99_030_001;
     let (mut c, _) = login(srv.gate, p, token).await;
     c.send(&pb::DungeonFinishReq::default()).await;
     assert_eq!(

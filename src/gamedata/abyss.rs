@@ -3,7 +3,7 @@
 //! A season (dated, or the permanent one without dates) has a stage list of dungeons (some
 //! for two teams, one a challenge) and goals (SeasonAchieve: an Achieve condition and a
 //! reward each): clear N stages (AbyssStageClear), all stages within a total time
-//! (AbyssTime, Param = ms), or a dungeon (DungeonPass).
+//! (AbyssTime, Param = ms), a dungeon (DungeonPass), or N stars (AbyssStar).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -34,6 +34,8 @@ pub struct Season {
     /// Unix seconds; None for the permanent season.
     pub start: Option<i64>,
     pub end: Option<i64>,
+    /// UnlockDungeonID: the permanent season's last stage, cleared before a dated one opens.
+    pub unlock: Option<u32>,
     pub stages: Vec<Stage>,
     pub goals: Vec<Goal>,
 }
@@ -64,6 +66,14 @@ impl Abyss {
             .max_by_key(|s| s.start)
     }
 
+    /// The dated season that started last: its rankings are shown until the next one starts.
+    pub fn ranked(&self, now: i64) -> Option<&Season> {
+        self.seasons
+            .values()
+            .filter(|s| s.start.is_some_and(|start| start <= now))
+            .max_by_key(|s| s.start)
+    }
+
     /// The open season (dated or permanent) whose stages include this dungeon.
     pub fn season_of(&self, dungeon: u32, now: i64) -> Option<&Season> {
         self.seasons
@@ -80,6 +90,8 @@ struct SeasonRow {
     id: u32,
     start_time: Option<String>,
     end_time: Option<String>,
+    #[serde(rename = "UnlockDungeonID")]
+    unlock: Option<u32>,
     #[serde(default)]
     season_stage: u32,
     #[serde(default)]
@@ -162,6 +174,7 @@ impl Abyss {
                     id: r.id,
                     start: r.start_time.as_deref().and_then(|t| parse_time(t, tz)),
                     end: r.end_time.as_deref().and_then(|t| parse_time(t, tz)),
+                    unlock: r.unlock,
                     stages: stages.get(&r.season_stage).cloned().unwrap_or_default(),
                     goals: goals.get(&r.season_achieve).cloned().unwrap_or_default(),
                 };

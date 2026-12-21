@@ -11,14 +11,16 @@ use tokio::sync::watch;
 
 use crate::auth::service::AccountService;
 use crate::config::Settings;
+use crate::game::abyss_ranks::Rankings;
 use crate::game::banners::EventBanners;
 use crate::game::world::Known;
 use crate::game::{Event, Game, Shared, World, redeem};
 use crate::gamedata::GameData;
 use crate::log;
-use crate::log::Log;
+use crate::log::{Log, unix_now};
 use crate::net::{gate, http, https, sink};
-use crate::store::StoreHandle;
+use crate::proto::{Message, pb};
+use crate::store::{StoreHandle, System};
 
 pub struct Running {
     /// Service name -> the address it listens on.
@@ -96,7 +98,7 @@ pub async fn start_with(
         .call(|db| db.directory())
         .await
         .context("reading the player directory")?;
-    let world = World::new(
+    let mut world = World::new(
         settings.world.clone(),
         data.channel_rules(),
         directory.into_iter().map(|(player_id, label, name)| Known {
@@ -105,6 +107,13 @@ pub async fn start_with(
             name,
         }),
     );
+    let abyss = store
+        .call(|db| db.record_of_all(System::Abyss, 0, 0))
+        .await
+        .context("reading the abyss records")?;
+    let abyss = (abyss.into_iter())
+        .filter_map(|(player, b)| Some((player, pb::AbyssInfo::decode(b.as_slice()).ok()?)));
+    world.abyss = Rankings::new(&data.abyss, unix_now(), abyss);
     let max_item = store
         .call(|db| db.max_item_id())
         .await

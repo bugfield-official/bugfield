@@ -253,6 +253,8 @@ pub struct World {
     pub tries: super::visits::PasswordTries,
     /// The Game Hall's parties.
     pub halls: super::game_hall::Parties,
+    /// The abyss rankings and titles.
+    pub abyss: super::abyss_ranks::Rankings,
     /// The last campfire id given.
     last_fire: u32,
 }

@@ -76,7 +76,12 @@ pub fn once(
 }
 
 /// Run `f` on `other`'s session context; false if they are offline.
-fn in_session(game: &mut Game, other: u32, why: &'static str, f: impl FnOnce(&mut Ctx)) -> bool {
+pub(super) fn in_session(
+    game: &mut Game,
+    other: u32,
+    why: &'static str,
+    f: impl FnOnce(&mut Ctx),
+) -> bool {
     let Some(sid) = game.session_of(other) else {
         return false;
     };

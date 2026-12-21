@@ -242,6 +242,8 @@ routes! {
     BossRushInfoReq => BossRushInfoRsp: abyss::boss_rush,
     AbyssTeamUpdateReq => AbyssTeamUpdateRsp: abyss::update_team,
     AbyssTeamSwitchReq => AbyssTeamSwitchRsp: abyss::switch_team,
+    AbyssAllServerRankReq => AbyssAllServerRankRsp: abyss::server_rank,
+    AbyssFriendRankReq => AbyssFriendRankRsp: abyss::friend_rank,
     AbyssQuestRewardReq => AbyssQuestRewardRsp: abyss::claim,
     SendActionReq => SendActionRsp: actions::send_action,
     ChangeNickNameReq => ChangeNickNameRsp: new_player::change_nick_name,

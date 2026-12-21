@@ -210,3 +210,38 @@ fn a_posters_most_stars() {
     assert_eq!(posters.max_star(12_200), 0, "no effect listed");
     assert_eq!(posters.max_star(1), 0, "no poster");
 }
+
+/// The abyss opens stage by stage: each names the one before it, in the permanent season and in
+/// every dated one, whose first stage waits for the permanent season's last.
+#[test]
+fn every_abyss_stage_follows_the_one_before() {
+    let data = game_data();
+    let permanent = (data.abyss.seasons.values())
+        .find(|s| s.start.is_none())
+        .unwrap();
+    assert_eq!((permanent.stages.len(), permanent.unlock), (12, None));
+    let last = permanent.stages.last().map(|s| s.dungeon);
+    assert_eq!(data.abyss.seasons.len(), 49);
+    for season in data.abyss.seasons.values() {
+        let mut before = None;
+        for stage in &season.stages {
+            let previous = data.dungeons[&stage.dungeon].previous;
+            assert_eq!(
+                previous, before,
+                "season {}, stage {}",
+                season.id, stage.dungeon
+            );
+            before = Some(stage.dungeon);
+        }
+        if season.id != permanent.id {
+            assert_eq!(season.unlock, last, "season {}", season.id);
+            let challenges: Vec<bool> = season.stages.iter().map(|s| s.challenge).collect();
+            assert_eq!(
+                challenges,
+                [false, false, false, true],
+                "season {}",
+                season.id
+            );
+        }
+    }
+}

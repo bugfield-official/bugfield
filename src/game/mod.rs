@@ -9,6 +9,7 @@
 pub mod aberrant;
 pub mod ability;
 pub mod abyss;
+pub mod abyss_ranks;
 pub mod achieve;
 pub mod actions;
 pub mod activity_quests;

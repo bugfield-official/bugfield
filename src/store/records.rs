@@ -134,6 +134,16 @@ impl Db {
             .collect()
     }
 
+    /// One record of every player who has it.
+    pub fn record_of_all(&self, system: System, kind: i64, id: i64) -> Result<Vec<(u32, Vec<u8>)>> {
+        let mut q = self.conn.prepare(&format!(
+            "SELECT player_id, data FROM {} WHERE kind=? AND id=?",
+            system.table()
+        ))?;
+        q.query_map([kind, id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
+    }
+
     pub fn put_record(
         &self,
         player_id: u32,

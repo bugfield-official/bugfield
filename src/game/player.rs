@@ -397,9 +397,10 @@ fn login_notices(ctx: &mut Ctx) {
     ctx.notify(&trees);
     let gifts = items::gift_count_notice(ctx);
     ctx.notify(&gifts);
+    let rank = super::abyss::title(ctx);
     ctx.notify(&pb::AbyssServerRankNotice {
         status: Status::Ok as i32,
-        ..Default::default()
+        rank,
     });
     ctx.notify(&pb::ModuleCloseNotice {
         status: Status::Ok as i32,

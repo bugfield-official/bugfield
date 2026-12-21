@@ -152,10 +152,10 @@ fn opened_chests(ctx: &Ctx, dungeon_id: u32) -> HashSet<u32> {
 const FINAL_BOX_IDS: u32 = 3_000_000;
 
 /// A resource stage may be played: its field opens it, the player has its level, and the stage
-/// before it was cleared. Other dungeons are not checked here.
+/// before it was cleared. An abyss stage: game::abyss. Other dungeons are not checked here.
 fn check_unlocked(ctx: &Ctx, d: &Dungeon) -> HandlerResult {
     if !d.is_resource() {
-        return Ok(());
+        return abyss::check_open(ctx, d);
     }
     ensure!(d.open, Status::DungeonUnlock, "stage {} is not open", d.id);
     let level = ctx.player.row.level;
@@ -307,6 +307,7 @@ pub fn operate(ctx: &mut Ctx, req: pb::DungeonOperateReq) -> HandlerResult {
         status: Status::Ok as i32,
         ..Default::default()
     };
+    ctx.session.abyss_tier = req.bonus_type;
     match Op::try_from(req.operate_type) {
         Ok(Op::Start) => ctx.session.run_started_ms = Some(now_ms()),
         Ok(Op::End) => {
