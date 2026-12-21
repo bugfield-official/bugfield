@@ -1,5 +1,6 @@
 //! Plaza likes: likes counted down, then TIPS_LIKES_NUM_LIMIT; a day's likes for each plaza,
-//! HomeLikesNum (10) plus the Making skill's extra likes; the plaza's count kept on its owner.
+//! HomeLikesNum (10) plus the Making skill's extra likes; the plaza's count kept on its owner;
+//! the players who gave most, shown to the owner.
 
 use bugfield::game::life::SKILLS;
 use bugfield::proto::pb::LifeType;
@@ -7,7 +8,8 @@ use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::{Db, PlayerRow, SceneRow, System};
 
 use crate::common::{
-    Client, Frame, enter_field, login, login_main, next_named, reply_named, server_with,
+    CHAR, Client, Frame, enter_field, login, login_main, next_named, reply_named, server_with,
+    wear_badge,
 };
 
 const PLAZA: u32 = 9999;
@@ -213,4 +215,141 @@ fn reports(notices: &[Frame]) -> Vec<pb::MailBriefData> {
         .filter_map(|f| f.msg::<pb::ReceiveMailNotice>().mail)
         .filter(|m| m.model_id == 11)
         .collect()
+}
+
+/// The likers the owner of the plaza is shown: who, and how many likes.
+async fn likers(c: &mut Client) -> Vec<(u32, u32)> {
+    let r: pb::GardenLikeRecordRsp = ask(c, &pb::GardenLikeRecordReq {}).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    r.record.iter().map(|l| (l.player_id, l.like_num)).collect()
+}
+
+/// Likes a player gave an owner's plaza on a game day.
+fn liked(db: &Db, player: u32, owner: u32, day: i64, likes: u32) {
+    let record = pb::GardenLikeRecordInfo {
+        player_id: owner,
+        like_num: likes,
+        ..Default::default()
+    };
+    let kind = 100_000 + day;
+    db.put_record(
+        player,
+        System::Gardens,
+        kind,
+        owner.into(),
+        &record.encode_to_vec(),
+    )
+    .unwrap();
+}
+
+/// The owner sees who liked their plaza: every day's likes of a player together, most first, with
+/// their name, picture and badge as they are now, online or not. Likes for another plaza and what
+/// else a player has on record about gardens do not count.
+#[tokio::test]
+async fn an_owner_sees_who_liked_their_plaza() {
+    let (srv, players) = server_with(&["owner", "visitor", "fan", "other"], |db, p| {
+        let id = |i: usize| p[i].player_id;
+        plaza_with_likes(db, id(0), STORED);
+        liked(db, id(2), id(0), 20_000, 7);
+        liked(db, id(2), id(0), 20_003, 9);
+        liked(db, id(3), id(2), 20_003, 50);
+        let info = pb::GardenBaseInfo::default().encode_to_vec();
+        db.put_record(id(3), System::Gardens, 0, id(0).into(), &info)
+            .unwrap();
+        db.set_name(id(2), "Biggest fan").unwrap();
+        db.set_head(id(2), 41_101).unwrap();
+        db.set_sign(id(2), "Hello").unwrap();
+        wear_badge(db, id(2), CHAR, 5_005);
+        db.set_head(id(1), 41_102).unwrap();
+        wear_badge(db, id(1), CHAR, 5_083);
+    })
+    .await;
+    let [visitor, fan, other] = [1, 2, 3].map(|i| players[i].0.player_id);
+    let (mut o, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(likers(&mut o).await, [(fan, 16)]);
+
+    let (mut v, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    visit(&mut v, &players[0].0).await;
+    for _ in 0..3 {
+        assert_eq!(like(&mut v).await.status, Status::Ok as i32);
+    }
+    let r: pb::GardenLikeRecordRsp = ask(&mut o, &pb::GardenLikeRecordReq {}).await;
+    let shown =
+        |player_id, name: &str, head, like_num, team_leader_badge| pb::GardenLikeRecordInfo {
+            player_id,
+            name: name.into(),
+            head,
+            like_num,
+            sign: String::new(),
+            team_leader_badge,
+        };
+    let online = &players[1].0.name;
+    assert_eq!(
+        r.record,
+        [
+            shown(fan, "Biggest fan", 41_101, 16, 5_005),
+            shown(visitor, online, 41_102, 3, 5_083),
+        ],
+        "offline and online"
+    );
+
+    assert_eq!(likers(&mut v).await, [], "nobody liked theirs");
+    let (mut f, _) = login(srv.gate, &players[2].0, &players[2].1).await;
+    assert_eq!(likers(&mut f).await, [(other, 50)]);
+}
+
+/// Likes given now join those of earlier days, may move the liker up, and stay after both log in
+/// again; a like refused counts for nothing.
+#[tokio::test]
+async fn new_likes_join_the_earlier_ones() {
+    let (srv, players) = server_with(&["owner", "visitor", "rival"], |db, p| {
+        plaza_with_likes(db, p[0].player_id, STORED);
+        liked(db, p[1].player_id, p[0].player_id, 20_000, 5);
+        liked(db, p[2].player_id, p[0].player_id, 20_000, 14);
+    })
+    .await;
+    let [visitor, rival] = [1, 2].map(|i| players[i].0.player_id);
+    let (mut o, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(likers(&mut o).await, [(rival, 14), (visitor, 5)]);
+
+    let (mut v, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    visit(&mut v, &players[0].0).await;
+    for _ in 0..10 {
+        assert_eq!(like(&mut v).await.status, Status::Ok as i32);
+    }
+    assert_eq!(like(&mut v).await.status, Status::TipsLikesNumLimit as i32);
+    let now = [(visitor, 15), (rival, 14)];
+    assert_eq!(likers(&mut o).await, now);
+
+    drop((o, v));
+    let (mut o, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(likers(&mut o).await, now, "kept");
+}
+
+/// A hundred are shown at most: those who gave most, of equal ones the lower player id.
+#[tokio::test]
+async fn a_hundred_likers_are_shown_at_most() {
+    let names: Vec<String> = (0..=103).map(|i| format!("p{i}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (srv, players) = server_with(&names, |db, p| {
+        for (i, liker) in p.iter().enumerate().skip(1) {
+            // 1, 2, 2, 3, 3 ... likes
+            liked(
+                db,
+                liker.player_id,
+                p[0].player_id,
+                20_000,
+                i as u32 / 2 + 1,
+            );
+        }
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let shown = likers(&mut c).await;
+    let mut all: Vec<(u32, u32)> = (players.iter().enumerate().skip(1))
+        .map(|(i, (p, _))| (p.player_id, i as u32 / 2 + 1))
+        .collect();
+    all.sort_by_key(|(player, likes)| (std::cmp::Reverse(*likes), *player));
+    assert_eq!(all.len(), 103);
+    assert_eq!(shown, all[..100]);
 }

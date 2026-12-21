@@ -3,7 +3,9 @@
 //!
 //!   DoLikesReq{} (in another player's plaza) -> {leftLikeNums: likes left for this plaza today,
 //!     likeNums: the plaza's likes now}; none left TIPS_LIKES_NUM_LIMIT; anywhere else BAD_REQ.
-//!   GardenLikeRecordReq -> no records.
+//!   GardenLikeRecordReq -> the players who liked the player's own plaza most, SHOWN at most, each
+//!     with all their likes for it, most first (of equal ones the lower player id), and their name,
+//!     picture and badge as they are now.
 //! The day's likes: GlobalConfig HomeLikesNum (10) and the Making skill that gives more (effect
 //! 20, "You can give N more Likes each day": 34300, +2 to +17), for each plaza (the client's text
 //! says a day; they run out per plaza); the days start at 04:00 server time.
@@ -22,10 +24,14 @@
 //! content "<visits>_<likes>", e.g. 43_183, kept 30 days, sent first thing after logging in), if
 //! anything happened.
 
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
+
 use prost::Message;
 
 use super::{
-    Ctx, HandlerResult, inventory, life, mail, others, periods, play_rewards, quests, refuse, scene,
+    Ctx, Game, HandlerResult, friend, inventory, life, mail, others, periods, play_rewards, quests,
+    refuse, scene,
 };
 use crate::gamedata::PLAZA;
 use crate::log::unix_now;
@@ -35,6 +41,8 @@ use crate::store::System;
 use crate::{ensure, log};
 
 const LIKES_DAY: i64 = 100_000;
+/// How many players the like records show.
+const SHOWN: usize = 100;
 /// The "visits and Likes" mail, and how long it is kept.
 const REPORT_MAIL: u32 = 11;
 const REPORT_KEEP_DAYS: u32 = 30;
@@ -168,11 +176,56 @@ fn store(ctx: &mut Ctx, likes: i64) {
 }
 
 pub fn records(ctx: &mut Ctx, _req: pb::GardenLikeRecordReq) -> HandlerResult {
-    ctx.reply(&pb::GardenLikeRecordRsp {
-        status: Status::Ok as i32,
-        record: vec![],
-    });
+    let owner = ctx.player.id();
+    let (store, sid, pkt) = (ctx.shared.store.clone(), ctx.session.id, ctx.pkt);
+    ctx.defer(
+        async move {
+            store
+                .call(move |db| db.records_under(System::Gardens, LIKES_DAY, owner.into()))
+                .await
+        },
+        move |game: &mut Game, given| {
+            let top = most_likes(given.unwrap_or_default());
+            game.with_ctx(sid, pkt, move |ctx| show_records(ctx, top));
+        },
+    );
     Ok(())
+}
+
+/// The players who gave most, from what each gave a day: (player, all their likes).
+fn most_likes(given: Vec<(u32, Vec<u8>)>) -> Vec<(u32, u32)> {
+    let mut by_player: BTreeMap<u32, u32> = BTreeMap::new();
+    for (player, day) in given {
+        let day = pb::GardenLikeRecordInfo::decode(day.as_slice()).unwrap_or_default();
+        *by_player.entry(player).or_default() += day.like_num;
+    }
+    let mut all: Vec<(u32, u32)> = by_player.into_iter().collect();
+    all.sort_by_key(|(_, likes)| Reverse(*likes));
+    all.truncate(SHOWN);
+    all
+}
+
+fn show_records(ctx: &mut Ctx, top: Vec<(u32, u32)>) {
+    let ids = top.iter().map(|(player, _)| *player).collect();
+    friend::cards(ctx, ids, move |ctx, cards| {
+        let record = (top.into_iter().zip(cards))
+            .filter_map(|((player_id, like_num), card)| {
+                let card = card?;
+                Some(pb::GardenLikeRecordInfo {
+                    player_id,
+                    name: card.nick_name,
+                    head: card.head,
+                    like_num,
+                    team_leader_badge: card.team_leader_badge,
+                    ..Default::default()
+                })
+            })
+            .collect();
+        ctx.reply(&pb::GardenLikeRecordRsp {
+            status: Status::Ok as i32,
+            record,
+        });
+    });
 }
 
 /// An online owner's reward for a like (game::play_rewards), shown alone.
