@@ -449,6 +449,7 @@ impl Game {
         if self.rounds.is_multiple_of(second_rounds) {
             self.close_unlogged();
             fireworks::due(self, crate::log::unix_now());
+            self.turn_weather();
         }
         if self.rounds.is_multiple_of(login_rounds) {
             player::renew_logins(self);
@@ -469,11 +470,15 @@ impl Game {
         }
         if self.rounds.is_multiple_of(tod_rounds) {
             self.world.broadcast(&scene::tod_notice());
-            let now = weather::now(&self.world.settings, crate::log::unix_now());
-            if now != self.weather {
-                self.weather = now;
-                self.world.tell_weather(&weather::change_notice(now));
-            }
+        }
+    }
+
+    /// Tells the players of a change of the weather, in the second it comes.
+    fn turn_weather(&mut self) {
+        let now = weather::now(&self.world.settings, crate::log::unix_now());
+        if now != self.weather {
+            self.weather = now;
+            self.world.tell_weather(&weather::change_notice(now));
         }
     }
 
