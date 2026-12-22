@@ -1,5 +1,5 @@
 use bugfield::game::gacha::{BEGINNER_PITY, HARD_PITY, Pools, Tier, hard_pity, tier};
-use bugfield::gamedata::gacha::{BEGINNER, LIMITED, REGULAR};
+use bugfield::gamedata::gacha::{BEGINNER, FullPick, LIMITED, REGULAR};
 use bugfield::store::PityRow;
 
 use crate::common::game_data;
@@ -189,6 +189,25 @@ fn banners_draw_from_the_game_s_pools() {
     assert_eq!((regular.cost_item, regular.ten_cost), (104, 10));
     let beginner = d.gacha.banner(1000).unwrap();
     assert_eq!((beginner.ten_cost, beginner.max_times), (8, Some(50)));
+}
+
+/// Regular Recruitment alone has a full pick: 300 pulls for any SSR Salvager its pity gives.
+#[test]
+fn one_banner_has_a_full_pick() {
+    let gacha = &game_data().gacha;
+    let with: Vec<_> = (gacha.banners.iter())
+        .filter_map(|b| Some((b.id, b.full_pick?)))
+        .collect();
+    let pick = FullPick {
+        pulls: 300,
+        pool: 500,
+    };
+    assert_eq!(with, [(2000, pick)]);
+    let now = bugfield::log::unix_now();
+    let choices = gacha.pool_items(pick.pool, now);
+    assert_eq!(choices.len(), 7);
+    let regular = gacha.banner(2000).unwrap();
+    assert_eq!(choices, Pools::of(game_data(), regular, now).ssr_salvager);
 }
 
 /// Under the luck buff the SSR Salvager rate gains the buff's 0.5 points (1% -> 1.5%), taken

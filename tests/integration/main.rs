@@ -39,6 +39,7 @@ mod fatigue;
 mod fireworks;
 mod fishing;
 mod friends;
+mod full_pick;
 mod furniture;
 mod gacha;
 mod gacha_news;

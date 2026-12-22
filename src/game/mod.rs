@@ -48,6 +48,7 @@ pub mod fishing;
 pub mod friend;
 pub mod friend_info;
 pub mod friendship;
+pub mod full_pick;
 pub mod furniture;
 pub mod gacha;
 pub mod gacha_news;

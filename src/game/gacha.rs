@@ -33,9 +33,8 @@
 //!     the main story and obtaining special commemorative Footage, it will automatically be
 //!     added to the Gacha pool."
 //!
-//! Rota Featured has rules of its own: game::rota.
-//!
-//! Not built: free pulls, full pick.
+//! Rota Featured has rules of its own: game::rota. The Salvager to choose after 300 pulls on
+//! Regular Recruitment: game::full_pick.
 
 use super::{
     Ctx, HandlerResult, PlayerState, buffs, collection, gacha_news, inventory, quests, refuse, rota,

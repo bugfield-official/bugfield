@@ -47,6 +47,16 @@ pub struct Banner {
     pub pools: Vec<u32>,
     /// BigGuaranteePoolID: where the hard pity draws (a limited banner's featured Salvager).
     pub guarantee_pool: Option<u32>,
+    pub full_pick: Option<FullPick>,
+}
+
+/// A Salvager to choose, once, for the pulls on a banner (OptionalNum, OptionalPoolID).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FullPick {
+    /// The pulls it takes.
+    pub pulls: u32,
+    /// The reward pool with the choices.
+    pub pool: u32,
 }
 
 impl Banner {
@@ -211,6 +221,8 @@ impl Gacha {
                 max_times: r.max_times.filter(|m| *m > 0),
                 pools: pools.get(&r.method1_id).cloned().unwrap_or_default(),
                 guarantee_pool: r.big_guarantee_pool_id,
+                full_pick: (r.optional_num.zip(r.optional_pool_id))
+                    .map(|(pulls, pool)| FullPick { pulls, pool }),
             })
             .collect();
         let tutorial = match items.global_numbers("Gacha_QuestUnlock").as_deref() {
@@ -280,6 +292,9 @@ struct InfoRow {
     max_times: Option<u32>,
     #[serde(rename = "BigGuaranteePoolID")]
     big_guarantee_pool_id: Option<u32>,
+    optional_num: Option<u32>,
+    #[serde(rename = "OptionalPoolID")]
+    optional_pool_id: Option<u32>,
     #[serde(rename = "NewUIGachaType", default)]
     new_ui_gacha_type: i32,
 }
