@@ -431,6 +431,7 @@ pub fn tell_offline(session: &mut super::Session, reason: pb::PlayerOfflineReaso
 pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerResult {
     super::fatigue::refill(ctx)?; // The day's points in the bag right after main data
     super::quests::owed_unlocks(ctx)?; // Features a quest finished before should have opened
+    super::atlas::owed(ctx)?; // What bought boxes did not give before
     super::quests::open_doors(ctx); // The fields' doors that past events' quests hold shut
     super::attachments::owed(ctx)?; // Weapon attachments quests finished before should have given
     super::challenge::owed(ctx); // Challenge times an imported account kept in its scenes

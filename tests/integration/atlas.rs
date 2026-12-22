@@ -423,3 +423,36 @@ async fn collectibles_goals_show_what_was_found_before() {
         Status::AbilityBadgeAchieveNotComplete as i32
     );
 }
+
+/// The rift coordinates' boxes give the item that opens their field's areas to investigate, also
+/// at the next login to a player who bought one that did not; a box of other pages gives none.
+#[tokio::test]
+async fn rift_boxes_open_their_fields_areas() {
+    const BEHAIM: (u32, u32, u32) = (2, 32, 100_001_502);
+    const SAKURABA: (u32, u32, u32) = (3, 33, 100_001_503);
+    let boxes = |page: u32| &game_data().atlas.pages[&page].boxes;
+    for (page, b, item) in [BEHAIM, SAKURABA, (4, 32, 100_001_504)] {
+        assert_eq!(boxes(page)[&b].items, [(item, 1)], "page {page}");
+    }
+    let (srv, players) = server_with(&["had", "bought", "none"], |db, rows| {
+        for (row, (page, b, _)) in rows.iter().zip([BEHAIM, SAKURABA, (PAGE, 33, 0)]) {
+            let info = pb::AbilityBadgePageInfo {
+                page,
+                is_reward: false,
+                active_box_ids: vec![b],
+            };
+            put(db, row.player_id, 0, page, &info);
+        }
+        give(db, rows[0].player_id, BEHAIM.2, 1);
+    })
+    .await;
+    for (player, want) in players.iter().zip([[1, 0], [0, 1], [0, 0]]) {
+        for again in [false, true] {
+            let (c, frames) = login(srv.gate, &player.0, &player.1).await;
+            let have = [BEHAIM.2, SAKURABA.2].map(|item| held(&frames, item));
+            assert_eq!(have, want, "{} again: {again}", player.0.name);
+            drop(c);
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+    }
+}

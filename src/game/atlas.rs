@@ -64,6 +64,21 @@ fn claimed(ctx: &Ctx, goal: u32) -> bool {
         .is_some()
 }
 
+/// At login, before main data: the items opening areas to investigate that the player's boxes hold
+/// and did not give when they were bought.
+pub fn owed(ctx: &mut Ctx) -> HandlerResult {
+    let data = ctx.shared.data.clone();
+    let opens = |item| (data.investigations.areas.values()).any(|a| a.needs == Some(item));
+    let bought: Vec<pb::AbilityBadgePageInfo> = ctx.player.records(System::AbilityBadges, PAGES);
+    let owed: Vec<(u32, i64)> = (bought.iter())
+        .filter_map(|info| Some((info, data.atlas.pages.get(&info.page)?)))
+        .flat_map(|(info, page)| info.active_box_ids.iter().filter_map(|b| page.boxes.get(b)))
+        .flat_map(|b| b.items.iter().copied())
+        .filter(|&(item, _)| opens(item) && ctx.player.count(item) == 0)
+        .collect();
+    inventory::grant(ctx, &owed).map(|_| ())
+}
+
 /// Collectibles goal kinds and the collection (ECollectionType) each counts.
 const COLLECTIBLES: [(Goal, Found); 8] = [
     (Goal::CollectFile12, Found::CollectFile),
