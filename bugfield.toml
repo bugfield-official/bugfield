@@ -107,6 +107,15 @@ off_season = [10, 40]
 standard = [25, 70]
 grades = [1, 5, 12, 22, 35, 25]
 
+# Investigations and gaps, in percent: how often a collected investigation uncovers a gap, and how
+# often a gap's reward has a season's key and a Recruit Ticket. perfect: the Starstones for
+# everything found in an area, an easy, a middle and a hard one. No client table holds them.
+[gaps]
+found_percent = 33.3
+perfect = [50, 100, 150]
+key_percent = 20
+ticket_percent = 10
+
 # The Photo Wall. When all photos together take max_mb megabytes, nothing more is uploaded until
 # some are deleted. The pictures are in var/photos and given out by the dispatch, reads_per_minute
 # to an address a minute (a list shows 20 small ones a page, and the game keeps those it has shown);

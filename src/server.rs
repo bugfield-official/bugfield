@@ -13,6 +13,7 @@ use crate::auth::service::AccountService;
 use crate::config::Settings;
 use crate::game::abyss_ranks::Rankings;
 use crate::game::banners::EventBanners;
+use crate::game::gaps::Gaps;
 use crate::game::world::Known;
 use crate::game::{Event, Game, Shared, World, photos, redeem};
 use crate::gamedata::GameData;
@@ -116,6 +117,11 @@ pub async fn start_with(
     let abyss = (abyss.into_iter())
         .filter_map(|(player, b)| Some((player, pb::AbyssInfo::decode(b.as_slice()).ok()?)));
     world.abyss = Rankings::new(&data.abyss, unix_now(), abyss);
+    let (found, open) = store
+        .call(|db| Ok((db.found_gaps()?, db.open_gaps()?)))
+        .await
+        .context("reading the gaps")?;
+    world.gaps = Gaps::new(found, open);
     let max_item = store
         .call(|db| db.max_item_id())
         .await

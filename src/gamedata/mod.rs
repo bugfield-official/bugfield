@@ -31,6 +31,7 @@ pub mod gathering;
 pub mod gift_bags;
 pub mod handbook;
 pub mod intimacy;
+pub mod investigations;
 pub mod items;
 pub mod life;
 pub mod mails;
@@ -181,6 +182,7 @@ pub struct GameData {
     pub dye: dye::Dye,
     /// What can be caught, with which tower, and what a release gives (game::pets).
     pub pets: pets::Pets,
+    pub investigations: investigations::Investigations,
     /// The Photo Wall's limits and prices (game::photos).
     pub photos: photos::PhotoRules,
     pub wishing: wishing::Wishing,
@@ -356,6 +358,7 @@ impl GameData {
             gacha: gacha::Gacha::load(dir, tz, &items)?,
             dye: dye::Dye::load(dir, &items)?,
             pets: pets::Pets::load(dir)?,
+            investigations: investigations::Investigations::load(dir, &items)?,
             photos: photos::PhotoRules::load(&items),
             wishing,
             side_jobs,

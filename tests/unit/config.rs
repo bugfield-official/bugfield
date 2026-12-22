@@ -49,6 +49,25 @@ fn the_odds_of_pets_are_checked() {
     }
 }
 
+/// [gaps]: a chance is a percentage and every perfect investigation pays; what is not set keeps
+/// its usual value.
+#[test]
+fn the_odds_of_gaps_are_checked() {
+    let gaps = load("[gaps]\nfound_percent = 100\n").unwrap().gaps;
+    assert_eq!((gaps.found_percent, gaps.perfect), (100.0, [50, 100, 150]));
+    assert_eq!((gaps.key_percent, gaps.ticket_percent), (20.0, 10.0));
+    for wrong in [
+        "found_percent = 101",
+        "key_percent = -1",
+        "ticket_percent = nan",
+        "perfect = [50, 0, 150]",
+        "perfect = [50, 100]",
+        "perfekt = [50, 100, 150]",
+    ] {
+        assert!(load(&format!("[gaps]\n{wrong}\n")).is_err(), "{wrong}");
+    }
+}
+
 /// [photos]: 2 GB in the server's own folder unless set; a bucket needs its place, name and key
 /// (found beside the settings); a name that is no setting is an error.
 #[test]

@@ -255,6 +255,8 @@ pub struct World {
     pub halls: super::game_hall::Parties,
     /// The abyss rankings and titles.
     pub abyss: super::abyss_ranks::Rankings,
+    /// The gaps found and opened, and who is in them.
+    pub gaps: super::gaps::Gaps,
     /// The last campfire id given.
     last_fire: u32,
 }

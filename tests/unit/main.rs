@@ -21,6 +21,7 @@ mod gate;
 mod handbook;
 mod http;
 mod inventory;
+mod investigations;
 mod life;
 mod limits;
 mod log;

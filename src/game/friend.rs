@@ -14,8 +14,6 @@
 //!                                and how they stand to the searcher; an empty search or a name
 //!                                no player has: PLAYER_NOT_FOUND
 //!   WishListByFriendIdReq     -> no wishes
-//!   SelfIntervalInitReq,
-//!   FriendIntervalInitReq     -> no "interval" (timed friend event) running
 
 use super::{Ctx, Game, HandlerResult, Refused, friendship, refuse};
 use crate::proto::{Message, Status, pb};
@@ -257,22 +255,6 @@ pub fn search(ctx: &mut Ctx, req: pb::FriendSearchReq) -> HandlerResult {
 
 pub fn wish_list(ctx: &mut Ctx, _req: pb::WishListByFriendIdReq) -> HandlerResult {
     ctx.reply(&pb::WishListByFriendIdRsp {
-        status: Status::Ok as i32,
-        ..Default::default()
-    });
-    Ok(())
-}
-
-pub fn self_interval(ctx: &mut Ctx, _req: pb::SelfIntervalInitReq) -> HandlerResult {
-    ctx.reply(&pb::SelfIntervalInitRsp {
-        status: Status::Ok as i32,
-        ..Default::default()
-    });
-    Ok(())
-}
-
-pub fn friend_interval(ctx: &mut Ctx, _req: pb::FriendIntervalInitReq) -> HandlerResult {
-    ctx.reply(&pb::FriendIntervalInitRsp {
         status: Status::Ok as i32,
         ..Default::default()
     });

@@ -54,6 +54,7 @@ pub mod gacha;
 pub mod gacha_news;
 pub mod game_coins;
 pub mod game_hall;
+pub mod gaps;
 pub mod garden;
 pub mod gathering;
 pub mod gear;
@@ -61,6 +62,7 @@ pub mod generic;
 pub mod growth;
 pub mod handbook;
 pub mod inventory;
+pub mod investigations;
 pub mod items;
 pub mod kill_drops;
 pub mod life;
@@ -545,6 +547,7 @@ impl Game {
             ctx.notify(&regular);
             let sign_ins = sign_in::data_notice(&ctx);
             ctx.notify(&sign_ins);
+            gaps::new_day(&mut ctx);
             // The event quests' openDay moved on too.
             let events = activity_quests::data_notice(&ctx);
             ctx.notify(&events);

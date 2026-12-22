@@ -35,6 +35,7 @@ pub struct Settings {
     pub fatigue: FatigueSettings,
     pub fragments: FragmentSettings,
     pub pets: PetSettings,
+    pub gaps: GapSettings,
     pub photos: PhotoSettings,
     pub log: LogSettings,
     /// Service name (dispatch, gate, clientlog, pay) -> address to listen on.
@@ -327,6 +328,50 @@ impl Default for FragmentSettings {
     }
 }
 
+/// Gaps ([gaps]; game::investigations, game::gaps; no client table holds them).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct GapSettings {
+    /// How often a collected investigation uncovers a gap, in percent.
+    pub found_percent: f64,
+    /// Starstones for everything found in an area: an easy, a middle and a hard one.
+    pub perfect: [i64; 3],
+    /// How often a gap also gives a season's key, and a Recruit Ticket, in percent.
+    pub key_percent: f64,
+    pub ticket_percent: f64,
+}
+
+impl Default for GapSettings {
+    fn default() -> Self {
+        Self {
+            found_percent: 33.3,
+            perfect: [50, 100, 150],
+            key_percent: 20.0,
+            ticket_percent: 10.0,
+        }
+    }
+}
+
+impl GapSettings {
+    fn checked(self) -> Result<Self> {
+        for (name, percent) in [
+            ("found_percent", self.found_percent),
+            ("key_percent", self.key_percent),
+            ("ticket_percent", self.ticket_percent),
+        ] {
+            anyhow::ensure!(
+                (0.0..=100.0).contains(&percent),
+                "[gaps] {name} must be from 0 to 100"
+            );
+        }
+        anyhow::ensure!(
+            self.perfect.iter().all(|&n| n > 0),
+            "[gaps] perfect must be three counts above 0"
+        );
+        Ok(self)
+    }
+}
+
 /// Catching pets ([pets]; game::pets; no client table holds them). A tower's two numbers are its
 /// chance in percent at the monster's full health and with none left; between them it rises
 /// evenly. The Quantum tower always catches.
@@ -437,6 +482,8 @@ struct Raw {
     #[serde(default)]
     pets: PetSettings,
     #[serde(default)]
+    gaps: GapSettings,
+    #[serde(default)]
     photos: PhotoSettings,
     #[serde(default)]
     log: LogSettings,
@@ -546,6 +593,7 @@ impl Settings {
             fatigue: raw.fatigue,
             fragments: raw.fragments,
             pets: raw.pets.checked()?,
+            gaps: raw.gaps.checked()?,
             photos: PhotoSettings {
                 bucket: raw.photos.bucket.map(|b| BucketSettings {
                     key: base.join(b.key),

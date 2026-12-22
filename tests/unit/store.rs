@@ -1,7 +1,7 @@
 use bugfield::auth::rules::new_token;
 use bugfield::store::{
-    Db, FIRST_ACCOUNT, FIRST_LABEL, FIRST_PLAYER_ID, PlayerRow, SCHEMA_VERSION, SceneRow,
-    StoreHandle, UnitOfWork,
+    Db, FIRST_ACCOUNT, FIRST_LABEL, FIRST_PLAYER_ID, FoundGap, GapMember, OpenGap, PlayerRow,
+    SCHEMA_VERSION, SceneRow, StoreHandle, UnitOfWork,
 };
 
 use crate::common::{insert_named_player, insert_player};
@@ -271,4 +271,50 @@ fn a_conversation_shows_its_newest_101_messages() {
         shown,
         "either way round"
     );
+}
+
+/// Gaps: one found a player, the newest; an open one with its members, the owner first; both go
+/// when asked, and a gap takes its members along.
+#[test]
+fn gaps_and_their_members_are_kept() {
+    let db = Db::open_in_memory().unwrap();
+    let [a, b, c] = ["a", "b", "c"].map(|n| insert_named_player(&db, n).player_id);
+    let found = |gap| FoundGap {
+        player_id: a,
+        gap,
+        until: 7,
+    };
+    db.put_found_gap(found(101)).unwrap();
+    db.put_found_gap(found(102)).unwrap();
+    assert_eq!(db.found_gaps().unwrap(), [found(102)]);
+    db.remove_found_gap(a).unwrap();
+    assert_eq!(db.found_gaps().unwrap(), []);
+
+    let member = |player_id, joined| GapMember {
+        player_id,
+        joined,
+        rewarded: false,
+    };
+    let mut gap = OpenGap {
+        owner: b,
+        opened: 5,
+        gap: 103,
+        finish: 100,
+        members: vec![member(b, 5)],
+    };
+    db.put_open_gap(&gap).unwrap();
+    gap.finish = 90;
+    gap.members.push(member(c, 6));
+    gap.members.push(member(a, 7));
+    gap.members[1].rewarded = true;
+    db.put_open_gap(&gap).unwrap();
+    let mut other = gap.clone();
+    other.opened = 6;
+    db.put_open_gap(&other).unwrap();
+    assert_eq!(db.open_gaps().unwrap(), [gap, other.clone()]);
+    db.remove_open_gap(b, 5).unwrap();
+    assert_eq!(db.open_gaps().unwrap(), [other]);
+    db.remove_open_gap(b, 6).unwrap();
+    db.remove_open_gap(b, 6).unwrap();
+    assert_eq!(db.open_gaps().unwrap(), []);
 }

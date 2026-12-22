@@ -1,8 +1,7 @@
-//! What the player has found and recorded: every item ever collected (the "new" marks),
-//! explorations (the handbook: game::handbook).
+//! What the player has found and recorded: every item ever collected (the "new" marks); the
+//! handbook: game::handbook.
 //!
 //!   GetCollectItemIdsReq      -> every item id the player ever collected
-//!   ExploreInitReq            -> the player's explorations (no activity explorations)
 //!   CollectingReq{itemId}     -> a field collectible picked up (a document, collectible, book,
 //!                                crystal...: CollectionItem) is recorded in the player's current
 //!                                scene, in that scene's collection of its type (SceneData
@@ -75,16 +74,6 @@ pub fn collected_items(ctx: &mut Ctx, _req: pb::GetCollectItemIdsReq) -> Handler
     ctx.reply(&pb::GetCollectItemIdsRsp {
         status: Status::Ok as i32,
         item_ids,
-    });
-    Ok(())
-}
-
-pub fn explores(ctx: &mut Ctx, _req: pb::ExploreInitReq) -> HandlerResult {
-    let explore = ctx.player.records(System::Explores, 0);
-    ctx.reply(&pb::ExploreInitRsp {
-        status: Status::Ok as i32,
-        explore,
-        activity_explore: vec![],
     });
     Ok(())
 }

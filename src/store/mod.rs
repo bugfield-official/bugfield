@@ -26,6 +26,7 @@ mod battle;
 pub mod board;
 pub mod chat;
 mod counters;
+mod gaps;
 mod handle;
 mod mail;
 mod notice;
@@ -41,6 +42,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
+pub use gaps::{FoundGap, GapMember, OpenGap};
 pub use handle::{StoreError, StoreHandle, UnitOfWork};
 pub use mail::OutboxMail;
 pub use notice::{NoticeRow, QueuedNotice};
@@ -91,6 +93,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0033_dungeon_objectives.sql"),
     include_str!("../../migrations/0034_redeem_codes.sql"),
     include_str!("../../migrations/0035_photo_wall.sql"),
+    include_str!("../../migrations/0036_gaps.sql"),
 ];
 
 /// The schema version this build creates and reads.

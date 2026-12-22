@@ -103,6 +103,7 @@ pub fn settings() -> Settings {
         log: Default::default(),
         photos: Default::default(),
         pets: Default::default(),
+        gaps: Default::default(),
         fragments: bugfield::config::FragmentSettings {
             stamina_percent: 0,
             fishing_percent: 0,
