@@ -10,8 +10,9 @@
 //!   weather is in SceneData.weatherType on entering a scene.
 //!
 //! With [world] rain_in_plaza_only the plazas alone have it and every other scene stays sunny: for
-//! a client whose rain is drawn as something that belongs to the plaza, as snow for Christmas.
+//! a client whose rain is drawn as something that belongs to the plaza, as snow for Christmas.  always_rain: to see it at any time.
 
+use crate::config::WorldSettings;
 use crate::proto::Status;
 use crate::proto::pb::{self, WeatherType};
 
@@ -48,32 +49,32 @@ pub fn hour_at(now_s: i64) -> i64 {
     game_seconds(now_s).div_euclid(HOUR)
 }
 
-/// The weather of a scene.
-pub fn of_scene(scene_id: u32, plaza_only: bool, now_s: i64) -> WeatherType {
-    if plaza_only && scene_id != PLAZA {
-        WeatherType::Sunny
-    } else {
-        now(now_s)
-    }
+/// Whether it rains in a scene in absolute game hour `h`.
+fn wet(settings: &WorldSettings, scene_id: u32, h: i64) -> bool {
+    (scene_id == PLAZA || !settings.rain_in_plaza_only) && (settings.always_rain || rainy(h))
 }
 
-/// The weather where it rains at all.
-pub fn now(now_s: i64) -> WeatherType {
-    if rainy(hour_at(now_s)) {
+/// The weather of a scene.
+pub fn of_scene(settings: &WorldSettings, scene_id: u32, now_s: i64) -> WeatherType {
+    if wet(settings, scene_id, hour_at(now_s)) {
         WeatherType::Rainy
     } else {
         WeatherType::Sunny
     }
 }
 
+/// The weather where it rains at all.
+pub fn now(settings: &WorldSettings, now_s: i64) -> WeatherType {
+    of_scene(settings, PLAZA, now_s)
+}
+
 /// This game hour and the 11 after, for a scene.
-pub fn forecast(scene_id: u32, plaza_only: bool, now_s: i64) -> Vec<pb::CommonParam> {
-    let wet = !plaza_only || scene_id == PLAZA;
+pub fn forecast(settings: &WorldSettings, scene_id: u32, now_s: i64) -> Vec<pb::CommonParam> {
     let h = hour_at(now_s);
     (h..h + FORECAST_HOURS)
         .map(|x| pb::CommonParam {
             int_value: x.rem_euclid(24),
-            string_value: if wet && rainy(x) { "1" } else { "0" }.into(),
+            string_value: if wet(settings, scene_id, x) { "1" } else { "0" }.into(),
             ..Default::default()
         })
         .collect()

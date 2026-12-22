@@ -29,11 +29,12 @@ async fn weather_in(c: &mut Client, scene_id: u32, label: u32) -> (i32, Vec<pb::
 /// With rain in the plaza only, a field is sunny whatever the hour, and the plaza has the weather.
 #[tokio::test]
 async fn a_field_stays_sunny_with_rain_in_the_plaza_only() {
+    let world = WorldSettings {
+        rain_in_plaza_only: true,
+        ..settings().world
+    };
     let set = Settings {
-        world: WorldSettings {
-            rain_in_plaza_only: true,
-            ..settings().world
-        },
+        world: world.clone(),
         ..settings()
     };
     let db = Db::open_in_memory().unwrap();
@@ -42,12 +43,12 @@ async fn a_field_stays_sunny_with_rain_in_the_plaza_only() {
     let (field, forecast) = weather_in(&mut c, 1, 0).await;
     assert_eq!(field, pb::WeatherType::Sunny as i32);
     assert!(forecast.iter().all(|h| h.string_value == "0"));
-    let before = weather::now(unix_now()) as i32;
+    let before = weather::now(&world, unix_now()) as i32;
     let (plaza, forecast) = weather_in(&mut c, 9999, players[0].0.label).await;
-    let after = weather::now(unix_now()) as i32;
+    let after = weather::now(&world, unix_now()) as i32;
     assert!([before, after].contains(&plaza));
     let told: Vec<_> = forecast.iter().map(|h| h.string_value.as_str()).collect();
-    let due = weather::forecast(9999, false, unix_now());
+    let due = weather::forecast(&world, 9999, unix_now());
     let due: Vec<_> = due.iter().map(|h| h.string_value.as_str()).collect();
     // The hour may turn in between.
     assert!(told == due || told[1..] == due[..11], "{told:?}, {due:?}");

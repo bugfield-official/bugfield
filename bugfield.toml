@@ -60,6 +60,7 @@ tick_ms = 250            # Movement is relayed in rounds this far apart (4 a sec
 view_every = 4           # Who sees whom is worked out again every this many rounds (1 s)
 tod_every_s = 61         # How often the time of day is pushed
 stage_always_open = false  # true: the stage scene at any hour
+always_rain = false      # true: rain without a break, to see it at any time
 rain_in_plaza_only = false # true: every other scene stays sunny (rain drawn as snow for Christmas)
 fireworks = true         # Two fireworks parties an evening over the plazas, with reminders
 fireworks_ahead_s = 0    # Their clock runs ahead, to see one at another time of the day

@@ -107,7 +107,7 @@ pub fn scene_b(ctx: &mut Ctx, req: pb::GenericSceneBReq) -> HandlerResult {
                 .world
                 .location(ctx.player.id())
                 .map_or(PLAZA, |(scene, _)| scene);
-            weather::forecast(scene_id, ctx.world.settings.rain_in_plaza_only, unix_now())
+            weather::forecast(&ctx.world.settings, scene_id, unix_now())
         }
         id => return not_built("GenericSceneBReq", id, &req.params, &req.param_map),
     };

@@ -335,6 +335,7 @@ impl Game {
         world: World,
     ) -> (Self, mpsc::Receiver<Event>, mpsc::Sender<Event>) {
         let (tx, rx) = mpsc::channel(EVENT_QUEUE);
+        let weather = weather::now(&world.settings, crate::log::unix_now());
         (
             Self {
                 shared,
@@ -346,7 +347,7 @@ impl Game {
                 late_mail: Vec::new(),
                 rounds: 0,
                 fireworks_seen: None,
-                weather: weather::now(crate::log::unix_now()),
+                weather,
             },
             rx,
             tx,
@@ -468,7 +469,7 @@ impl Game {
         }
         if self.rounds.is_multiple_of(tod_rounds) {
             self.world.broadcast(&scene::tod_notice());
-            let now = weather::now(crate::log::unix_now());
+            let now = weather::now(&self.world.settings, crate::log::unix_now());
             if now != self.weather {
                 self.weather = now;
                 self.world.tell_weather(&weather::change_notice(now));
