@@ -5,6 +5,7 @@
 //!     shop that is closed, or unknown, answers OK with no grids.
 //!   ShopBuyReq(shop, grid, count, item) -> ShopBuyRsp: the grid after the purchase and the
 //!     items gained; then a PackNotice with the new totals (the price spent, the item gained).
+//!     A gift pack is opened as it is bought: what it holds is gained, never the pack.
 //! Rules from the table: a grid sells its first-purchase pool until the player's first buy; a
 //! pool with several items offers one, picked per refresh period and kept; at most BuyMaxCount
 //! per period (a day from 00:00, a week from Monday 04:00, a month from the 1st 04:00, server
@@ -18,7 +19,7 @@
 //! (inventory::payment).
 
 use super::periods::Period;
-use super::{Ctx, HandlerResult, inventory, quests, refuse};
+use super::{Ctx, HandlerResult, inventory, items, quests, refuse};
 use crate::ensure;
 use crate::gamedata::shop::{Grid, PRICE_PER_RHOMBITE, PoolItem, RHOMBITE, Shop};
 use crate::log;
@@ -207,7 +208,11 @@ pub fn buy(ctx: &mut Ctx, req: pb::ShopBuyReq) -> HandlerResult {
         }
         None => (0, 0),
     };
-    let mut gains = vec![(item.item_id, i64::from(item.num) * i64::from(n))];
+    let num = i64::from(item.num) * i64::from(n);
+    let mut gains = match data.gift_bags.get(&item.item_id) {
+        Some(pack) => items::opened(ctx, pack, num),
+        None => vec![(item.item_id, num)],
+    };
     if let Some((bonus, num)) = item.bonus {
         gains.push((bonus, i64::from(num) * i64::from(n)));
     }

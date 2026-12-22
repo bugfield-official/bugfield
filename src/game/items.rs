@@ -33,6 +33,7 @@ use super::{
     rolls, stamina,
 };
 use crate::ensure;
+use crate::gamedata::gift_bags::GiftBag;
 use crate::log::unix_now;
 use crate::proto::Status;
 use crate::proto::pb::{self, EBagItemTag as Tag};
@@ -92,10 +93,7 @@ pub fn use_item(ctx: &mut Ctx, req: pb::ItemUseReq) -> HandlerResult {
         let mut costs = vec![(id, num)];
         costs.extend(bag.key.map(|(k, n)| (k, n * num)));
         inventory::spend(ctx, &costs)?;
-        (0..num)
-            .flat_map(|_| bag.pools.iter())
-            .flat_map(|p| rolls::reward(ctx, *p))
-            .collect()
+        opened(ctx, &bag, num)
     } else if let Some(potion) = ctx.data().potions.get(id) {
         inventory::spend(ctx, &[(id, num)])?;
         ctx.reply(&pb::ItemUseRsp {
@@ -127,6 +125,14 @@ pub fn use_item(ctx: &mut Ctx, req: pb::ItemUseReq) -> HandlerResult {
         quests::on(ctx, quests::Event::Restored(restored));
     }
     Ok(())
+}
+
+/// What so many gift bags hold, each of their pools rolled for each.
+pub(super) fn opened(ctx: &Ctx, bag: &GiftBag, num: i64) -> Vec<(u32, i64)> {
+    (0..num)
+        .flat_map(|_| bag.pools.iter())
+        .flat_map(|p| rolls::reward(ctx, *p))
+        .collect()
 }
 
 pub fn gift_friend(ctx: &mut Ctx, req: pb::UseItemFriendIntimacyReq) -> HandlerResult {

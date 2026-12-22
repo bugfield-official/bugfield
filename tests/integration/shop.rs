@@ -215,6 +215,44 @@ async fn other_real_money_products_cost_rhombites() {
     );
 }
 
+/// A gift pack bought is open: the reply and the bag have what it holds, never the pack. The Daily
+/// Free Gift Pack holds 1000 gold, 2 Small Energy Drinks and 2 Heartfelt Candies, once a day.
+#[tokio::test]
+async fn gift_packs_open_as_they_are_bought() {
+    const DAILY: u32 = 6_020_010;
+    const HOLDS: [(u32, i64); 3] = [(101, 1000), (190, 2), (1501, 2)];
+    let (srv, players) = server_with(&["a"], |db, p| give(db, p[0].player_id, 1501, 3)).await;
+    let (row, token) = &players[0];
+    let (mut c, before) = login(srv.gate, row, token).await;
+    let daily = pb::ShopBuyReq {
+        shop_id: 400,
+        grid_id: 1,
+        buy_times: 1,
+        item_id: DAILY,
+    };
+    c.send(&daily).await;
+    let r: pb::ShopBuyRsp = next_named(&mut c, "ShopBuyRsp").await.msg();
+    let bag: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    assert_eq!(
+        (r.status, r.grids.unwrap().buy_times),
+        (Status::Ok as i32, 1)
+    );
+    let gained = pb::PackNotice {
+        items: r.items,
+        ..Default::default()
+    };
+    let mut gained = counts(&gained);
+    gained.sort_unstable();
+    assert_eq!(gained, HOLDS);
+    let mut totals = counts(&bag);
+    totals.sort_unstable();
+    let want = HOLDS.map(|(item, n)| (item, held(&before, item) + n));
+    assert_eq!(totals, want, "the pack is not among them");
+    c.send(&daily).await;
+    let r: pb::ShopBuyRsp = next_named(&mut c, "ShopBuyRsp").await.msg();
+    assert_eq!(r.status, Status::ShopGridBuyNumLimit as i32);
+}
+
 /// Starstones short of a price are made up with rhombites, one each: ten recruit tickets
 /// (shop 500, 150 starstones each) with 900 starstones take those and 600 rhombites; with too
 /// few rhombites as well, ITEM_NOT_ENOUGH and nothing is spent.
