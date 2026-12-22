@@ -305,7 +305,7 @@ pub fn card(ctx: &Ctx) -> pb::ScenePlayer {
         avatar_frame: p.profile.appearance.map_or(0, |a| a.avatar_frame),
         phone_case: p.profile.phone_case,
         vehicle_item_id: vehicles::in_hand(ctx.data(), &team),
-        abyss_rank: super::abyss::title(ctx),
+        abyss_rank: super::abyss::shown_title(ctx),
         team: Some(team),
         food_buff_ids: super::buffs::food_buff_ids(ctx),
         global_buff_ids: super::buffs::global_buff_ids(ctx),

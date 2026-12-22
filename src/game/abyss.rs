@@ -38,8 +38,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::{
-    Ctx, Game, HandlerResult, PlayerState, character, dungeon, friend, inventory, others, quests,
-    refuse, rolls, scene,
+    Ctx, Game, HandlerResult, PlayerState, character, dungeon, friend, inventory, others, profile,
+    quests, refuse, rolls, scene,
 };
 use crate::ensure;
 use crate::gamedata::abyss::Season;
@@ -282,11 +282,24 @@ fn show_title(ctx: &mut Ctx, rank: u32) {
         status: Status::Ok as i32,
         rank,
     });
+    show_title_to_others(ctx);
+}
+
+/// Tells those who see the player of the title they are shown now.
+pub fn show_title_to_others(ctx: &mut Ctx) {
     let changed = pb::ScenePlayer {
-        abyss_rank: rank,
+        abyss_rank: shown_title(ctx),
         ..Default::default()
     };
     scene::announce_change(ctx, SceneActionType::UpdateAbyssRank, changed);
+}
+
+/// The title on the player's scene card: none while they hide it.
+pub fn shown_title(ctx: &Ctx) -> u32 {
+    if profile::hides(ctx, pb::HideType::AbyssRankType) {
+        return 0;
+    }
+    title(ctx)
 }
 
 /// The player's title: their rank among the best of Extreme, 0 for none.

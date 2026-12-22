@@ -852,6 +852,46 @@ async fn titles_follow_the_extreme_ranking() {
     assert_eq!(title_at_login(&frames), 3, "c was offline");
 }
 
+/// A hidden title is gone for others, for those who come later too, while its owner still has
+/// it; a rank won meanwhile stays hidden until the title is shown again.
+#[tokio::test]
+async fn a_hidden_title_is_not_shown() {
+    let (season, [one, two, three], _) = ranked_season();
+    let (srv, players) = server_with(&["best", "watcher", "later"], |db, p| {
+        cleared(db, p[0].player_id, &[(PERMANENT, 100, LAST, 1)]);
+        cleared(
+            db,
+            p[0].player_id,
+            &[one, two, three].map(|s| (season, 0, s, 60_000)),
+        );
+    })
+    .await;
+    let best = players[0].0.player_id;
+    let (mut a, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(title_at_login(&frames), 1);
+    enter(&mut a).await;
+    let (mut b, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    let rank_of = |shown: Vec<pb::ScenePlayer>| {
+        let card = shown.into_iter().find(|p| p.player_id == best);
+        card.unwrap().abyss_rank
+    };
+    assert_eq!(rank_of(enter(&mut b).await), 1);
+
+    let hide_type = pb::HideType::AbyssRankType as i32;
+    a.send(&pb::ChangeHideTypeReq { hide_type }).await;
+    assert_eq!(title_change(&mut b).await, (best, 0));
+    let (mut c, _) = login(srv.gate, &players[2].0, &players[2].1).await;
+    assert_eq!(rank_of(enter(&mut c).await), 0);
+    a.send(&pb::ChangeHideTypeReq { hide_type }).await;
+    assert_eq!(title_change(&mut b).await, (best, 1));
+
+    a.send(&pb::ChangeHideTypeReq { hide_type }).await;
+    assert_eq!(title_change(&mut b).await, (best, 0));
+    drop(a);
+    let (_a, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(title_at_login(&frames), 1, "the owner is still told");
+}
+
 /// Enters the field's public channel: the players shown there.
 async fn enter(c: &mut Client) -> Vec<pb::ScenePlayer> {
     auto_join(c, true).await;

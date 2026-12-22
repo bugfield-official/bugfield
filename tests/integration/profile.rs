@@ -1,10 +1,13 @@
 //! The profile card: the pictures a player has (UnlockHeadListReq), choosing one
-//! (ChangeHeadReq) and the status line (ChangeSignReq), and how others see them afterwards.
+//! (ChangeHeadReq), the status line (ChangeSignReq), background, phone case, gender and what is
+//! hidden, and how others see them afterwards.
 
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::Db;
 
-use crate::common::{SECOND, game_data, give, login_main, next_named, server_with};
+use crate::common::{
+    SECOND, enter_field, game_data, give, login_main, next_named, server_with, try_named,
+};
 
 /// The picture every account has (Head 41101, no condition).
 const FREE: u32 = 41_101;
@@ -510,4 +513,141 @@ async fn bought_look_items_unlock_at_once() {
         (Status::Ok as i32, 8_302)
     );
     assert_eq!(change_badge(&mut c, badge(5_018)).await, Status::Ok as i32);
+}
+
+/// The Silver Case and another phone case.
+const CASE: u32 = 7000;
+const OTHER_CASE: u32 = 7006;
+
+async fn change_case(c: &mut crate::common::Client, phone_case: u32) -> (i32, u32) {
+    c.send(&pb::ChangePhoneCaseReq { phone_case }).await;
+    let r: pb::ChangePhoneCaseRsp = next_named(c, "ChangePhoneCaseRsp").await.msg();
+    (r.status, r.phone_case)
+}
+
+async fn change_sex(c: &mut crate::common::Client, sex: i32) -> (i32, i32) {
+    c.send(&pb::ChangePlayerSexReq { sex }).await;
+    let r: pb::ChangePlayerSexRsp = next_named(c, "ChangePlayerSexRsp").await.msg();
+    (r.status, r.sex)
+}
+
+async fn toggle(c: &mut crate::common::Client, hide_type: i32) -> (i32, u32) {
+    c.send(&pb::ChangeHideTypeReq { hide_type }).await;
+    let r: pb::ChangeHideTypeRsp = next_named(c, "ChangeHideTypeRsp").await.msg();
+    (r.status, r.hide_value)
+}
+
+/// The next phone case a player sees change: whose, and which.
+async fn case_seen(c: &mut crate::common::Client) -> Option<(u32, u32)> {
+    while let Some(f) = try_named(c, "ServerSceneSyncDataNotice", 300).await {
+        for d in f.msg::<pb::ServerSceneSyncDataNotice>().data {
+            for s in d.server_data {
+                if s.action_type == pb::SceneActionType::UpdatePhoneCase as i32 {
+                    return Some((d.player_id, s.player.unwrap().phone_case));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// A held phone case is taken, seen by everyone around, on the card and after a new login; what
+/// is no phone case or not held changes nothing.
+#[tokio::test]
+async fn change_phone_case() {
+    let (srv, players) = server_with(&["me", "friend"], |db, ps| {
+        give(db, ps[0].player_id, CASE, 1);
+        give(db, ps[0].player_id, OTHER_CASE, 1);
+        give(db, ps[0].player_id, FRAME, 1);
+    })
+    .await;
+    let (me, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, me, token).await;
+    let (channel, _) = enter_field(&mut c).await;
+    let (mut f, _, _) = login_main(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(enter_field(&mut f).await.0, channel);
+
+    for case in [CASE, OTHER_CASE] {
+        assert_eq!(change_case(&mut c, case).await, (Status::Ok as i32, case));
+        assert_eq!(case_seen(&mut c).await, Some((me.player_id, case)));
+        assert_eq!(case_seen(&mut f).await, Some((me.player_id, case)));
+    }
+    for (id, status) in [
+        (0, Status::CfgNotFound),
+        (FRAME, Status::CfgNotFound),
+        (12_345, Status::CfgNotFound),
+        (7001, Status::ItemNotEnough),
+    ] {
+        assert_eq!(change_case(&mut c, id).await.0, status as i32, "case {id}");
+    }
+    assert_eq!(case_seen(&mut f).await, None);
+    assert_eq!(card(&mut f, me.player_id).await.phone_case, OTHER_CASE);
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, me, token).await;
+    assert_eq!(main.phone_case, OTHER_CASE);
+}
+
+#[tokio::test]
+async fn change_gender() {
+    let (srv, players) = server_with(&["me", "friend"], |_, _| {}).await;
+    let (me, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, me, token).await;
+    let (mut f, _, _) = login_main(srv.gate, &players[1].0, &players[1].1).await;
+    for sex in [2, 0, 1, 1] {
+        assert_eq!(change_sex(&mut c, sex).await, (Status::Ok as i32, sex));
+        assert_eq!(card(&mut f, me.player_id).await.sex, sex);
+    }
+    for sex in [3, -1] {
+        assert_eq!(change_sex(&mut c, sex).await.0, Status::BadReq as i32);
+    }
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, me, token).await;
+    assert_eq!(main.sex, 1);
+}
+
+/// Each request turns it: hidden, the card has no birthday; shown again, it has.
+#[tokio::test]
+async fn hide_the_birthday() {
+    let born = pb::PlayerMainDataRsp {
+        birthday: "2000-02-29".into(),
+        ..Default::default()
+    };
+    let (srv, players) = server_with(&["me", "friend"], |db, ps| {
+        let profile = born.encode_to_vec();
+        db.set_profile(ps[0].player_id, &profile).unwrap();
+    })
+    .await;
+    let (me, token) = &players[0];
+    let (mut f, _, _) = login_main(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(card(&mut f, me.player_id).await.birthday, born.birthday);
+    for hidden in [true, false, true] {
+        let (mut c, main, _) = login_main(srv.gate, me, token).await;
+        assert_eq!(main.is_hide_birthday, !hidden, "kept from the last login");
+        c.send(&pb::ChangeIsHideBirthdayReq {}).await;
+        let r: pb::ChangeIsHideBirthdayRsp =
+            next_named(&mut c, "ChangeIsHideBirthdayRsp").await.msg();
+        assert_eq!(r.status, Status::Ok as i32);
+        let want = if hidden { "" } else { &born.birthday };
+        assert_eq!(card(&mut f, me.player_id).await.birthday, want);
+    }
+}
+
+/// Parts of the card hidden one by one and shown again; the card tells which, now and after a
+/// new login.
+#[tokio::test]
+async fn hide_parts_of_the_card() {
+    let (srv, players) = server_with(&["me", "friend"], |_, _| {}).await;
+    let (me, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, me, token).await;
+    let (mut f, _, _) = login_main(srv.gate, &players[1].0, &players[1].1).await;
+    for (part, hidden) in [(1, 1), (2, 3), (4, 7), (1, 6), (4, 2), (1, 3)] {
+        assert_eq!(toggle(&mut c, part).await, (Status::Ok as i32, hidden));
+        assert_eq!(card(&mut f, me.player_id).await.hide_value, hidden);
+    }
+    for part in [0, 3, 7, 8, -1] {
+        assert_eq!(toggle(&mut c, part).await.0, Status::BadReq as i32);
+    }
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, me, token).await;
+    assert_eq!(main.hide_value, 3);
 }
