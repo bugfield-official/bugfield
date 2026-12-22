@@ -10,8 +10,12 @@
 //!
 //! Aberrant Fields (EMissionType Dungeon) list their objectives (DungeonQuest: Achieve
 //! conditions counted in that field); completing every one of them pays the field's RewardID.
+//!
+//! An event's dungeon is entered from an NPC in the plaza (NPC.json: the function that opens it),
+//! which stands there between two times: the dungeon runs with it.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
@@ -19,6 +23,7 @@ use serde::Deserialize;
 
 use super::quests::{Condition, load_conditions};
 use super::rows;
+use super::shop::parse_time;
 use crate::proto::pb::{EAchieveCondition, EMissionType};
 
 #[derive(Debug, Clone)]
@@ -56,6 +61,21 @@ pub struct Dungeon {
     pub coins: u32,
     /// An Aberrant Field's objectives (DungeonQuest), in their table order; empty for others.
     pub objectives: Vec<Objective>,
+    /// When an event's dungeon runs; None for a dungeon that is always there.
+    pub event: Option<Event>,
+}
+
+/// The time an event's dungeon runs, both ends included (unix seconds).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Event {
+    pub opens: i64,
+    pub closes: i64,
+}
+
+impl Event {
+    pub fn open_at(&self, now: i64) -> bool {
+        (self.opens..=self.closes).contains(&now)
+    }
 }
 
 /// An Aberrant Field objective: an Achieve condition counted in its field.
@@ -86,13 +106,17 @@ impl Dungeon {
         self.mission == EMissionType::ResourceDungeon as u32
     }
 
-    /// What an Aberrant Field's chest (by index) is and the pool it pays (`chest_pool`).
+    /// What a chest of this dungeon (by index) is and the pool it pays: an event's dungeon's own
+    /// (`gingerbread_house_pool`), else an Aberrant Field's (`chest_pool`).
     ///
     /// The field's chests in the open and its sealed ones pay their kind's pools in the order of
     /// their variants: the k-th lowest pays pool k (a field's variants run 1, 2, ..., except for
     /// Dream City's open chests 1, 3, 4 and sealed 1, 3).
     pub fn chest_pool(&self, kinds: &DungeonChests, index: usize) -> Option<(DungeonChest, u32)> {
         let kind = kinds.kind(*self.chests.get(index)?)?;
+        if self.id == GINGERBREAD_HOUSE {
+            return Some((kind, gingerbread_house_pool(kind)?));
+        }
         let rank = |variant: u32, of_kind: fn(DungeonChest) -> Option<u32>| {
             let lower = (self.chests.iter())
                 .filter_map(|&b| kinds.kind(b).and_then(of_kind))
@@ -215,14 +239,17 @@ fn three() -> usize {
 /// A chest inside an Aberrant Field (EMissionType Dungeon), by what it pays.
 ///
 /// The levels place chests whose ids (TreasureBox.json NewTreasureBoxRewardType) name the kind:
-/// DungeonBoss the boss chest, DungeonSpecial the hidden chest, DungeonNormal one of the
-/// others: ...1VV in the open, ...2VV inside a sealed chest. The levels copy chest ids from
+/// DungeonBoss the boss chest, DungeonSpecial the hidden chest, Activity the one an event's
+/// ticket pays for, DungeonNormal one of the others: ...1VV in the open, ...2VV inside a sealed
+/// chest (an event dungeon's say it by their level: `SEALED_EVENT_CHESTS`). The levels copy chest ids from
 /// field to field, so a chest's own dungeon digits are not trusted: its pool follows the
 /// dungeon the player is in (`chest_pool`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DungeonChest {
     Boss,
     Hidden,
+    /// Back on every visit; opening it costs the dungeon's ItemID x ItemNum.
+    Ticket,
     Normal(u32),
     Sealed(u32),
 }
@@ -230,6 +257,7 @@ pub enum DungeonChest {
 /// ETreasureBoxRewardType values.
 const DUNGEON_NORMAL: u32 = 1;
 const DUNGEON_BOSS: u32 = 2;
+const ACTIVITY: u32 = 3;
 const DUNGEON_SPECIAL: u32 = 4;
 
 /// Every chest id that may stand in a dungeon, by kind.
@@ -265,6 +293,15 @@ fn kind(box_id: u32, reward_type: u32) -> Option<DungeonChest> {
     match reward_type {
         DUNGEON_BOSS => Some(DungeonChest::Boss),
         DUNGEON_SPECIAL => Some(DungeonChest::Hidden),
+        ACTIVITY => Some(DungeonChest::Ticket),
+        DUNGEON_NORMAL if EVENT_CHESTS.contains(&box_id) => {
+            let variant = box_id % 100;
+            Some(if SEALED_EVENT_CHESTS.contains(&box_id) {
+                DungeonChest::Sealed(variant)
+            } else {
+                DungeonChest::Normal(variant)
+            })
+        }
         // ... 1VV in the open, ... 2VV sealed (2 D 1VV in worlds 1-3, 5 11II 1VV in world 5).
         DUNGEON_NORMAL if box_id >= 10_000_000 => {
             let variant = box_id % 100;
@@ -274,6 +311,39 @@ fn kind(box_id: u32, reward_type: u32) -> Option<DungeonChest> {
                 _ => None,
             }
         }
+        _ => None,
+    }
+}
+
+/// Snow Dome Gingerbread House, the Christmas dungeon.
+pub const GINGERBREAD_HOUSE: u32 = 9_600_106;
+/// The chests of the events' dungeons (96001DDVV, by dungeon and variant).
+const EVENT_CHESTS: Range<u32> = 960_010_000..960_020_000;
+/// Those that stand inside a sealed chest.
+const SEALED_EVENT_CHESTS: [u32; 2] = [960_010_601, 960_010_602];
+
+/// The reward pool a chest of the Gingerbread House pays (its pool 5040508 is for its
+/// objectives).
+fn gingerbread_house_pool(chest: DungeonChest) -> Option<u32> {
+    match chest {
+        DungeonChest::Sealed(_) => Some(5_040_504), // 10 Santa hats
+        DungeonChest::Normal(_) => Some(5_040_505), // 3 to 5 Snowballs
+        DungeonChest::Hidden => Some(5_040_506),    // the Snowdome Bell
+        DungeonChest::Ticket => Some(5_040_507),    // 7 to 15 Santa hats
+        DungeonChest::Boss => None,
+    }
+}
+
+/// How many snowmen stand in the Gingerbread House to be broken, on every visit.
+pub const SNOWMEN: u32 = 14;
+
+/// The reward pool of a snowman's drop, by the GamePlayRewardReq rewardId the client asks for
+/// it with.
+pub fn snowman_drop(reward_id: u32) -> Option<u32> {
+    match reward_id {
+        1102 => Some(5_040_501), // 6,666 gold
+        1103 => Some(5_040_502), // a Santa hat
+        1104 => Some(5_040_503), // a Snowball
         _ => None,
     }
 }
@@ -303,6 +373,7 @@ pub fn chest_pool(dungeon_id: u32, chest: DungeonChest) -> Option<u32> {
         DungeonChest::Hidden => {
             Some(3_000_000 + (dungeon_id / 10_000 - 1) * 100 + dungeon_id % 100)
         }
+        DungeonChest::Ticket => None,
         DungeonChest::Normal(v) => (1..=9).contains(&v).then_some(family + 50 + v),
         DungeonChest::Sealed(v) => (1..=9).contains(&v).then_some(family + 60 + v),
     }
@@ -326,7 +397,51 @@ struct FieldRow {
     coins: u32,
 }
 
-pub fn load(dir: &Path) -> Result<HashMap<u32, Dungeon>> {
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct NpcRow {
+    #[serde(rename = "ID")]
+    id: u32,
+    opening_time: Option<String>,
+    closing_time: Option<String>,
+    #[serde(default)]
+    funcs: Vec<NpcFunction>,
+}
+
+#[derive(Deserialize)]
+struct NpcFunction {
+    #[serde(rename = "NewNPCFunction", default)]
+    kind: u32,
+    #[serde(rename = "SubMeterID", default)]
+    target: u32,
+}
+
+/// NewNPCFunction: opens the dungeon SubMeterID.
+const OPENS_DUNGEON: u32 = 21;
+
+/// When each event's dungeon runs: while the NPC that opens it stands in the plaza.
+fn events(dir: &Path, tz: i64) -> Result<HashMap<u32, Event>> {
+    let mut events = HashMap::new();
+    for npc in rows::<NpcRow>(dir, "NPC.json", "Info")? {
+        let opened = npc.funcs.iter().filter(|f| f.kind == OPENS_DUNGEON);
+        for dungeon in opened.map(|f| f.target) {
+            let time = |text: &Option<String>| {
+                let time = text.as_deref().and_then(|t| parse_time(t, tz));
+                time.with_context(|| format!("NPC {}: no time for dungeon {dungeon}", npc.id))
+            };
+            let event = Event {
+                opens: time(&npc.opening_time)?,
+                closes: time(&npc.closing_time)?,
+            };
+            events.insert(dungeon, event);
+        }
+    }
+    Ok(events)
+}
+
+/// `tz`: the server time zone the tables' times are in (seconds east of UTC).
+pub fn load(dir: &Path, tz: i64) -> Result<HashMap<u32, Dungeon>> {
+    let events = events(dir, tz)?;
     let stages: HashMap<u32, StageRow> = rows::<StageRow>(dir, "ResourceDungeons.json", "Stages")?
         .into_iter()
         .map(|s| (s.id, s))
@@ -376,6 +491,7 @@ pub fn load(dir: &Path) -> Result<HashMap<u32, Dungeon>> {
                 chests,
                 coins,
                 objectives,
+                event: events.get(&r.id).copied(),
             };
             Ok((r.id, dungeon))
         })

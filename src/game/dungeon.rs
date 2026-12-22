@@ -51,6 +51,14 @@
 //!     field's objectives counted so far.
 //!   The objectives (kills, chests, stars) and their reward: game::aberrant.
 //!
+//! An event's dungeon (Dungeon.event) is an Aberrant Field that runs between two times:
+//!   DungeonEnterReq outside them: Activity_Close.
+//!   Its last chest is back on every visit, opens once the dungeon was finished this run
+//!     (DungeonOpenFinalBoxNotice shows it; DUNGEON_CANT_REWARD before) and costs a ticket
+//!     (ItemID x ItemNum; ITEM_NOT_ENOUGH without). What its chests show goes straight into the
+//!     bag.
+//!   When it runs again under the same id, everyone starts over (`start_over`).
+//!
 //! Not built yet: what a star pays.
 
 use std::collections::{HashMap, HashSet};
@@ -58,7 +66,7 @@ use std::collections::{HashMap, HashSet};
 use super::world::vector;
 use super::{
     Ctx, HandlerResult, aberrant, abyss, character, chests, inventory, kill_drops, quests, refuse,
-    rolls, scene, stamina,
+    rolls, scene, snowmen, stamina,
 };
 use crate::ensure;
 use crate::gamedata::GameData;
@@ -104,8 +112,8 @@ pub struct Run {
     shown: HashMap<u32, Shown>,
     /// The dungeon was finished this run: its boss is beaten.
     cleared: bool,
-    /// Whether its boss chest was opened in this run.
-    boss_chest_open: bool,
+    /// The chests that are back on every visit and were opened in this run, by index.
+    opened_again: HashSet<u32>,
 }
 
 /// What an opened Aberrant Field chest shows until picked up.
@@ -113,14 +121,15 @@ pub struct Run {
 struct Shown {
     items: Vec<pb::ItemDetail>,
     /// Whether it is picked up as a field chest's (currency into the bag, the rest into the
-    /// exploration bag); false for the hidden chest, whose item goes straight into the bag.
+    /// exploration bag); false for the hidden chest's and all of an event dungeon's, which go
+    /// straight into the bag.
     packed: bool,
 }
 
 /// The chests a dungeon's level shows, as its entry lists them (DungeonEnterRsp.treasureBoxes;
 /// the client opens one by its index there): a resource stage's final box at index 0, chest
 /// 3 + the stage's id; an Aberrant Field's chests at their indexes in its list, open if the
-/// player opened them before (never the boss's). Other dungeons list none.
+/// player opened them before (never one that is back on every visit). Other dungeons list none.
 fn chests_of(ctx: &Ctx, d: &Dungeon) -> Vec<pb::TreasureBoxData> {
     let listed = |index, box_id, open: bool| pb::TreasureBoxData {
         index,
@@ -137,11 +146,16 @@ fn chests_of(ctx: &Ctx, d: &Dungeon) -> Vec<pb::TreasureBoxData> {
         return vec![listed(0, FINAL_BOX_IDS + d.id, false)];
     }
     let opened = opened_chests(ctx, d.id);
-    let boss = |box_id| ctx.data().dungeon_chests.kind(box_id) == Some(DungeonChest::Boss);
+    let back = |box_id| (ctx.data().dungeon_chests.kind(box_id)).is_some_and(comes_back);
     (0..)
         .zip(&d.chests)
-        .map(|(i, &box_id)| listed(i, box_id, opened.contains(&i) && !boss(box_id)))
+        .map(|(i, &box_id)| listed(i, box_id, opened.contains(&i) && !back(box_id)))
         .collect()
+}
+
+/// Whether a chest is back on every visit: the boss's and the ticket's.
+fn comes_back(kind: DungeonChest) -> bool {
+    matches!(kind, DungeonChest::Boss | DungeonChest::Ticket)
 }
 
 /// The indexes of the chests the player opened in an Aberrant Field (an opened chest stays open).
@@ -157,8 +171,17 @@ fn opened_chests(ctx: &Ctx, dungeon_id: u32) -> HashSet<u32> {
 const FINAL_BOX_IDS: u32 = 3_000_000;
 
 /// A resource stage may be played: its field opens it, the player has its level, and the stage
-/// before it was cleared. An abyss stage: game::abyss. Other dungeons are not checked here.
+/// before it was cleared. An event's dungeon: while it runs. An abyss stage: game::abyss. Other
+/// dungeons are not checked here.
 fn check_unlocked(ctx: &Ctx, d: &Dungeon) -> HandlerResult {
+    if let Some(event) = d.event {
+        ensure!(
+            event.open_at(unix_now()),
+            Status::ActivityClose,
+            "event dungeon {} is not running",
+            d.id
+        );
+    }
     if !d.is_resource() {
         return abyss::check_open(ctx, d);
     }
@@ -182,6 +205,49 @@ fn check_unlocked(ctx: &Ctx, d: &Dungeon) -> HandlerResult {
     Ok(())
 }
 
+/// An event's dungeon that runs again under the same id: what the player did in an earlier run
+/// (entries, stars, monsters, chests, objectives and their reward) is taken back, once: at the
+/// login, or when they look at it or enter after it opened.
+fn start_over(ctx: &mut Ctx, d: &Dungeon) {
+    let Some(event) = d.event.filter(|e| e.open_at(unix_now())) else {
+        return;
+    };
+    let before = ctx.player.dungeon(d.id);
+    if before.enter_times == 0 || before.last_enter_time >= event.opens {
+        return;
+    }
+    for system in [System::DungeonChests, System::DungeonObjectives] {
+        for id in ctx.player.record_ids(system, d.id.into()) {
+            ctx.player
+                .delete_record(system, d.id.into(), id, &mut ctx.uow);
+        }
+    }
+    let fresh = pb::DungeonData {
+        dungeon_id: d.id,
+        ..Default::default()
+    };
+    ctx.player.put_dungeon(fresh, &mut ctx.uow);
+    log!(
+        ctx.shared.log,
+        "dungeon-start-over",
+        player = ctx.player.id(),
+        dungeon = d.id,
+        entered = before.enter_times
+    );
+}
+
+/// The running events' dungeons start over, before the login tells the player's records.
+pub fn new_events(ctx: &mut Ctx) {
+    let running: Vec<Dungeon> = (ctx.player.dungeons.keys())
+        .filter_map(|id| ctx.data().dungeons.get(id))
+        .filter(|d| d.event.is_some())
+        .cloned()
+        .collect();
+    for d in &running {
+        start_over(ctx, d);
+    }
+}
+
 pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
     let team = [req.char1, req.char2, req.char3];
     let Some(dungeon) = ctx.data().dungeons.get(&req.dungeon_id).cloned() else {
@@ -194,6 +260,7 @@ pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
     check_unlocked(ctx, &dungeon)?;
     character::check_team(ctx.player, team, max_chars)?;
     hand_over_left(ctx)?; // A run left without DungeonExitReq
+    start_over(ctx, &dungeon);
     // A multiplier asked for counts for this entry only, and only for its own stage.
     let asked = ctx.session.dungeon_times.take();
     ctx.session.dungeon_run.times = asked
@@ -208,6 +275,7 @@ pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
     d.rot = req.rot;
     ctx.player.put_dungeon(d.clone(), &mut ctx.uow);
     ctx.session.dungeon_id = req.dungeon_id;
+    ctx.session.snowmen = None;
     ctx.session.moves += 1;
     (ctx.session.run_started_ms, ctx.session.run_ms) = (None, None);
     // The field no longer sees the player (LEAVE); leaving the dungeon enters it again.
@@ -368,7 +436,9 @@ pub fn finish(ctx: &mut Ctx, _req: pb::DungeonFinishReq) -> HandlerResult {
             format!("not in a dungeon ({dungeon_id})"),
         );
     };
-    ctx.session.dungeon_run.cleared = true;
+    if !std::mem::replace(&mut ctx.session.dungeon_run.cleared, true) {
+        snowmen::won(ctx, dungeon_id);
+    }
     let mut d = ctx.player.dungeon(dungeon_id);
     d.finish_times += 1;
     d.last_finish_time = ctx.session.run_ms.unwrap_or(0);
@@ -402,11 +472,13 @@ pub fn finish(ctx: &mut Ctx, _req: pb::DungeonFinishReq) -> HandlerResult {
         abyss::record_clear(ctx, dungeon_id, ms);
     }
     super::character_achievements::won(ctx, &team);
-    let (mission, final_box) = ctx
-        .data()
-        .dungeons
-        .get(&dungeon_id)
-        .map_or((0, None), |d| (d.mission, d.final_box.map(|p| (p, d.cost))));
+    let here = ctx.data().dungeons.get(&dungeon_id);
+    let (mission, final_box) =
+        here.map_or((0, None), |d| (d.mission, d.final_box.map(|p| (p, d.cost))));
+    let ticket_chest = here.is_some_and(|d| {
+        let kinds = &ctx.data().dungeon_chests;
+        (d.chests.iter()).any(|&b| kinds.kind(b) == Some(DungeonChest::Ticket))
+    });
     quests::on(
         ctx,
         quests::Event::Dungeon {
@@ -423,6 +495,8 @@ pub fn finish(ctx: &mut Ctx, _req: pb::DungeonFinishReq) -> HandlerResult {
             times,
             shown: None,
         });
+    }
+    if final_box.is_some() || ticket_chest {
         ctx.notify(&pb::DungeonOpenFinalBoxNotice {
             status: Status::Ok as i32,
             dungeon_id,
@@ -562,7 +636,7 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
             format!("chest {box_id} of {} pays from no pool", d.id),
         );
     };
-    if kind == DungeonChest::Boss {
+    if comes_back(kind) {
         ensure!(
             ctx.session.dungeon_run.cleared,
             Status::DungeonCantReward,
@@ -570,9 +644,10 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
             d.id
         );
     }
-    let open = match kind {
-        DungeonChest::Boss => ctx.session.dungeon_run.boss_chest_open,
-        _ => opened_before,
+    let open = if comes_back(kind) {
+        ctx.session.dungeon_run.opened_again.contains(&index)
+    } else {
+        opened_before
     };
     ensure!(
         !open,
@@ -580,7 +655,8 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
         "chest {index} of {} is open",
         d.id
     );
-    let gains = roll_paid(ctx, pool, None, 1)?;
+    let cost = d.cost.filter(|_| kind == DungeonChest::Ticket);
+    let gains = roll_paid(ctx, pool, cost, 1)?;
     let items = chests::show(ctx, gains)?;
     ctx.player.put_record(
         System::DungeonChests,
@@ -594,8 +670,10 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
         data.is_open_secret_box = true;
         ctx.player.put_dungeon(data, &mut ctx.uow);
     }
-    ctx.session.dungeon_run.boss_chest_open |= kind == DungeonChest::Boss;
-    let packed = kind != DungeonChest::Hidden;
+    if comes_back(kind) {
+        ctx.session.dungeon_run.opened_again.insert(index);
+    }
+    let packed = kind != DungeonChest::Hidden && d.event.is_none();
     let shown = Shown {
         items: items.clone(),
         packed,
@@ -607,7 +685,8 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
         player = ctx.player.id(),
         dungeon = d.id,
         index = index,
-        pool = pool
+        pool = pool,
+        cost = cost
     );
     ctx.reply(&pb::TreasureBoxOpenRsp {
         status: Status::Ok as i32,
@@ -708,6 +787,7 @@ pub fn view(ctx: &mut Ctx, req: pb::DungeonViewReq) -> HandlerResult {
     let Some(d) = ctx.data().dungeons.get(&id).cloned() else {
         return refuse(Status::CfgNotFound, format!("no dungeon {id}"));
     };
+    start_over(ctx, &d);
     ctx.reply(&pb::DungeonViewRsp {
         status: Status::Ok as i32,
         dungeon_data: Some(ctx.player.dungeon(id)),
@@ -717,7 +797,7 @@ pub fn view(ctx: &mut Ctx, req: pb::DungeonViewReq) -> HandlerResult {
 }
 
 /// Leaving a dungeon ends its run: what a paid final box and the hidden chest still show goes
-/// into the bag; what other opened chests still show is mailed home like any chest's leftovers.
+/// into the bag, as an event dungeon's; what other opened chests still show is mailed home like any chest's leftovers.
 fn hand_over_left(ctx: &mut Ctx) -> HandlerResult {
     let run = std::mem::take(&mut ctx.session.dungeon_run);
     let mut straight: Vec<pb::ItemDetail> = run
@@ -740,7 +820,7 @@ fn hand_over_left(ctx: &mut Ctx) -> HandlerResult {
     Ok(())
 }
 
-/// A final box's contents, rolled from its pool for the player's level and world level, once
+/// A chest's contents, rolled from its pool for the player's level and world level, once
 /// its cost is paid: a run counting `times` rolls the pool that often (each roll on its own,
 /// the same items added together) and pays the cost that often, in one spend. Nothing is paid
 /// unless all of it can be granted.

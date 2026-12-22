@@ -41,7 +41,7 @@ fn abyss_menu_and_plaza_event_stages_have_no_entrance() {
     }
     assert!(
         entrances(9999).is_empty(),
-        "the plaza's event stages (flags 9600101-9600110) are entered from their events"
+        "the plaza's event stages (flags 9600101-9600110) are entered from their NPCs"
     );
     for scene in [10101, 999_999] {
         assert!(entrances(scene).is_empty(), "scene {scene}");

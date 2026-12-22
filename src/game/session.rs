@@ -86,6 +86,8 @@ pub struct Session {
     /// A resource stage's next run asked to count several times, until the next dungeon
     /// entry (game::dungeon::multiply).
     pub dungeon_times: Option<super::dungeon::Times>,
+    /// How many snowmen's drops a won run can still ask for (game::snowmen).
+    pub snowmen: Option<u32>,
     /// A fishing cast waiting for its result (game::fishing).
     pub fishing: Option<super::fishing::Cast>,
     /// The field challenge the player started and has not ended (game::challenge).
@@ -138,6 +140,7 @@ impl Session {
             encounter_chests: Default::default(),
             dungeon_run: Default::default(),
             dungeon_times: None,
+            snowmen: None,
             fishing: None,
             challenge: None,
             fallen: Default::default(),

@@ -33,6 +33,7 @@ mod dispatch;
 mod dungeon;
 mod dye;
 mod encounters;
+mod event_dungeons;
 mod explore;
 mod failing;
 mod fallen;

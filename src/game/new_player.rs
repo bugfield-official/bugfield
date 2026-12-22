@@ -15,15 +15,17 @@
 //!     ({dynamicTreasureBoxInfo}; opened and picked up as any dropped chest, game::chests),
 //!     or the initial reward on first reaching the plaza (1003: {items}, into the bag);
 //!     NewPlayer::play_reward.  Once per player: GamePlayRewardLimit after that (a replayed
-//!     tutorial); an unknown reward is CFG_NOT_FOUND.
+//!     tutorial); an unknown reward is CFG_NOT_FOUND.  Those a dungeon's snowmen drop:
+//!     game::snowmen.
 //!
 //! The first quest (InitialQuest 100011) is accepted by the client (AcceptQuestReq) right
 //! after it asks for 1003 (gamedata::new_player), within the quest rules.
 
 use super::chests::{self, Holds};
 use super::world::Known;
-use super::{Ctx, HandlerResult, inventory, refuse, rolls};
+use super::{Ctx, HandlerResult, inventory, refuse, rolls, snowmen};
 use crate::ensure;
+use crate::gamedata::dungeons::snowman_drop;
 use crate::gamedata::new_player::PlayReward;
 use crate::gamedata::shop::days_from_civil;
 use crate::log;
@@ -159,6 +161,9 @@ pub fn tutorial(ctx: &mut Ctx, _req: pb::TutorialReq) -> HandlerResult {
 
 pub fn game_play_reward(ctx: &mut Ctx, req: pb::GamePlayRewardReq) -> HandlerResult {
     let id = req.reward_id;
+    if let Some(pool) = snowman_drop(id) {
+        return snowmen::collect(ctx, pool, req.num);
+    }
     let Some(reward) = ctx.data().new_player.play_reward(id) else {
         return refuse(Status::CfgNotFound, format!("no known reward {id}"));
     };

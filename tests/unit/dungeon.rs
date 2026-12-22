@@ -241,7 +241,7 @@ fn every_chest_a_field_lists_pays_from_a_pool() {
     let fields: Vec<_> = data
         .dungeons
         .values()
-        .filter(|d| !d.chests.is_empty())
+        .filter(|d| !d.chests.is_empty() && d.event.is_none())
         .collect();
     assert_eq!(
         fields.len(),
@@ -280,6 +280,136 @@ fn every_chest_a_field_lists_pays_from_a_pool() {
             );
         }
         assert!((2..=7).contains(&d.coins), "{} {}", d.id, d.coins);
+    }
+}
+
+mod event_dungeons {
+    use bugfield::gamedata::dungeons::{
+        DungeonChest as Chest, Event, GINGERBREAD_HOUSE, Goal, snowman_drop,
+    };
+
+    use crate::common::game_data;
+
+    const TICKET: u32 = 6037;
+    const SANTA_HAT: u32 = 6013;
+    /// The Christmas Check-in, the Gingerbread Workshop and the tree paid in Santa hats.
+    const CHECK_IN: u32 = 2018;
+    const WORKSHOP: u32 = 2016;
+    const TREE: u32 = 40_000;
+
+    #[test]
+    fn an_event_runs_from_its_first_to_its_last_second() {
+        let event = Event {
+            opens: 100,
+            closes: 200,
+        };
+        let open = [99, 100, 200, 201].map(|now| event.open_at(now));
+        assert_eq!(open, [false, true, true, false]);
+    }
+
+    /// The dungeons an NPC of the plaza opens have its times; every other one is always there.
+    #[test]
+    fn only_dungeons_an_npc_opens_have_a_time() {
+        let mut timed: Vec<u32> = (game_data().dungeons.values())
+            .filter(|d| d.event.is_some())
+            .map(|d| d.id)
+            .collect();
+        timed.sort_unstable();
+        let want = [9_600_102, 9_600_105, 9_600_106, 9_600_107, 9_600_110];
+        assert_eq!(timed, want);
+        for d in timed {
+            let event = game_data().dungeons[&d].event.unwrap();
+            assert!(event.opens < event.closes, "{d}");
+        }
+    }
+
+    /// The Christmas event's parts run at the same time, long enough for every day of the
+    /// check-in, whose tickets pay for about what the tree costs.
+    #[test]
+    fn the_christmas_event_runs_as_one() {
+        let data = game_data();
+        let event = data.dungeons[&GINGERBREAD_HOUSE].event.unwrap();
+        let (opens, closes) = (Some(event.opens), Some(event.closes));
+        let check_in = data.sign_ins.get(CHECK_IN).unwrap();
+        let workshop = data.sign_ins.get(WORKSHOP).unwrap();
+        let tree = &data.bless_trees.trees[&TREE];
+        assert_eq!((check_in.opens, check_in.closes), (opens, closes));
+        assert_eq!((workshop.opens, workshop.closes), (opens, closes));
+        assert_eq!((tree.opens, tree.closes), (opens, closes));
+        let days = (event.closes + 1 - event.opens) / 86_400;
+        assert!(days >= 2 * check_in.days.len() as i64, "{days} days");
+        let tickets: i64 = (check_in.days.values().flatten())
+            .filter(|(item, _)| *item == TICKET)
+            .map(|(_, n)| n)
+            .sum();
+        assert_eq!(tickets, 10);
+        assert!(tree.boxes.values().all(|b| b.cost.0 == SANTA_HAT));
+        let price: i64 = tree.boxes.values().map(|b| b.cost.1).sum();
+        assert_eq!(price, 105, "ten tickets pay 70 to 150");
+    }
+
+    #[test]
+    fn the_gingerbread_houses_chests_pay_by_their_kind() {
+        let data = game_data();
+        let d = &data.dungeons[&GINGERBREAD_HOUSE];
+        let paid: Vec<_> = (0..d.chests.len())
+            .map(|i| d.chest_pool(&data.dungeon_chests, i).unwrap())
+            .collect();
+        let want = [
+            (Chest::Sealed(1), 5_040_504),
+            (Chest::Sealed(2), 5_040_504),
+            (Chest::Normal(3), 5_040_505),
+            (Chest::Normal(4), 5_040_505),
+            (Chest::Normal(5), 5_040_505),
+            (Chest::Normal(6), 5_040_505),
+            (Chest::Normal(7), 5_040_505),
+            (Chest::Hidden, 5_040_506),
+            (Chest::Ticket, 5_040_507),
+        ];
+        assert_eq!(paid, want);
+        assert_eq!(d.chest_pool(&data.dungeon_chests, 9), None, "no chest 9");
+        for (chest, pool) in paid {
+            assert!(data.items.has_reward(pool), "{chest:?} {pool}");
+        }
+        assert_eq!(d.cost, Some((TICKET, 1)));
+        assert_eq!(d.reward_id, Some(5_040_508), "for its objectives");
+    }
+
+    /// Every reward pool of the event is used once: by a kind of chest, by a snowman's drop, or
+    /// by the objectives.
+    #[test]
+    fn a_snowman_drops_gold_a_hat_or_a_snowball() {
+        let drops = [1101, 1102, 1103, 1104, 1105].map(snowman_drop);
+        let want = [
+            None,
+            Some(5_040_501),
+            Some(5_040_502),
+            Some(5_040_503),
+            None,
+        ];
+        assert_eq!(drops, want);
+        let items = &game_data().items;
+        let given = drops
+            .into_iter()
+            .flatten()
+            .map(|p| items.reward_item_ids(p));
+        let want = [101, SANTA_HAT, 5_054_003].map(|item| [item].into());
+        assert!(given.eq(want));
+        assert!(game_data().new_player.play_reward(1102).is_none());
+    }
+
+    #[test]
+    fn its_objectives_are_the_levels_chests_and_stars() {
+        let d = &game_data().dungeons[&GINGERBREAD_HOUSE];
+        let goals: Vec<_> = d.objectives.iter().map(|o| (o.goal, o.target)).collect();
+        let want = [
+            (Goal::KillTagged(3), 1),
+            (Goal::OpenChests, 7),
+            (Goal::Kill(1202), 4),
+            (Goal::Stars, 7),
+        ];
+        assert_eq!(goals, want);
+        assert_eq!(d.coins, 7);
     }
 }
 

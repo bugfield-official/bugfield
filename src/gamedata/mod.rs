@@ -303,7 +303,7 @@ impl GameData {
                 .map(|r| (r.id, r.new_weapon_system_type))
                 .collect())
         };
-        let dungeons = dungeons::load(dir)?;
+        let dungeons = dungeons::load(dir, tz)?;
         let items = items::Items::load(dir)?;
         let learn_window = items
             .global_numbers("ExpressionLearningTimer")

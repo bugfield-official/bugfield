@@ -96,6 +96,7 @@ pub mod session;
 pub mod shop;
 pub mod side_jobs;
 pub mod sign_in;
+pub mod snowmen;
 pub mod social;
 pub mod stamina;
 pub mod state;

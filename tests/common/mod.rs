@@ -59,13 +59,13 @@ pub fn game_data() -> &'static GameData {
     DATA.get_or_init(shared_data)
 }
 
-/// A dungeon like this that anyone may enter: no resource or abyss stage, which open one after
-/// another.
+/// A dungeon like this that anyone may enter at any time: no resource or abyss stage, which open
+/// one after another, and no event's.
 pub fn open_dungeon(like: impl Fn(&Dungeon) -> bool) -> &'static Dungeon {
     let data = game_data();
     let staged = |d: &Dungeon| {
         let mut seasons = data.abyss.seasons.values();
-        d.is_resource() || seasons.any(|s| s.stage(d.id).is_some())
+        d.is_resource() || d.event.is_some() || seasons.any(|s| s.stage(d.id).is_some())
     };
     (data.dungeons.values())
         .find(|d| !staged(d) && like(d))
@@ -537,9 +537,20 @@ pub async fn server_on(
 
 /// The same with other settings.
 pub async fn server_on_settings(
+    db: Db,
+    names: &[&str],
+    settings: Settings,
+    prepare: impl FnOnce(&Db, &[PlayerRow]),
+) -> (TestServer, Vec<(PlayerRow, String)>) {
+    server_on_data(db, names, settings, shared_data(), prepare).await
+}
+
+/// The same with game data of its own (an event at another time, say).
+pub async fn server_on_data(
     mut db: Db,
     names: &[&str],
     settings: Settings,
+    data: std::sync::Arc<GameData>,
     prepare: impl FnOnce(&Db, &[PlayerRow]),
 ) -> (TestServer, Vec<(PlayerRow, String)>) {
     let mut players = Vec::new();
@@ -557,7 +568,7 @@ pub async fn server_on_settings(
     let rows: Vec<PlayerRow> = players.iter().map(|(p, _)| p.clone()).collect();
     prepare(&db, &rows);
     let store = StoreHandle::start(db);
-    let running = bugfield::server::start_with(settings, shared_data(), test_log(), store.clone())
+    let running = bugfield::server::start_with(settings, data, test_log(), store.clone())
         .await
         .unwrap();
     (

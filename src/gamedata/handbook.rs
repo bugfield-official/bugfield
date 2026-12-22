@@ -5,8 +5,8 @@
 //! resource stages (7) whose dungeon has a WorldID. The client builds an entrance's object only
 //! while its flag is in the scene's SceneData.flagIds, so every entrance of a field is listed
 //! there, found or not. Abyss stages and other dungeons without a WorldID are entered from menus
-//! and have no entrance, and neither does the plaza, whose event stages are entered from their
-//! events.
+//! and have no entrance, and neither does the plaza, whose event stages are entered from an NPC
+//! (gamedata::dungeons::Event).
 //!
 //! The handbook lists places (Manual: resource fields, ManualDungeon: Aberrant Fields), each by
 //! its entrance flag, with the field it is in (TransferSceneID) and the reward for finding it
