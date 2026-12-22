@@ -42,6 +42,7 @@ pub mod error;
 pub mod explore;
 pub mod fallen;
 pub mod fatigue;
+pub mod fireworks;
 pub mod fishing;
 pub mod friend;
 pub mod friend_info;
@@ -240,6 +241,8 @@ pub struct Game {
     /// (mail::arrived).
     late_mail: Vec<(u32, crate::proto::pb::MailBriefData)>,
     rounds: u64,
+    /// When fireworks were last looked for (game::fireworks).
+    fireworks_seen: Option<i64>,
     /// The weather everyone was last told.
     weather: crate::proto::pb::WeatherType,
 }
@@ -334,6 +337,7 @@ impl Game {
                 events: tx.clone(),
                 late_mail: Vec::new(),
                 rounds: 0,
+                fireworks_seen: None,
                 weather: weather::now(crate::log::unix_now()),
             },
             rx,
@@ -435,6 +439,7 @@ impl Game {
         let login_rounds = (renew_ms / w.tick_ms.max(1)).max(1);
         if self.rounds.is_multiple_of(second_rounds) {
             self.close_unlogged();
+            fireworks::due(self, crate::log::unix_now());
         }
         if self.rounds.is_multiple_of(login_rounds) {
             player::renew_logins(self);

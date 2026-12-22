@@ -327,6 +327,11 @@ impl Items {
         caps.copied().unwrap_or_default()
     }
 
+    /// A GlobalConfig value as it is written, empty if absent.
+    pub fn global_texts(&self, key: &str) -> &[String] {
+        self.globals.get(key).map_or(&[], Vec::as_slice)
+    }
+
     /// A GlobalConfig value as numbers.
     pub fn global_numbers(&self, key: &str) -> Option<Vec<i64>> {
         self.globals

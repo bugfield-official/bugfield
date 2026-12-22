@@ -60,6 +60,8 @@ tick_ms = 250            # Movement is relayed in rounds this far apart (4 a sec
 view_every = 4           # Who sees whom is worked out again every this many rounds (1 s)
 tod_every_s = 61         # How often the time of day is pushed
 stage_always_open = false  # true: the stage scene at any hour
+fireworks = true         # Two fireworks parties an evening over the plazas, with reminders
+fireworks_ahead_s = 0    # Their clock runs ahead, to see one at another time of the day
 
 # What one keychain (supply box) claim gives; no client table holds it. When the next reward
 # is ready is the game's own rule (GlobalConfig SupplyBox_Random_Time: 10-30 minutes).

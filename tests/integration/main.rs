@@ -35,6 +35,7 @@ mod explore;
 mod failing;
 mod fallen;
 mod fatigue;
+mod fireworks;
 mod fishing;
 mod friends;
 mod furniture;

@@ -15,8 +15,7 @@
 //! round and then every PRUNE_EVERY_S (a restart starts the count again). Mail outbox rows are
 //! kept.
 //!
-//! GmNotice also announces fireworks (RollNoticeType_Fireworks, the start hour per language,
-//! notice [""]); how the client shows a free-text one is from its code (gm_notice).
+//! GmNotice also announces fireworks (game::fireworks).
 
 use super::Game;
 use crate::log;
@@ -108,12 +107,17 @@ pub const LANGUAGES: std::ops::RangeInclusive<u32> = 0..=5;
 /// that text (UITipsManager.ShowNotice) when text_type is None (Fireworks: the slot is the
 /// hour, put into its Firework_Info_Tips text). `notice` is not read: [""].
 pub fn gm_notice(text: &str) -> pb::GmNotice {
+    rolling(text, pb::RollNoticeType::None)
+}
+
+/// A scrolling notice of a kind, with the same `text` in every language slot.
+pub fn rolling(text: &str, kind: pb::RollNoticeType) -> pb::GmNotice {
     pb::GmNotice {
         status: Status::Ok as i32,
         notice: vec![String::new()],
         global_notice: vec![pb::LanguageContext {
             context: LANGUAGES.map(|l| (l, text.to_string())).collect(),
-            text_type: pb::RollNoticeType::None as i32,
+            text_type: kind as i32,
         }],
     }
 }

@@ -109,6 +109,8 @@ pub fn settings() -> Settings {
         },
         world: bugfield::config::WorldSettings {
             stage_always_open: true,
+            // No notices that depend on the time of the day (fireworks turns them on).
+            fireworks: false,
             // Fishing results at once (the next round), not 6-24 s later.
             fishing_ms_per_s: 0,
             ..Default::default()

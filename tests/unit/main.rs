@@ -12,6 +12,7 @@ mod config;
 mod dungeon;
 mod dye;
 mod equipment;
+mod fireworks;
 mod gacha;
 mod game_hall;
 mod gamedata;

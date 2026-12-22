@@ -23,6 +23,7 @@ pub mod collections;
 pub mod dungeons;
 pub mod dye;
 pub mod equipment;
+pub mod fireworks;
 pub mod fishing;
 pub mod gacha;
 pub mod game_hall;
@@ -100,6 +101,8 @@ pub struct GameData {
     pub actions: actions::Actions,
     pub life: life::Life,
     pub gathering: gathering::Gathering,
+    /// The fireworks parties and their reminders (game::fireworks).
+    pub fireworks: fireworks::Fireworks,
     pub fishing: fishing::Fishing,
     pub atlas: atlas::Atlas,
     pub quests: quests::Quests,
@@ -311,6 +314,7 @@ impl GameData {
             actions: actions::Actions::load(dir, learn_window, paired_window)?,
             life: life::Life::load(dir, tz)?,
             gathering: gathering::Gathering::load(dir)?,
+            fireworks: fireworks::Fireworks::load(&items)?,
             fishing: fishing::Fishing::load(dir)?,
             atlas: atlas::Atlas::load(dir)?,
             quests,

@@ -23,7 +23,7 @@ use prost::Message;
 use super::world::{ChannelKey, Join, Member};
 use super::{
     Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore, fallen,
-    furniture, likes, music, quests, refuse, temp_pack, vehicles, visits, weather,
+    fireworks, furniture, likes, music, quests, refuse, temp_pack, vehicles, visits, weather,
 };
 use crate::gamedata::spawns::Spot;
 use crate::gamedata::{GameData, PLAZA, TUTORIAL};
@@ -391,6 +391,9 @@ pub fn scene_data_notice(
         .dress(scene_id, &mut data.collections);
     data.tod_time = tod_time();
     data.weather_type = weather::now(unix_ms() / 1000) as i32;
+    data.fireworks_info = (scene_id == PLAZA)
+        .then(|| fireworks::going_on(ctx.data(), &ctx.world.settings, unix_ms() / 1000))
+        .flatten();
     chests::refresh(&mut data, unix_ms());
     quests::show_flags(ctx.player, ctx.data(), scene_id, &mut data.flag_ids);
     data.challenges = challenge::scene_list(ctx.player);
