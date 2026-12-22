@@ -10,7 +10,7 @@ use std::collections::HashSet;
 
 use super::state::PlayerState;
 use super::world::vector;
-use super::{Ctx, HandlerResult, bag, quests, refuse, scene};
+use super::{Ctx, HandlerResult, bag, quests, refuse, scene, temp_pack};
 use crate::ensure;
 use crate::gamedata::{GATHER_SYSTEM, GameData};
 use crate::log;
@@ -238,10 +238,7 @@ fn scene_character(
     let Some(eq) = bag::equipment(ch) else {
         return sc;
     };
-    if let Some(Kind::Weapon(w)) = player
-        .instance(EBagItemTag::Weapon, eq.weapon)
-        .and_then(|i| i.kind())
-    {
+    if let Some(Kind::Weapon(w)) = temp_pack::wearable(player, (EBagItemTag::Weapon, eq.weapon)) {
         sc.weapon_id = w.weapon_id;
         sc.weapon_star = w.star;
         let ins = player
@@ -256,10 +253,8 @@ fn scene_character(
         }
     }
     for a in &eq.armors {
-        if let Some(Kind::Armor(ai)) = player
-            .instance(EBagItemTag::Armor, a.armor_id)
-            .and_then(|i| i.kind())
-        {
+        let piece = (EBagItemTag::Armor, a.armor_id);
+        if let Some(Kind::Armor(ai)) = temp_pack::wearable(player, piece) {
             // armorStar is the piece's strengthen level.
             sc.armors.push(pb::BaseArmor {
                 armor_id: ai.armor_id,

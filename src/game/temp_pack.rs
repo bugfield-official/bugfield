@@ -17,10 +17,26 @@
 //!     chests', then the kills').  Leaving the game with drops behind mails them the same way,
 //!     waiting in the mailbox.  A field's own chests keep what they hold.
 //!
-//! Not built: the bag's own requests (TempPackItemDrop/Store/Sort/WearEquip), and gathering's
-//! pickups (GatherReq).
+//! Its screen's own requests:
+//!
+//!   TempPackItemDropReq{index} -> {tempPack}: what the slot holds is thrown away. An empty slot,
+//!                                 or a piece that is worn, BAD_REQ.
+//!   TempPackItemStoreReq{}     -> {items: their new totals}: everything into the inventory, as in
+//!                                 the plaza
+//!   TempPackSortReq{}          -> {tempPack}: the slots in order from 0, by kind (weapons,
+//!                                 armor, the rest), the best quality first
+//!
+//! Its equip buttons send the character's usual CharacterEquipUpdateReq (game::gear): a piece can
+//! be worn while it waits here, and stays here until the plaza. It can't be thrown away then, and
+//! nothing here can be strengthened, given stars or attachments, or dismantled ("Cannot enhance
+//! items in the exploration bag").
+//!
+//! Not built: gathering's pickups (GatherReq).
 
-use super::{Ctx, Refused, chests, inventory, kill_drops, mail, pets, refuse};
+use super::{
+    Ctx, HandlerResult, PlayerState, Refused, chests, inventory, kill_drops, mail, pets, refuse,
+};
+use crate::ensure;
 use crate::gamedata::pets::Trait;
 use crate::log;
 use crate::log::unix_now;
@@ -158,27 +174,148 @@ pub fn put(ctx: &mut Ctx, info: pb::ItemInfo) -> Result<pb::ItemDetail, Refused>
     Ok(reply)
 }
 
-/// Back in the plaza: the bag's items into the inventory (PackNotice{isClearTempPack}), then the
-/// lost items by mail. Call before the scene change's reply.
-pub fn home(ctx: &mut Ctx) -> Result<(), Refused> {
+/// The bag's items into the inventory (PackNotice{isClearTempPack}); returns their new totals.
+fn unpack(ctx: &mut Ctx) -> Result<Vec<pb::ItemDetail>, Refused> {
     let held = slots(ctx);
-    if !held.is_empty() {
-        let items: Vec<pb::ItemInfo> = held
-            .iter()
-            .map(|(_, s)| pb::ItemInfo {
-                temp_pack_index: 0,
-                ..s.clone()
-            })
-            .collect();
-        inventory::grant_rolled(ctx, items)?;
-        for (i, _) in &held {
-            ctx.player
-                .delete_record(System::TempPack, SLOTS, *i, &mut ctx.uow);
-        }
-        inventory::flush_clearing_temp_pack(ctx);
+    if held.is_empty() {
+        return Ok(vec![]);
     }
+    let (indexes, items): (Vec<i64>, Vec<pb::ItemInfo>) = (held.into_iter())
+        .map(|(i, mut s)| {
+            s.temp_pack_index = 0;
+            (i, s)
+        })
+        .unzip();
+    inventory::grant_rolled(ctx, items)?;
+    for i in indexes {
+        clear(ctx, i);
+    }
+    Ok(inventory::flush_clearing_temp_pack(ctx))
+}
+
+fn clear(ctx: &mut Ctx, index: i64) {
+    ctx.player
+        .delete_record(System::TempPack, SLOTS, index, &mut ctx.uow);
+}
+
+/// Back in the plaza: the bag's items into the inventory, then the lost items by mail. Call
+/// before the scene change's reply.
+pub fn home(ctx: &mut Ctx) -> HandlerResult {
+    unpack(ctx)?;
     mail_lost_items(ctx, true);
     Ok(())
+}
+
+/// The bag as the client has it.
+fn whole(ctx: &Ctx) -> pb::TempPack {
+    pb::TempPack {
+        max_size: max_slots(ctx) as u32,
+        item_infos: slots(ctx).into_iter().map(|(_, s)| s).collect(),
+    }
+}
+
+pub fn discard(ctx: &mut Ctx, req: pb::TempPackItemDropReq) -> HandlerResult {
+    let index = i64::from(req.index);
+    let held = slots(ctx).into_iter().find(|(i, _)| *i == index);
+    let Some((_, info)) = held else {
+        return refuse(
+            Status::BadReq,
+            format!("exploration bag slot {index} is empty"),
+        );
+    };
+    ensure!(
+        !worn(&info),
+        Status::BadReq,
+        "item {} of exploration bag slot {index} is worn",
+        info.item_id
+    );
+    clear(ctx, index);
+    log!(
+        ctx.shared.log,
+        "temp-pack-discard",
+        player = ctx.player.id(),
+        item = info.item_id,
+        n = stack_num(&info).unwrap_or(1),
+        slot = index
+    );
+    let temp_pack = Some(whole(ctx));
+    ctx.reply(&pb::TempPackItemDropRsp {
+        status: Status::Ok as i32,
+        temp_pack,
+    });
+    Ok(())
+}
+
+pub fn store(ctx: &mut Ctx, _req: pb::TempPackItemStoreReq) -> HandlerResult {
+    let items = unpack(ctx)?;
+    ctx.reply(&pb::TempPackItemStoreRsp {
+        status: Status::Ok as i32,
+        items,
+    });
+    Ok(())
+}
+
+pub fn sort(ctx: &mut Ctx, _req: pb::TempPackSortReq) -> HandlerResult {
+    let mut held = slots(ctx);
+    for (i, _) in &held {
+        clear(ctx, *i);
+    }
+    let items = &ctx.data().items;
+    held.sort_by_key(|(i, s)| {
+        let quality = items.item(s.item_id).map_or(0, |c| c.quality);
+        (s.item_tag, std::cmp::Reverse(quality), s.item_id, *i)
+    });
+    for (i, (_, mut s)) in (0..).zip(held) {
+        s.temp_pack_index = i as u32;
+        ctx.player
+            .put_record(System::TempPack, SLOTS, i, &s, &mut ctx.uow);
+    }
+    let temp_pack = Some(whole(ctx));
+    ctx.reply(&pb::TempPackSortRsp {
+        status: Status::Ok as i32,
+        temp_pack,
+    });
+    Ok(())
+}
+
+/// The weapon or armor piece waiting in the bag with this instance id, and its slot.
+fn waiting(p: &PlayerState, (tag, id): (Tag, u32)) -> Option<(i64, pb::ItemInfo)> {
+    let same = |s: &pb::ItemInfo| match &s.item {
+        Some(Kind::Weapon(w)) => tag == Tag::Weapon && w.instance_id == id,
+        Some(Kind::Armor(a)) => tag == Tag::Armor && a.instance_id == id,
+        _ => false,
+    };
+    (p.record_ids(System::TempPack, SLOTS).into_iter())
+        .filter_map(|i| Some((i, p.record(System::TempPack, SLOTS, i)?)))
+        .find(|(_, s)| id != 0 && same(s))
+}
+
+/// A piece a character can wear: one of the inventory, or a weapon or armor piece waiting here.
+/// (Whatever changes a piece itself looks in the inventory alone.)
+pub fn wearable(p: &PlayerState, piece: (Tag, u32)) -> Option<Kind> {
+    let owned = p.instance(piece.0, piece.1).and_then(|it| it.kind());
+    owned.cloned().or_else(|| waiting(p, piece)?.1.item)
+}
+
+/// Changes a piece waiting here, in its slot; returns it as it is now.
+pub fn change(
+    ctx: &mut Ctx,
+    piece: (Tag, u32),
+    change: impl FnOnce(&mut pb::ItemInfo),
+) -> Option<pb::ItemInfo> {
+    let (index, mut info) = waiting(ctx.player, piece)?;
+    change(&mut info);
+    ctx.player
+        .put_record(System::TempPack, SLOTS, index, &info, &mut ctx.uow);
+    Some(info)
+}
+
+fn worn(info: &pb::ItemInfo) -> bool {
+    match &info.item {
+        Some(Kind::Weapon(w)) => w.wearer_id != 0,
+        Some(Kind::Armor(a)) => a.wearer_id != 0,
+        _ => false,
+    }
 }
 
 /// Leaving the game: the lost items by mail, waiting in the mailbox.

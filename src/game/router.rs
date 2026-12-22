@@ -17,8 +17,8 @@ use super::{
     game_coins, game_hall, gaps, garden, gathering, gear, generic, growth, handbook,
     investigations, items, kill_drops, life, likes, mail, missions, moons, music, new_player,
     outfit, pets, photos, player, poster_book, poster_stars, presets, profile, quests, redeem,
-    regular_events, rota, scene, shop, sign_in, social, stamina, strengthen, supply_box, tools,
-    turntables, vehicles, visits, wishing, world_level,
+    regular_events, rota, scene, shop, sign_in, social, stamina, strengthen, supply_box, temp_pack,
+    tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -145,6 +145,9 @@ routes! {
     ChallengeStateUpdateReq => ChallengeStateUpdateRsp: challenge::state_update,
     TreasureBoxOpenReq => TreasureBoxOpenRsp: chests::open,
     TreasureBoxPickupReq => TreasureBoxPickupRsp: chests::pickup,
+    TempPackItemDropReq => TempPackItemDropRsp: temp_pack::discard,
+    TempPackItemStoreReq => TempPackItemStoreRsp: temp_pack::store,
+    TempPackSortReq => TempPackSortRsp: temp_pack::sort,
     PickupReq => PickupRsp: kill_drops::pickup,
     BlessTreeReq => BlessTreeRsp: bless_trees::get,
     BlessTreeUnlockReq => BlessTreeUnlockRsp: bless_trees::unlock,

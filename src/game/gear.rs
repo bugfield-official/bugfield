@@ -8,14 +8,15 @@
 //!     `items` is empty.  A battle weapon of any class may be worn (the client only warns:
 //!     UICharacterSystem::Equip, Tips_Bag_EquipWeapon_NotSuitCharacter in a message box; the
 //!     ultimate is then disabled, client-side), an armor piece only in its own slot (Armor
-//!     NewEquipType), and each piece only once.  Anything else is BAD_REQ.
+//!     NewEquipType), and each piece only once.  Anything else is BAD_REQ.  A piece waiting in the
+//!     exploration bag is worn there (game::temp_pack).
 //!     Then UPDATE_EQUIP for each changed character in the team, as for a gathering tool.
 
 use std::collections::HashSet;
 
 use super::quests::{Event, Gear};
 use super::state::PlayerState;
-use super::{Ctx, HandlerResult, quests, refuse, scene};
+use super::{Ctx, HandlerResult, quests, refuse, scene, temp_pack};
 use crate::ensure;
 use crate::gamedata::{BATTLE_SYSTEMS, GameData};
 use crate::proto::Status;
@@ -59,7 +60,7 @@ fn check(player: &PlayerState, data: &GameData, p: &pb::EquipmentPreset) -> Hand
         );
     }
     for (tag, id) in all {
-        let fits = match player.instance(tag, id).and_then(|it| it.kind()) {
+        let fits = match temp_pack::wearable(player, (tag, id)) {
             Some(Kind::Weapon(w)) => data
                 .weapon_system
                 .get(&w.weapon_id)
@@ -80,8 +81,8 @@ fn check(player: &PlayerState, data: &GameData, p: &pb::EquipmentPreset) -> Hand
     Ok(())
 }
 
-fn wearer(player: &PlayerState, (tag, id): Piece) -> u32 {
-    match player.instance(tag, id).and_then(|it| it.kind()) {
+fn wearer(player: &PlayerState, piece: Piece) -> u32 {
+    match temp_pack::wearable(player, piece) {
         Some(Kind::Weapon(w)) => w.wearer_id,
         Some(Kind::Armor(a)) => a.wearer_id,
         Some(Kind::Poster(x)) => x.wearer_id,
@@ -91,14 +92,17 @@ fn wearer(player: &PlayerState, (tag, id): Piece) -> u32 {
 
 /// Puts the piece on `who` (0: nobody) and returns the piece as it is now.
 fn wear(ctx: &mut Ctx, (tag, id): Piece, who: u32) -> Option<pb::ItemInfo> {
-    let it = ctx.player.instance(tag, id)?;
+    let put_on = |info: &mut pb::ItemInfo| match info.item.as_mut() {
+        Some(Kind::Weapon(w)) => w.wearer_id = who,
+        Some(Kind::Armor(a)) => a.wearer_id = who,
+        Some(Kind::Poster(x)) => x.wearer_id = who,
+        _ => {}
+    };
+    let Some(it) = ctx.player.instance(tag, id) else {
+        return temp_pack::change(ctx, (tag, id), put_on);
+    };
     let (row, mut info) = (it.row_id, it.info.clone());
-    match info.item.as_mut()? {
-        Kind::Weapon(w) => w.wearer_id = who,
-        Kind::Armor(a) => a.wearer_id = who,
-        Kind::Poster(x) => x.wearer_id = who,
-        _ => return None,
-    }
+    put_on(&mut info);
     ctx.player.set_item_info(row, info.clone(), &mut ctx.uow);
     Some(info)
 }

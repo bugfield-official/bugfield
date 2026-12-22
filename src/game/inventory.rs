@@ -553,14 +553,15 @@ pub fn flush(ctx: &mut Ctx) {
 }
 
 /// Now, before the reply: the changes so far as the PackNotice that empties the exploration
-/// bag (isClearTempPack: its items have just moved into the inventory; game::temp_pack).
-pub fn flush_clearing_temp_pack(ctx: &mut Ctx) {
-    send_changes(ctx, true);
+/// bag (isClearTempPack: its items have just moved into the inventory; game::temp_pack). Returns
+/// the items it lists.
+pub fn flush_clearing_temp_pack(ctx: &mut Ctx) -> Vec<pb::ItemDetail> {
+    send_changes(ctx, true)
 }
 
-fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) {
+fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) -> Vec<pb::ItemDetail> {
     if ctx.bag.is_empty() {
-        return;
+        return vec![];
     }
     let mut changes = std::mem::take(&mut ctx.bag);
     for row in std::mem::take(&mut ctx.session.bag_later) {
@@ -586,7 +587,7 @@ fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) {
     if !items.is_empty() {
         ctx.notify(&pb::PackNotice {
             status: Status::Ok as i32,
-            items,
+            items: items.clone(),
             is_clear_temp_pack: clear_temp_pack,
             ..Default::default()
         });
@@ -601,6 +602,7 @@ fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) {
             exp: ctx.player.row.exp,
         });
     }
+    items
 }
 
 // --- whole things: posters and characters (recruitment) --------------------------------
