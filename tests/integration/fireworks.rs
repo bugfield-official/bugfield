@@ -8,7 +8,7 @@ use bugfield::proto::pb;
 use bugfield::store::Db;
 
 use crate::common::{
-    Client, enter_field, login, next_named, server_on_settings, settings, try_named,
+    Client, enter_field, game_data, login, next_named, server_on_settings, settings, try_named,
 };
 
 const DAY: i64 = 86_400;
@@ -19,6 +19,7 @@ const REMINDER: i64 = 10 * 3600 + 50 * 60;
 
 /// The clock set so that it is `of_day` in `seconds` from now.
 fn set_to(of_day: i64, seconds: i64) -> Settings {
+    game_data(); // Loading the tables takes seconds: not after the clock is set
     Settings {
         world: WorldSettings {
             fireworks: true,
