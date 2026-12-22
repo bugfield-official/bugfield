@@ -1,8 +1,7 @@
 //! The game's event carousel, for the launcher: the events a player's own game shows in its
 //! main-screen banner (UIMainSystem::InitBanner, ActivityModel::GetActivityBannerDatas).
 //!
-//! The game builds it from its own Activity table, in that table's order. An event shows
-//! while it is open there. The game opens sign-ins, event quests, regular events and
+//! The game builds it from its own Activity table. An event shows while it is open there. The game opens sign-ins, event quests, regular events and
 //! turntables only when the server sends them in a data notice at login, so of those the ones
 //! this server runs are shown (gamedata's lists); an operating event (a page with a button,
 //! such as a Recruitment banner's) it opens by itself, by the table's times. It then keeps:
@@ -12,6 +11,9 @@
 //!   - for a player: not once they are done (every sign-in day claimed, every event quest and
 //!     progress step claimed, every regular prize claimed), and none at all until the player
 //!     has opened the Events feature (EUnlockFunctionType Activity).
+//!
+//! The banner has them in the table's order; the launcher gets them as the game's Event page
+//! lists them, by Index, so that an event can be put first.
 //!
 //! Without a player (the launcher logged out) the events running are shown, as a new player
 //! who has opened the feature would see them.
@@ -44,7 +46,7 @@ pub struct Banner {
     pub closes: Option<i64>,
 }
 
-/// The events in the banner at `now`, in the game's order: for `player`, or for anyone (logged
+/// The events in the banner at `now`, in the Event page's order: for `player`, or for anyone (logged
 /// out) when None.
 pub fn banners(data: &GameData, player: Option<&PlayerState>, now: i64) -> Vec<Banner> {
     if player.is_some_and(|p| !events_opened(data, p)) {

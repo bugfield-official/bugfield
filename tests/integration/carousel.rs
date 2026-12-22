@@ -28,9 +28,10 @@ const BEGINNER_SIGN_IN: u32 = 2001;
 const DAILY_DESSERT: u32 = 4008;
 const BEGINNER_QUESTS: u32 = 1001;
 
-/// What the banner shows at NOW for anyone, in the game's order (the Activity table's).
+/// What the banner shows at NOW for anyone, in the order of the game's Event page (Activity
+/// Index: 1, 3, 4, 4, 5, 305, 400, 401, 1400).
 const RUNNING: [u32; 9] = [
-    1001, 2001, 2003, 4008, 260628095, 260730030, 260815010, 260815011, 260830106,
+    260730030, 260830106, 260815010, 260815011, 260628095, 4008, 1001, 2001, 2003,
 ];
 
 fn ids(list: &[bugfield::game::carousel::Banner]) -> Vec<u32> {
@@ -107,9 +108,9 @@ fn dessert_prizes() -> Vec<u32> {
     e.unwrap().daily.iter().map(|p| p.achieve).collect()
 }
 
-/// Logged out: every running event of a banner type, in the Activity table's order.
+/// Logged out: every running event of a banner type, in the Event page's order.
 #[test]
-fn anyone_sees_the_running_events_in_the_games_order() {
+fn anyone_sees_the_running_events_in_the_event_pages_order() {
     let shown = banners(game_data(), None, NOW);
     assert_eq!(ids(&shown), RUNNING);
     let order: Vec<usize> = (shown.iter())
@@ -118,7 +119,7 @@ fn anyone_sees_the_running_events_in_the_games_order() {
         .collect();
     assert!(
         order.windows(2).all(|w| w[0] < w[1]),
-        "table order: {order:?}"
+        "the list's order: {order:?}"
     );
     for b in &shown {
         let e = (game_data().carousel.events.iter()).find(|e| e.activity == b.activity);

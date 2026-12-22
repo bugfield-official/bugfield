@@ -2,7 +2,7 @@
 //! `/bugfield/launcher` lists those anyone sees (the launcher logged out), the account
 //! service's `/account/events` those a logged-in player's game shows.
 //!
-//!   {"events": [{"id", "name", "picture", "opens", "closes"}]}   in the game's order; opens
+//!   {"events": [{"id", "name", "picture", "opens", "closes"}]}   in the Event page's order; opens
 //!   and closes in unix seconds, null when the event has none
 //!
 //! An event's picture is its banner as the game draws it (its phone banner), the file

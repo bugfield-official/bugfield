@@ -147,7 +147,7 @@ async fn player_of(store: &StoreHandle, name: &'static str) -> PlayerState {
         .unwrap()
 }
 
-/// Logged out: every running banner with its picture, name and times, in the game's order.
+/// Logged out: every running banner with its picture, name and times, in the Event page's order.
 #[tokio::test]
 async fn the_launcher_answer_lists_the_banners_anyone_sees() {
     let s = setup(Some(PICTURES), &[], |_| {}).await;
