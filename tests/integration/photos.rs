@@ -1215,6 +1215,14 @@ async fn pictures_can_be_kept_in_a_bucket() {
     assert_eq!(list(&mut ann, Tab::New).await, [code]);
     assert_eq!(rows(var.path(), "photos"), 1);
     become_these(in_bucket(&[code])).await;
+    // Its other file is looked for as well before it is done with.
+    for _ in 0..100 {
+        if rows(var.path(), "photo_trash") == 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(rows(var.path(), "photo_trash"), 0);
 
     bucket.state().failing = Some(("DELETE", ""));
     assert_eq!(operate(&mut ann, code, Do::Del).await, Status::Ok);
