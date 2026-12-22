@@ -31,12 +31,12 @@ async fn level_up(c: &mut Client, char_id: u32, nums: &[i64]) -> pb::CharacterLe
         nums: nums.to_vec(),
     })
     .await;
-    c.recv_one().await.msg()
+    next_named(c, "CharacterLevelUpRsp").await.msg()
 }
 
 async fn level_break(c: &mut Client, char_id: u32) -> pb::CharacterLevelBreakRsp {
     c.send(&pb::CharacterLevelBreakReq { char_id }).await;
-    c.recv_one().await.msg()
+    next_named(c, "CharacterLevelBreakRsp").await.msg()
 }
 
 #[tokio::test]
@@ -73,14 +73,14 @@ async fn books_level_a_character_up_to_its_cap_then_the_cap_lifts() {
         (r.status, r.char_id, r.level, r.exp),
         (Status::Ok as i32, CHAR, 4, 469)
     );
-    let bag: pb::PackNotice = c.recv_one().await.msg();
+    let bag: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
     assert_eq!(count(&bag, BOOKS[0]), Some(0));
     assert_eq!(count(&bag, GOLD), Some(100_000 - 21));
 
     // 10 x 20000 EXP is more than reaching the cap needs: level 20, EXP 0, every book used.
     let r = level_up(&mut c, CHAR, &[0, 0, 10]).await;
     assert_eq!((r.status, r.level, r.exp), (Status::Ok as i32, 20, 0));
-    let bag: pb::PackNotice = c.recv_one().await.msg();
+    let bag: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
     assert_eq!(count(&bag, BOOKS[2]), Some(0));
     let r = level_up(&mut c, CHAR, &[1]).await;
     assert_eq!(r.status, Status::BadReq as i32, "at the cap");
@@ -91,7 +91,7 @@ async fn books_level_a_character_up_to_its_cap_then_the_cap_lifts() {
         (r.status, r.char_id, r.level, r.max_level),
         (Status::Ok as i32, CHAR, 20, 40)
     );
-    let bag: pb::PackNotice = c.recv_one().await.msg();
+    let bag: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
     assert_eq!(count(&bag, BREAK_MATERIAL), Some(0));
     // Below the cap (20 of 40), BAD_REQ; an unknown character, CharNotExist.
     let r = level_break(&mut c, CHAR).await;
@@ -138,7 +138,7 @@ async fn stars_and_skill_levels_cost_their_items() {
     let r = star_up(&mut c, CHAR2).await;
     assert_eq!((r.status, r.char_id, r.star), (ok, CHAR2, 2));
     assert!(r.items.is_empty(), "no items in the reply");
-    let bag: pb::PackNotice = c.recv_one().await.msg();
+    let bag: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
     assert_eq!(count(&bag, CERTIFICATE), Some(2));
     assert_eq!(
         star_up(&mut c, CHAR2).await.status,
@@ -162,7 +162,7 @@ async fn stars_and_skill_levels_cost_their_items() {
         (count(&left, BOOK), count(&left, GOLD)),
         (Some(2), Some(28_801))
     );
-    c.recv_one().await.msg::<pb::PackNotice>();
+    next_named(&mut c, "PackNotice").await;
     for (skill, status, what) in [
         (SKILL, Status::ItemNotEnough, "level 2 takes 3 books"),
         (ULTIMATE, Status::CharacterSkillLvIsMax, "at its last level"),
@@ -175,13 +175,13 @@ async fn stars_and_skill_levels_cost_their_items() {
 
 async fn star_up(c: &mut Client, char_id: u32) -> pb::CharacterStarUpRsp {
     c.send(&pb::CharacterStarUpReq { char_id }).await;
-    c.recv_one().await.msg()
+    next_named(c, "CharacterStarUpRsp").await.msg()
 }
 
 async fn skill_up(c: &mut Client, char_id: u32, skill_id: u32) -> pb::CharacterSkillLevelUpRsp {
     c.send(&pb::CharacterSkillLevelUpReq { char_id, skill_id })
         .await;
-    c.recv_one().await.msg()
+    next_named(c, "CharacterSkillLevelUpRsp").await.msg()
 }
 
 /// A won fight gives each team character its player level's EXP (225 at player level 8).

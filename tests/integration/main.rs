@@ -5,6 +5,7 @@ mod aberrant_objectives;
 mod abilities;
 mod abyss;
 mod accounts;
+mod achievements;
 mod actions;
 mod activity_quests;
 mod areas;

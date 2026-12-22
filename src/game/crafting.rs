@@ -125,6 +125,8 @@ fn make(
     let material = ok && tag == Some(EBagItemTag::Material as i32);
     if ok {
         quests::on(ctx, quests::Event::Made(t, recipe.result));
+    } else if t == LifeType::Cooking {
+        quests::on(ctx, quests::Event::CookingFailed);
     }
     life::on(
         ctx,

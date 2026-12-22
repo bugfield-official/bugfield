@@ -4,7 +4,9 @@ use bugfield::proto::{Status, pb};
 use bugfield::store::{PityRow, System};
 use prost::Message;
 
-use crate::common::{CHAR, default_outfit, give, login, outfits, reply_named, server_with};
+use crate::common::{
+    CHAR, default_outfit, give, login, next_named, outfits, reply_named, server_with,
+};
 
 const TICKET: u32 = 104;
 const REGULAR: u32 = 2000;
@@ -332,8 +334,8 @@ async fn the_tutorial_pull_gives_shiika() {
             is_single: true,
         })
         .await;
-        let got = c.recv(2).await;
-        let rsp = got[0].msg::<pb::GachaRsp>();
+        let rsp: pb::GachaRsp = next_named(&mut c, "GachaRsp").await.msg();
+        let bag: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
         assert_eq!(rsp.status, Status::Ok as i32);
         let item = rsp.items[0].main_item.as_ref().unwrap().item_id;
         assert_eq!(item, SHIIKA, "while the tutorial quest is in progress");
@@ -345,7 +347,7 @@ async fn the_tutorial_pull_gives_shiika() {
                 .collect(),
             _ => vec![],
         };
-        assert_eq!(outfits(&got[1].msg()), want, "pull {pull}");
+        assert_eq!(outfits(&bag), want, "pull {pull}");
     }
     // The beginners' banner is no tutorial pull.
     c.send(&pb::GachaReq {
@@ -353,7 +355,7 @@ async fn the_tutorial_pull_gives_shiika() {
         is_single: false,
     })
     .await;
-    let rsp = c.recv(2).await[0].msg::<pb::GachaRsp>();
+    let rsp: pb::GachaRsp = next_named(&mut c, "GachaRsp").await.msg();
     assert_eq!(rsp.status, Status::Ok as i32);
     assert!(
         rsp.items

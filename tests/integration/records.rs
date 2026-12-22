@@ -72,11 +72,18 @@ async fn menus_show_the_players_records() {
     let g = r.current_group_achieve_info.unwrap();
     assert_eq!(
         (
-            g.achieve_lst.len(),
+            g.achieve_lst[0],
             g.rewarded_achieve_id_lst.clone(),
             r.is_reward
         ),
-        (1, vec![60010001], true)
+        (
+            pb::Achieve {
+                achieve_id: 60010002,
+                count: 3
+            },
+            vec![60010001],
+            true
+        )
     );
     c.send(&pb::GetAchieveOneGroupReq { group_id: 60020000 })
         .await;
@@ -84,8 +91,8 @@ async fn menus_show_the_players_records() {
     let g = r.current_group_achieve_info.unwrap();
     assert_eq!(
         (g.group_id, g.achieve_lst.len(), r.is_reward),
-        (60020000, 0, false),
-        "untouched group: empty"
+        (60020000, 3, false),
+        "untouched group: the player's level alone"
     );
 
     // History: newest first, 5 a page, the page count; id and page left out.

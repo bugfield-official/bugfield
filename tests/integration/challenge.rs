@@ -447,7 +447,9 @@ async fn heard(c: &mut Client, challenge_id: u32, ms: u32) -> Vec<(u32, u64)> {
         match f.name {
             "AbilityBadgeListRsp" => return got,
             "AchieveNotice" => got.extend(
-                (f.msg::<pb::AchieveNotice>().achieves.iter()).map(|a| (a.achieve_id, a.count)),
+                (f.msg::<pb::AchieveNotice>().achieves.iter())
+                    .map(|a| (a.achieve_id, a.count))
+                    .filter(|(id, _)| id / 1_000_000 == 50),
             ),
             _ => {}
         }

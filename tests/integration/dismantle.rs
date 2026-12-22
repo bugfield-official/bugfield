@@ -17,14 +17,14 @@ const GATHER_TOOL: u32 = 1_006_001;
 /// A weapon attachment (General·Health).
 const ATTACHMENT: u32 = 20_001;
 
-struct Piece {
+pub struct Piece {
     item: u32,
     band: u32,
     locked: bool,
     wearer: u32,
 }
 
-fn piece(item: u32, band: u32) -> Piece {
+pub fn piece(item: u32, band: u32) -> Piece {
     Piece {
         item,
         band,
@@ -33,7 +33,7 @@ fn piece(item: u32, band: u32) -> Piece {
     }
 }
 
-fn put(db: &Db, pid: u32, instance_id: u32, p: Piece) {
+pub fn put(db: &Db, pid: u32, instance_id: u32, p: Piece) {
     let weapon = p.item < 2_000_000;
     let (tag, kind) = if weapon {
         let w = pb::WeaponInstance {

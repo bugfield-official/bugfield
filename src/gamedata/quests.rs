@@ -52,6 +52,14 @@ pub mod kind {
     pub const ADD_FRIEND: u32 = 177;
     pub const COOKING_NUM_OF: u32 = 20;
     pub const FISHING_CATCHES_OF: u32 = 28;
+    /// A dish that failed (CookingFailNum0).
+    pub const COOKING_FAILED: u32 = 23;
+    /// Equipment dismantled, each piece (Decompose0).
+    pub const DISMANTLE: u32 = 124;
+    /// A character fell in battle (CharacterDeath).
+    pub const CHARACTER_FELL: u32 = 131;
+    /// [character]: its level breaks (a state; CharacterLvBreak).
+    pub const BREAKS_OF: u32 = 90;
     pub const HANDICRAFT_NUM_OF: u32 = 55;
     pub const MAKE_NUM_OF: u32 = 56;
     pub const SPIN_NUM_OF: u32 = 57;

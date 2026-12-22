@@ -268,6 +268,8 @@ pub struct Ctx<'a> {
     pub bag: inventory::Changes,
     /// The quests this request changed, sent as one QuestNotice after the bag's.
     pub quests: quests::Changes,
+    /// The goals this request moved, sent as one AchieveNotice between those two.
+    pub goals: achieve::Moved,
     events: &'a mpsc::Sender<Event>,
 }
 
@@ -528,6 +530,7 @@ impl Game {
             request: "server",
             bag: Default::default(),
             quests: Default::default(),
+            goals: Default::default(),
             events: &self.events,
         };
         let r = f(&mut ctx);
@@ -569,6 +572,7 @@ impl Game {
             quests::holding(&mut ctx);
         }
         inventory::flush(&mut ctx);
+        achieve::flush(&mut ctx);
         quests::flush(&mut ctx);
         if let Err(e) = wishing::settle(&mut ctx) {
             log!(

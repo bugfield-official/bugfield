@@ -72,6 +72,23 @@ fn scene_data(ctx: &Ctx, scene_id: u32) -> pb::SceneData {
         .unwrap_or_default()
 }
 
+/// How many of a scene's areas the player opened.
+pub(super) fn open_in(ctx: &Ctx, scene_id: u32) -> usize {
+    let open = |a: &&pb::AreaData| a.area_state == AreaState::Unlock as i32;
+    scene_data(ctx, scene_id).areas.iter().filter(open).count()
+}
+
+/// How many of a scene's scenic spots the player discovered.
+pub(super) fn spots_in(ctx: &Ctx, scene_id: u32) -> usize {
+    (scene_data(ctx, scene_id).flags.iter())
+        .filter(|f| discovered(f))
+        .count()
+}
+
+fn discovered(f: &pb::FlagBattleData) -> bool {
+    f.r#type == EMissionType::ScenicSpot as i32 && f.finish_times > 0
+}
+
 /// How far a mission is: what its area holds of its kind that the player has, up to its target.
 fn mission_count(ctx: &Ctx, d: &pb::SceneData, c: &Condition) -> u64 {
     let (Some(&area), Some(what)) = (c.params.first(), Holds::of_kind(c.kind)) else {
@@ -84,9 +101,7 @@ fn mission_count(ctx: &Ctx, d: &pb::SceneData, c: &Condition) -> u64 {
         Holds::Collection(kind) => {
             (d.collections.iter()).any(|col| col.r#type == kind && col.item_map.contains_key(id))
         }
-        Holds::Scenic => d.flags.iter().any(|f| {
-            f.battle_id == *id && f.r#type == EMissionType::ScenicSpot as i32 && f.finish_times > 0
-        }),
+        Holds::Scenic => (d.flags.iter()).any(|f| f.battle_id == *id && discovered(f)),
         Holds::Challenge => challenge::has(ctx.player, *id),
         Holds::Riddle => d.riddles.iter().any(|r| r.riddle_id == *id && r.is_win),
     };

@@ -28,9 +28,6 @@ const GOLD: u32 = 101;
 const STARSTONE: u32 = 102;
 const WISH_STONE: u32 = 125;
 
-/// The task the server can't count yet, never drawn: "Dismantle 1 time".
-/// TODO: Take it out of this list once the server counts it.
-const NOT_OFFERED: [u32; 1] = [524_003];
 /// "Complete 1 Part-time": only for players with Side Jobs.
 const PART_TIME: u32 = 521_008;
 
@@ -187,7 +184,7 @@ fn the_pools_and_what_is_offered_come_from_the_quest_table() {
     for q in w.pools.values().flatten() {
         assert_eq!(
             bugfield::game::wishing::drawable(game_data(), *q),
-            !NOT_OFFERED.contains(q) && *q != NEW_FRIEND,
+            *q != NEW_FRIEND,
             "quest {q}"
         );
         let cfg = game_data().quests.quest(*q).unwrap();
@@ -230,7 +227,6 @@ async fn the_day_draws_four_by_their_slots() {
                 SLOTS[*slot as usize - 1].contains(&pool),
                 "slot {slot}: {q}"
             );
-            assert!(!NOT_OFFERED.contains(q), "{q} can't be done yet");
             assert!(!NEVER_DRAWN.contains(q), "{q} is never drawn");
             assert_ne!(*q, PART_TIME, "without Side Jobs");
             if let Some(scene) = field_of(*q) {

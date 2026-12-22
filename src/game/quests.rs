@@ -141,8 +141,8 @@ pub enum Event {
     Chest(u32),
     /// A field challenge run finished (repeats too), in this scene.
     Challenge(u32),
-    /// A collectible found for the first time, of this ECollectionType (CollectingReq).
-    Collect(u32),
+    /// A collectible found for the first time: its ECollectionType and itself (CollectingReq).
+    Collect { kind: u32, item: u32 },
     /// Something gathered with this EGatherType's tool (GatherReq).
     Gather { tool: u32, item: u32, n: u32 },
     /// A scenic spot discovered (a ScenicSpot flag finished the first time).
@@ -156,6 +156,8 @@ pub enum Event {
     /// A recipe made successfully (cooking, making, handicraft, sewing): its LifeType, the
     /// item made.
     Made(LifeType, u32),
+    /// A dish cooked in vain.
+    CookingFailed,
     /// A fish caught (FishingResultNotice).
     Fished(u32),
     /// A request's bag and quest changes are in: what the player holds is checked.
@@ -183,6 +185,10 @@ pub enum Event {
     InteractionItem,
     /// A character's level cap broken.
     LevelBreak,
+    /// The player's level rose (counted after the request).
+    LevelUp,
+    /// A character fell in battle.
+    Fell,
     /// A character skill levelled up: an ultimate or an ordinary one.
     SkillUp { ultimate: bool },
     /// A crystal ability levelled up.
@@ -318,8 +324,11 @@ const COUNTED: &[u32] = &[
     kind::STRENGTHEN_EQUIP,
     kind::STRENGTHEN_WEAPON,
     kind::STRENGTHEN_ARMOR,
+    kind::DISMANTLE,
     kind::DISMANTLE_WEAPON,
     kind::DISMANTLE_ARMOR,
+    kind::COOKING_FAILED,
+    kind::CHARACTER_FELL,
     kind::CHANGE_CHANNEL,
     kind::SKILL_UP,
     kind::ULTIMATE_UP,
@@ -377,7 +386,7 @@ fn gathers_with(kind: u32) -> Option<u32> {
 }
 
 /// How far an event moves a condition, if at all.
-fn step(c: &Condition, ev: Event) -> u32 {
+pub(super) fn step(c: &Condition, ev: Event) -> u32 {
     let first = c.params.first().copied();
     let is = |id: u32| first.is_none_or(|p| p == id);
     // What an amount moves: n of the item named (or any, without a Param).
@@ -392,6 +401,8 @@ fn step(c: &Condition, ev: Event) -> u32 {
         (kind::OPEN_BOX, Event::Chest(scene)) => is(scene),
         (kind::OPEN_ANY_BOX, Event::Chest(_)) => true,
         (kind::GET_ITEM, Event::Gained { item, n }) => return amount(item, n),
+        // "Find and bring back": a collectible is never in the bag.
+        (kind::GET_ITEM, Event::Collect { item, .. }) => c.params == [item],
         (kind::USE_VITALITY, Event::Spent { item: VITALITY, n })
         | (kind::USE_ENERGY, Event::Spent { item: ENERGY, n })
         | (kind::USE_GOLD, Event::Spent { item: GOLD, n }) => return n,
@@ -415,6 +426,8 @@ fn step(c: &Condition, ev: Event) -> u32 {
         | (kind::HANDICRAFT_PROCESS, Event::Made(LifeType::Handicraft, _))
         | (kind::MAKE_PROCESS, Event::Made(LifeType::Making, _))
         | (kind::SPIN_PROCESS, Event::Made(LifeType::Sewing, _)) => true,
+        (kind::COOKING_FAILED, Event::CookingFailed) => true,
+        (kind::CHARACTER_FELL, Event::Fell) => true,
         (kind::DUNGEON_PASS, Event::Dungeon { id, .. }) => is(id),
         (kind::TALK, Event::Talk(t)) => is(t),
         // [npc, dialog]: the client reports the finished dialog as an Npc talk naming the
@@ -489,7 +502,8 @@ fn step(c: &Condition, ev: Event) -> u32 {
         (kind::STRENGTHEN_EQUIP, Event::Strengthened(_))
         | (kind::STRENGTHEN_WEAPON, Event::Strengthened(Gear::Weapon))
         | (kind::STRENGTHEN_ARMOR, Event::Strengthened(Gear::Armor)) => true,
-        (kind::DISMANTLE_WEAPON, Event::Dismantled(Gear::Weapon, n))
+        (kind::DISMANTLE, Event::Dismantled(_, n))
+        | (kind::DISMANTLE_WEAPON, Event::Dismantled(Gear::Weapon, n))
         | (kind::DISMANTLE_ARMOR, Event::Dismantled(Gear::Armor, n)) => return n,
         (kind::ATLAS_BOX, Event::AtlasBox) => true,
         (kind::POSTER_STAR_UP, Event::PosterStarUp) => true,
@@ -499,7 +513,9 @@ fn step(c: &Condition, ev: Event) -> u32 {
         (kind::ABILITY_UP, Event::AbilityUp) => true,
         (kind::AREA_ACTIVATED, Event::AreaUnlock(_)) => true,
         (kind::AREA_UPGRADED, Event::AreaLevelUp) => true,
-        (kind::TELEPORT_POINT, Event::Collect(c)) => c == ECollectionType::CollectPortal as u32,
+        (kind::TELEPORT_POINT, Event::Collect { kind, .. }) => {
+            kind == ECollectionType::CollectPortal as u32
+        }
         (kind::SCENIC_SPOT, Event::Scenic) => true,
         (kind::CARD_LOOK, Event::CardChanged) => true,
         (kind::APPEARANCE_TYPE, Event::LookChanged(t)) => is(t),
@@ -625,10 +641,23 @@ fn fresh(cfg: &QuestCfg, done_before: u32) -> pb::Quest {
     }
 }
 
-/// Count an event for every quest in progress and for the Astral Atlas's goals; returns
-/// whether any quest moved.
+/// The side quests of a field the player finished.
+pub(super) fn side_quests_in(ctx: &Ctx, scene: u32) -> usize {
+    let there = |q: &pb::Quest| {
+        let cfg = ctx.data().quests.quest(q.quest_id);
+        cfg.is_some_and(|c| c.kind == SIDE_QUEST && c.scene == Some(scene))
+    };
+    let quests = ctx.player.records::<pb::Quest>(System::Quests, QUEST);
+    (quests.iter())
+        .filter(|q| q.complete_count > 0 && there(q))
+        .count()
+}
+
+/// Count an event for every quest in progress, for the Astral Atlas's goals and for the
+/// achievement book's; returns whether any quest moved.
 pub fn on(ctx: &mut Ctx, ev: Event) -> bool {
     super::atlas::count(ctx, ev);
+    super::achieve::count(ctx, ev);
     let mut any = false;
     for mut q in active(ctx.player) {
         let mut moved = false;

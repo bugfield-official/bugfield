@@ -116,12 +116,7 @@ pub fn owed(ctx: &mut Ctx) {
 pub fn settle(ctx: &mut Ctx) {
     offer_battles(ctx);
     let achieves = count(ctx);
-    if !achieves.is_empty() {
-        ctx.notify(&pb::AchieveNotice {
-            status: Status::Ok as i32,
-            achieves,
-        });
-    }
+    ctx.goals.add(achieves);
 }
 
 pub fn list(ctx: &mut Ctx, _req: pb::WorldLevelAchieveListReq) -> HandlerResult {

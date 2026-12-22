@@ -1,6 +1,7 @@
 //! Unit tests, one module per server module, through its public API.
 
 mod abyss_ranks;
+mod achieve_book;
 mod auth;
 mod bag;
 mod bless_trees;

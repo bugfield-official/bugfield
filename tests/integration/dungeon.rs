@@ -1,6 +1,6 @@
 use bugfield::proto::{Status, pb};
 
-use crate::common::{CHAR, OUTFIT, SECOND, login, open_dungeon, server};
+use crate::common::{CHAR, OUTFIT, SECOND, login, next_named, open_dungeon, server};
 
 fn v(x: i32, y: i32, z: i32) -> Option<pb::Vector3> {
     Some(pb::Vector3 {
@@ -127,7 +127,10 @@ async fn a_dungeon_run_is_timed_and_its_finish_counted() {
     let (mut c, _) = login(srv.gate, p, token).await;
     c.send(&pb::DungeonFinishReq::default()).await;
     assert_eq!(
-        c.recv_one().await.msg::<pb::DungeonFinishRsp>().status,
+        next_named(&mut c, "DungeonFinishRsp")
+            .await
+            .msg::<pb::DungeonFinishRsp>()
+            .status,
         Status::CfgNotFound as i32,
         "not in a dungeon"
     );
@@ -138,7 +141,10 @@ async fn a_dungeon_run_is_timed_and_its_finish_counted() {
     })
     .await;
     assert_eq!(
-        c.recv_one().await.msg::<pb::DungeonEnterRsp>().status,
+        next_named(&mut c, "DungeonEnterRsp")
+            .await
+            .msg::<pb::DungeonEnterRsp>()
+            .status,
         Status::Ok as i32
     );
     use pb::dungeon_operate_req::DungeonOperateType as Op;
@@ -147,7 +153,9 @@ async fn a_dungeon_run_is_timed_and_its_finish_counted() {
         ..Default::default()
     })
     .await;
-    let start = c.recv_one().await.msg::<pb::DungeonOperateRsp>();
+    let start = next_named(&mut c, "DungeonOperateRsp")
+        .await
+        .msg::<pb::DungeonOperateRsp>();
     assert_eq!(
         (start.status, start.consume_time, start.star),
         (Status::Ok as i32, 0, 0)
@@ -158,7 +166,10 @@ async fn a_dungeon_run_is_timed_and_its_finish_counted() {
     })
     .await;
     assert_eq!(
-        c.recv_one().await.msg::<pb::MonsterDeadRsp>().status,
+        next_named(&mut c, "MonsterDeadRsp")
+            .await
+            .msg::<pb::MonsterDeadRsp>()
+            .status,
         Status::Ok as i32
     );
     tokio::time::sleep(std::time::Duration::from_millis(30)).await;
@@ -167,7 +178,9 @@ async fn a_dungeon_run_is_timed_and_its_finish_counted() {
         ..Default::default()
     })
     .await;
-    let end = c.recv_one().await.msg::<pb::DungeonOperateRsp>();
+    let end = next_named(&mut c, "DungeonOperateRsp")
+        .await
+        .msg::<pb::DungeonOperateRsp>();
     assert!(
         end.consume_time >= 30 && end.consume_time < 5000,
         "{}",
@@ -175,7 +188,9 @@ async fn a_dungeon_run_is_timed_and_its_finish_counted() {
     );
     assert_eq!(end.star, 3, "well within every timer");
     c.send(&pb::DungeonFinishReq::default()).await;
-    let fin = c.recv_one().await.msg::<pb::DungeonFinishRsp>();
+    let fin = next_named(&mut c, "DungeonFinishRsp")
+        .await
+        .msg::<pb::DungeonFinishRsp>();
     let data = fin.dungeon_data.unwrap();
     assert_eq!(fin.status, Status::Ok as i32);
     assert_eq!(

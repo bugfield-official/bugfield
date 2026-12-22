@@ -133,7 +133,7 @@ async fn boxes_are_bought_in_order_with_the_fields_keys() {
     assert_eq!(held(&frames, KEY), keys - spent, "each box paid its keys");
 }
 
-/// What the client hears of Atlas progress after a request: every AchieveNotice's goals until
+/// What the client hears of Atlas progress after a request: every AchieveNotice's 50… goals until
 /// the reply of a list asked for after it (so notices sent after the request's reply count).
 async fn heard<Q: MsgId>(c: &mut Client, req: &Q) -> Vec<(u32, u64)> {
     c.send(req).await;
@@ -144,7 +144,9 @@ async fn heard<Q: MsgId>(c: &mut Client, req: &Q) -> Vec<(u32, u64)> {
         match f.name {
             "AbilityBadgeListRsp" => return got,
             "AchieveNotice" => got.extend(
-                (f.msg::<pb::AchieveNotice>().achieves.iter()).map(|a| (a.achieve_id, a.count)),
+                (f.msg::<pb::AchieveNotice>().achieves.iter())
+                    .map(|a| (a.achieve_id, a.count))
+                    .filter(|(id, _)| id / 1_000_000 == 50),
             ),
             _ => {}
         }

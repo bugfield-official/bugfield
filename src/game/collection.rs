@@ -172,7 +172,13 @@ fn find_in(ctx: &mut Ctx, scene_id: u32, id: u32) -> Result<(pb::CollectionData,
             item = id,
             collection = c.kind
         );
-        quests::on(ctx, quests::Event::Collect(c.kind));
+        quests::on(
+            ctx,
+            quests::Event::Collect {
+                kind: c.kind,
+                item: id,
+            },
+        );
     }
     Ok((collection, new))
 }

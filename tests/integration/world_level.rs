@@ -50,12 +50,13 @@ fn counts(rsp: &pb::WorldLevelAchieveListRsp) -> Vec<(u32, u64)> {
     v
 }
 
-/// The counts the AchieveNotices among these frames told.
+/// The counts of the world levels' goals (16…) that the AchieveNotices among these frames told.
 fn told(frames: &[Frame]) -> Vec<(u32, u64)> {
     let mut v: Vec<(u32, u64)> = (frames.iter())
         .filter(|f| f.name == "AchieveNotice")
         .flat_map(|f| f.msg::<pb::AchieveNotice>().achieves)
         .map(|a| (a.achieve_id, a.count))
+        .filter(|(id, _)| id / 1_000_000 == 16)
         .collect();
     v.sort_unstable();
     v

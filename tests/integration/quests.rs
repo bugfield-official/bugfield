@@ -8,6 +8,7 @@ use bugfield::store::{Db, PlayerRow, System};
 
 use crate::common::{
     Client, finish_story, give, in_progress, login, login_main, next_named, server, server_with,
+    try_named,
 };
 
 const IN_PROGRESS: i32 = pb::QuestStatus::InProgress as i32;
@@ -128,7 +129,7 @@ async fn kills_count_up_and_the_reward_is_claimed() {
     })
     .await;
     next_named(&mut c, "MonsterDeadRsp").await;
-    assert!(c.silent(200).await);
+    assert!(try_named(&mut c, "QuestNotice", 200).await.is_none());
 
     let r = claim(&mut c, HUNT).await;
     assert_eq!(r.status, Status::Ok as i32);

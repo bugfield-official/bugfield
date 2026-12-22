@@ -3,6 +3,7 @@
 
 pub mod abilities;
 pub mod abyss;
+pub mod achieve_book;
 pub mod actions;
 pub mod activity_quests;
 pub mod areas;
@@ -183,6 +184,7 @@ pub struct GameData {
     /// What can be caught, with which tower, and what a release gives (game::pets).
     pub pets: pets::Pets,
     pub investigations: investigations::Investigations,
+    pub achieve_book: achieve_book::AchieveBook,
     /// The Photo Wall's limits and prices (game::photos).
     pub photos: photos::PhotoRules,
     pub wishing: wishing::Wishing,
@@ -359,6 +361,7 @@ impl GameData {
             dye: dye::Dye::load(dir, &items)?,
             pets: pets::Pets::load(dir)?,
             investigations: investigations::Investigations::load(dir, &items)?,
+            achieve_book: achieve_book::AchieveBook::load(dir, &items)?,
             photos: photos::PhotoRules::load(&items),
             wishing,
             side_jobs,

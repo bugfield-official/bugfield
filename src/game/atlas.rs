@@ -92,7 +92,7 @@ const COLLECTIBLES: [(Goal, Found); 8] = [
 ];
 
 /// The collection a collectibles goal kind counts, if it is one.
-fn collection_of(kind: u32) -> Option<u32> {
+pub(super) fn collection_of(kind: u32) -> Option<u32> {
     (COLLECTIBLES.iter())
         .find(|(goal, _)| *goal as u32 == kind)
         .map(|(_, found)| *found as u32)
@@ -103,18 +103,6 @@ fn goal_of_collection(collection: u32) -> Option<Goal> {
     (COLLECTIBLES.iter())
         .find(|(_, found)| *found as u32 == collection)
         .map(|(goal, _)| *goal)
-}
-
-/// Tells the client where Atlas goals or box conditions stand now: it updates its conditions,
-/// the Atlas and its red dot from this (ConditionSystem.OnUpdateAchievement ->
-/// MoonStoneSystem.UpdateAchievementAchieved), and asks for the whole list only at login.
-fn tell(ctx: &mut Ctx, achieves: Vec<pb::Achieve>) {
-    if !achieves.is_empty() {
-        ctx.notify(&pb::AchieveNotice {
-            status: Status::Ok as i32,
-            achieves,
-        });
-    }
 }
 
 /// Where each box condition stands, stopped at its target.
@@ -189,14 +177,23 @@ fn goal_kind(ev: Event) -> Option<Goal> {
     })
 }
 
+/// The goal kind an event counts for in a field, and the field.
+pub(super) fn in_field(ctx: &Ctx, ev: Event) -> Option<(u32, u32)> {
+    let scene = match ev {
+        Event::AreaUnlock(scene) => scene,
+        _ => ctx.player.row.scene_id,
+    };
+    Some((goal_kind(ev)? as u32, scene))
+}
+
 /// One more of what an event counts, on the goals of its field: each tier stops at its target.
 /// The goals that moved are told to the client.
 pub fn count(ctx: &mut Ctx, ev: Event) {
     let moved = match ev {
-        Event::Collect(collection) => found_one(ctx, collection),
+        Event::Collect { kind, .. } => found_one(ctx, kind),
         _ => counted(ctx, ev),
     };
-    tell(ctx, moved);
+    ctx.goals.add(moved);
 }
 
 /// A collectible just found in the player's field: the goals of its collection there that it
@@ -222,15 +219,11 @@ fn found_one(ctx: &Ctx, collection: u32) -> Vec<pb::Achieve> {
 /// One more on the counted goals an event moves in its field; those that moved.
 fn counted(ctx: &mut Ctx, ev: Event) -> Vec<pb::Achieve> {
     let mut moved = Vec::new();
-    let Some(kind) = goal_kind(ev) else {
+    let Some((kind, scene)) = in_field(ctx, ev) else {
         return moved;
     };
-    let scene = match ev {
-        Event::AreaUnlock(scene) => scene,
-        _ => ctx.player.row.scene_id,
-    };
     let data = ctx.shared.data.clone();
-    for &goal in data.atlas.goals(kind as u32, scene) {
+    for &goal in data.atlas.goals(kind, scene) {
         let Some(target) = data.atlas.conditions.get(&goal).map(|c| u64::from(c.count)) else {
             continue;
         };
@@ -386,7 +379,7 @@ pub fn buy_box(ctx: &mut Ctx, req: pb::AbilityBadgePageBoxActiveReq) -> HandlerR
     let changed = (box_conditions(ctx).into_iter())
         .filter(|a| !before.contains(a))
         .collect();
-    tell(ctx, changed);
+    ctx.goals.add(changed);
     super::quests::on(ctx, Event::AtlasBox);
     Ok(())
 }

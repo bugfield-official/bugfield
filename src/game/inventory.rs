@@ -526,6 +526,9 @@ fn add_exp(ctx: &mut Ctx, n: i64) {
         ctx.player.row.exp,
         n,
     );
+    if level > ctx.player.row.level {
+        ctx.quests.later(quests::Event::LevelUp);
+    }
     if (level, exp) != (ctx.player.row.level, ctx.player.row.exp) {
         ctx.player.set_level_exp(level, exp, &mut ctx.uow);
         ctx.bag.level = true;

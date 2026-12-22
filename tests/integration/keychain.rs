@@ -1,6 +1,6 @@
 use bugfield::proto::{Status, pb};
 
-use crate::common::{login, login_pack, server};
+use crate::common::{login, login_pack, next_named, server};
 
 fn totals(p: &pb::PackNotice) -> Vec<(u32, i64)> {
     p.items
@@ -21,7 +21,9 @@ async fn the_keychain_gives_items_then_waits() {
     let now = bugfield::log::unix_now();
 
     c.send(&pb::SupplyBoxInfoReq::default()).await;
-    let info = c.recv_one().await.msg::<pb::SupplyBoxInfoRsp>();
+    let info = next_named(&mut c, "SupplyBoxInfoRsp")
+        .await
+        .msg::<pb::SupplyBoxInfoRsp>();
     assert!(
         info.next_reward_time <= now + 1,
         "a new player's keychain is ready"
@@ -52,7 +54,9 @@ async fn the_keychain_gives_items_then_waits() {
 
     // Too early: OK, the same time, nothing.
     c.send(&pb::SupplyBoxRewardReq::default()).await;
-    let early = c.recv_one().await.msg::<pb::SupplyBoxRewardRsp>();
+    let early = next_named(&mut c, "SupplyBoxRewardRsp")
+        .await
+        .msg::<pb::SupplyBoxRewardRsp>();
     assert_eq!(
         (early.status, early.next_reward_time),
         (Status::Ok as i32, next)
@@ -73,6 +77,8 @@ async fn the_keychain_gives_items_then_waits() {
         assert!(have.contains(&(*id, *n)), "item {id} x{n} kept: {have:?}");
     }
     c.send(&pb::SupplyBoxInfoReq::default()).await;
-    let info = c.recv_one().await.msg::<pb::SupplyBoxInfoRsp>();
+    let info = next_named(&mut c, "SupplyBoxInfoRsp")
+        .await
+        .msg::<pb::SupplyBoxInfoRsp>();
     assert_eq!(info.next_reward_time, next);
 }

@@ -12,7 +12,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Ctx, HandlerResult, Refused, scene};
+use super::{Ctx, HandlerResult, Refused, quests, scene};
 use crate::ensure;
 use crate::proto::{Status, pb, pb::SceneActionType};
 
@@ -33,6 +33,7 @@ pub fn dead(ctx: &mut Ctx, req: pb::CharacterDeadReq) -> HandlerResult {
     });
     if ctx.session.fallen.insert(req.character_id) {
         tell(ctx, req.character_id);
+        quests::on(ctx, quests::Event::Fell);
     }
     Ok(())
 }
