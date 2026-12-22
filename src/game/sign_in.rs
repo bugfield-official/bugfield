@@ -11,6 +11,8 @@
 //!                with the main data's notices (after the action unlocks); then, on the first
 //!                login of a game day, the days are counted and it comes again with the new
 //!                state (both: day 4, then day 5)
+//!                A sign-in that came with an update after the day's first login has today as its
+//!                day 1 from the next login on (`owed`)
 //!   new day      online across 04:00: counted at the next request, and the notice again
 //!   ActivitySignInReq{activityId, day} -> {day, rewardId, rewards}: the day's items
 //!                (ActivitySign) and the claimed days now (rewardId: bit N for day N; days 1-5
@@ -22,7 +24,8 @@
 //! Records: Activities, kind SIGN_IN, id = the activity, data = PlayerActivitySignIn as sent
 //! (openTime and closeTime added when sent).
 
-use super::{Ctx, HandlerResult, PlayerState, inventory, periods, refuse};
+use super::periods::{self, Period};
+use super::{Ctx, HandlerResult, PlayerState, inventory, refuse};
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::gamedata::sign_in::SignIn;
@@ -79,12 +82,7 @@ pub fn new_day(ctx: &mut Ctx) -> bool {
     let now = unix_now();
     let running: Vec<SignIn> = ctx.data().sign_ins.open_at(now).cloned().collect();
     for s in &running {
-        let mut st = state(ctx.player, s);
-        if st.init_time == 0 {
-            st.init_time = now;
-        }
-        st.login_day += 1;
-        save(ctx, &st);
+        count_day(ctx, s, now);
     }
     ctx.player.set_counter(COUNTED_DAY, today, &mut ctx.uow);
     log!(
@@ -94,6 +92,32 @@ pub fn new_day(ctx: &mut Ctx) -> bool {
         sign_ins = running.iter().map(|s| s.activity).collect::<Vec<_>>()
     );
     true
+}
+
+/// Day 1 of the sign-ins that run since the day began and that today's login did not count: an
+/// update brought them after it.
+pub fn owed(ctx: &mut Ctx) {
+    if ctx.player.counter(COUNTED_DAY) != periods::today(ctx) {
+        return; // Today's login counts every one of them
+    }
+    let (now, day_start) = (unix_now(), Period::Day.start(ctx));
+    let missed: Vec<SignIn> = (ctx.data().sign_ins.open_at(now))
+        .filter(|s| s.opens.is_none_or(|t| t <= day_start))
+        .filter(|s| state(ctx.player, s).init_time == 0)
+        .cloned()
+        .collect();
+    for s in &missed {
+        count_day(ctx, s, now);
+    }
+}
+
+fn count_day(ctx: &mut Ctx, s: &SignIn, now: i64) {
+    let mut st = state(ctx.player, s);
+    if st.init_time == 0 {
+        st.init_time = now;
+    }
+    st.login_day += 1;
+    save(ctx, &st);
 }
 
 fn save(ctx: &mut Ctx, st: &pb::PlayerActivitySignIn) {

@@ -445,6 +445,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     super::battle_pass::refresh(ctx); // The pass's quests for today and this week, likewise
     super::buffs::end(ctx, false); // Buffs that ended while away, and when the next one ends
     super::daily_mails::settle(ctx); // Birthdays and what a past season owes, into the mailbox
+    sign_in::owed(ctx); // Today as day 1 of a sign-in an update brought since the day's login
     super::dungeon::new_events(ctx); // An event's dungeon that runs again starts over
     let rsp = main_data(ctx);
     ctx.session.raw(&rsp, ctx.pkt); // No seq: the notices start at 1
