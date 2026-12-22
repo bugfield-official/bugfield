@@ -369,14 +369,14 @@ async fn the_tutorial_pull_gives_shiika() {
 
 /// Story Footage (the 26 commemorative imprints the main story mails) comes from a pull only
 /// once the player has had it: none in 300 pulls for a new player; for one who has had 11200,
-/// 11200 (SR Footage 92.2% over the 30 SR imprints it can get: about 3% a pull; none in 300
-/// is about 1 in 10,000) and no other.
+/// 11200 and no other. It is about 3% of the pulls, so the pulls go on after 300 until it has
+/// come: none in 1000 happens less than once in 10^12.
 #[tokio::test]
 async fn story_footage_is_pulled_only_once_earned() {
     let story = &crate::common::game_data().items.story_footage;
     let (srv, players) = server_with(&["new", "earned"], |db, p| {
         for r in p {
-            give(db, r.player_id, TICKET, 400);
+            give(db, r.player_id, TICKET, 1000);
         }
         db.put_record(p[1].player_id, System::CollectedItems, 0, 11_200, &[])
             .unwrap();
@@ -384,18 +384,10 @@ async fn story_footage_is_pulled_only_once_earned() {
     .await;
     for (i, earned) in [(0, None), (1, Some(11_200))] {
         let (mut c, _) = login(srv.gate, &players[i].0, &players[i].1).await;
-        let mut got = Vec::new();
-        for _ in 0..30 {
-            c.send(&pb::GachaReq {
-                gacha_id: REGULAR,
-                is_single: false,
-            })
-            .await;
-            let r: pb::GachaRsp = reply_named(&mut c, "GachaRsp").await.msg();
-            assert_eq!(r.status, Status::Ok as i32);
-            got.extend((r.items.iter().filter_map(|d| d.main_item.as_ref())).map(|m| m.item_id));
+        let mut got = pulls(&mut c, REGULAR, 300).await;
+        while got.len() < 1000 && earned.is_some_and(|e| !got.contains(&e)) {
+            got.extend(pulls(&mut c, REGULAR, 10).await);
         }
-        assert_eq!(got.len(), 300);
         let pulled: std::collections::BTreeSet<u32> =
             got.into_iter().filter(|i| story.contains(i)).collect();
         assert_eq!(pulled, earned.into_iter().collect(), "player {i}");
