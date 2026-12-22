@@ -547,6 +547,37 @@ pub fn claim(ctx: &mut Ctx, req: pb::AbyssQuestRewardReq) -> HandlerResult {
     Ok(())
 }
 
+/// The rewards of the goals met in dated seasons that ended since `since` and not claimed, by
+/// season with its end; they count as claimed now.
+pub fn left_unclaimed(ctx: &mut Ctx, since: i64) -> Vec<(i64, Vec<(u32, i64)>)> {
+    let (data, info, now) = (ctx.shared.data.clone(), load(ctx), unix_now());
+    let mut ended: Vec<(i64, &Season)> = (data.abyss.seasons.values())
+        .filter_map(|s| Some((s.end?, s)))
+        .filter(|(end, _)| (since..now).contains(end))
+        .collect();
+    ended.sort_unstable_by_key(|(end, s)| (*end, s.id));
+    let mut all = vec![];
+    for (end, season) in ended {
+        let mut rewards = vec![];
+        for goal in &season.goals {
+            let met = (data.abyss.conditions.get(&goal.condition))
+                .is_some_and(|c| progress(ctx, season, &info, c) == Some(c.count));
+            if met && !claimed(ctx.player, season, goal.condition) {
+                rewards.extend(rolls::reward(ctx, goal.reward));
+                let (kind, id) = claim_record(season, goal.condition);
+                ctx.player
+                    .put_record(System::Abyss, kind, id, &(), &mut ctx.uow);
+            }
+        }
+        if let Ok(rewards) = inventory::merged(&rewards)
+            && !rewards.is_empty()
+        {
+            all.push((end, rewards));
+        }
+    }
+    all
+}
+
 pub fn boss_rush(ctx: &mut Ctx, _req: pb::BossRushInfoReq) -> HandlerResult {
     ctx.reply(&pb::BossRushInfoRsp {
         status: Status::Ok as i32,

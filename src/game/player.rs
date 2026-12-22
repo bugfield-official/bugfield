@@ -443,6 +443,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     super::activity_quests::start_running(ctx); // The events' quests, in main data too
     super::battle_pass::refresh(ctx); // The pass's quests for today and this week, likewise
     super::buffs::end(ctx, false); // Buffs that ended while away, and when the next one ends
+    super::daily_mails::settle(ctx); // Birthdays and what a past season owes, into the mailbox
     let rsp = main_data(ctx);
     ctx.session.raw(&rsp, ctx.pkt); // No seq: the notices start at 1
     ctx.session.main_data_sent = true;

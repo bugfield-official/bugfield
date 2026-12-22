@@ -235,6 +235,30 @@ pub fn deliver(ctx: &mut Ctx, out: &OutboxMail) {
     bring(ctx, brief(out, id));
 }
 
+/// One of the game's mails (Mail.json) with these items, sent at `when`; none when it would have
+/// expired by now. The client shows the template's own text.
+pub fn send_template(ctx: &mut Ctx, template: u32, items: &[(u32, i64)], when: i64) {
+    let Some(overdue_day) = ctx.data().mails.days_kept(template) else {
+        log!(ctx.shared.log, "mail-no-template", template = template);
+        return;
+    };
+    let mail = pb::MailBriefData {
+        mail_id: next_id(ctx),
+        model_id: template,
+        mail_state: MailState::Unread as i32,
+        send_time: when,
+        content_type: MailContentType::TextId as i32,
+        overdue_day,
+        items: (items.iter())
+            .map(|&(item_id, num)| pb::BaseItem { item_id, num })
+            .collect(),
+        ..Default::default()
+    };
+    if !expired(&mail, unix_now()) {
+        bring(ctx, mail);
+    }
+}
+
 /// The id a new mail in the player's mailbox gets.
 pub fn next_id(ctx: &Ctx) -> u32 {
     let last = ctx.player.record_ids(System::Mails, 0).into_iter().max();

@@ -32,6 +32,7 @@ pub mod chat;
 pub mod chests;
 pub mod collection;
 pub mod crafting;
+pub mod daily_mails;
 pub mod dice;
 pub mod dismantle;
 pub mod dungeon;
@@ -555,6 +556,7 @@ impl Game {
         // The Monthly Pass's pay of the day, after the day's other notices.
         if ctx.session.main_data_sent {
             month_card::pay_today(&mut ctx);
+            daily_mails::settle(&mut ctx);
             // A level gained or a breakthrough battle cleared moves the world-level goals.
             world_level::settle(&mut ctx);
         }

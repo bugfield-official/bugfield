@@ -24,6 +24,7 @@ mod character_achievements;
 mod chat;
 mod chests;
 mod collecting;
+mod daily_mails;
 mod daily_tasks;
 mod dice;
 mod dismantle;

@@ -121,7 +121,7 @@ async fn the_second_team_starts_at_the_spawn_point() {
 }
 
 /// A player's abyss record with these best times (ms): (season, tier 100/50/0, dungeon, time).
-fn cleared(db: &Db, player_id: u32, runs: &[(u32, u32, u32, u32)]) {
+pub fn cleared(db: &Db, player_id: u32, runs: &[(u32, u32, u32, u32)]) {
     let mut info = pb::AbyssInfo {
         player_id,
         ..Default::default()

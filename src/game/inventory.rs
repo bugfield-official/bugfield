@@ -114,7 +114,7 @@ fn way(data: &GameData, item_id: u32) -> Result<(i32, Way), Refused> {
 }
 
 /// The same items with their amounts added up, in first-seen order; refused for amounts <= 0.
-fn merged(list: &[(u32, i64)]) -> Result<Vec<(u32, i64)>, Refused> {
+pub(super) fn merged(list: &[(u32, i64)]) -> Result<Vec<(u32, i64)>, Refused> {
     let mut out: Vec<(u32, i64)> = Vec::new();
     for &(id, n) in list {
         if n <= 0 {

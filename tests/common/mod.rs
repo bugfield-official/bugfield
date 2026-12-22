@@ -154,6 +154,9 @@ pub fn insert_named_player(db: &Db, name: &str) -> PlayerRow {
         profile: vec![],
     };
     db.insert_player(&p).unwrap();
+    // No birthday mails for whoever's day the tests happen to run on.
+    db.put_counter(player_id, "daily_mails_day", calendar_day())
+        .unwrap();
     p
 }
 
@@ -316,6 +319,11 @@ pub fn in_progress(db: &Db, player_id: u32, quest_id: u32) {
 /// The start of the game day now (04:00 server time), as the server keys daily things.
 pub fn game_day_start() -> i64 {
     Period::Day.start_at(unix_now(), settings().time_zone.into())
+}
+
+/// Today (days since 1970, from 00:00 server time), as the daily mails count.
+pub fn calendar_day() -> i64 {
+    (unix_now() + i64::from(settings().time_zone)).div_euclid(86_400)
 }
 
 /// Today's game day (days since 1970, from 04:00 server time), as the sign-ins count login days.

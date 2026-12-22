@@ -33,6 +33,7 @@ pub mod handbook;
 pub mod intimacy;
 pub mod items;
 pub mod life;
+pub mod mails;
 pub mod monsters;
 pub mod month_card;
 pub mod music;
@@ -188,6 +189,8 @@ pub struct GameData {
     pub characters: HashMap<u32, characters::CharacterCfg>,
     /// Outfit item id -> its slot, gender and owner.
     pub fashion: HashMap<u32, characters::Fashion>,
+    /// The game's own mails (game::mail::send_template, game::daily_mails).
+    pub mails: mails::Mails,
     /// How many mails a mailbox keeps (Mail_CollectMax_Count).
     pub mail_keep_max: usize,
 }
@@ -362,6 +365,7 @@ impl GameData {
             collectables: collections::load(dir)?,
             collection_levels: collections::Levels::load(dir)?,
             scene_progress: scene_progress::load(dir)?,
+            mails: mails::Mails::load(dir, &items)?,
             mail_keep_max: items.global_number("Mail_CollectMax_Count").unwrap_or(30) as usize,
             items,
             shops: shop::Shops::load(dir, tz)?,

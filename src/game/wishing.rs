@@ -27,18 +27,21 @@
 //! the new four in progress and yesterday's as Finish), or at the first request of a player
 //! online across the day's start (then with a DailyTaskUpdateNotice). They are ordinary quests:
 //! progress by QuestNotice, ClaimQuestRewardReq{questType RandomEventQuest} once Completed
-//! (Reward 2000600: 2 Wish Stones and 30 Starstones). Yesterday's tasks left unfinished or
-//! unclaimed end as Finish, without their reward.
+//! (Reward 2000600: 2 Wish Stones and 30 Starstones). Yesterday's tasks end as Finish; the
+//! rewards of those done but not claimed come in one mail (GlobalConfig DailyTaskRewardMailId).
 
 use std::collections::{BTreeMap, HashMap};
 
 use super::periods::Period;
-use super::{Ctx, HandlerResult, inventory, quests};
+use super::{Ctx, HandlerResult, inventory, mail, quests};
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::gamedata::wishing::{NEVER_DRAWN, SLOTS};
+use crate::log::unix_now;
 use crate::proto::{Status, pb};
 
+/// The mail for rewards of daily tasks not claimed in time.
+const UNCLAIMED_TASKS_MAIL: u32 = 20;
 /// What a waiting stone gives (125 x the stones exchanged).
 pub const WISH_STONE: u32 = 125;
 /// Counter: the start of the game day `CONVERTED` counts.
@@ -81,8 +84,15 @@ pub fn new_day(ctx: &mut Ctx) -> bool {
     if ctx.player.counter(TASKS_DAY) == today {
         return false;
     }
+    let mut left = vec![];
     for q in tasks(ctx).into_values() {
+        left.extend(quests::unclaimed_reward(ctx, q));
         quests::retire(ctx, q);
+    }
+    if let Ok(left) = inventory::merged(&left)
+        && !left.is_empty()
+    {
+        mail::send_template(ctx, UNCLAIMED_TASKS_MAIL, &left, unix_now());
     }
     let drawn = draw(ctx);
     for (c, q) in TASK_SLOTS.into_iter().zip(drawn) {

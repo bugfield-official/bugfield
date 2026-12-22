@@ -268,7 +268,7 @@ async fn the_day_draws_four_by_their_slots() {
 }
 
 #[tokio::test]
-async fn yesterdays_tasks_end_unrewarded_and_four_new_ones_start() {
+async fn yesterdays_tasks_end_and_four_new_ones_start() {
     let (srv, players) = server_with(&["a"], |db, rows| {
         let pid = rows[0].player_id;
         daily_tasks(db, pid, &[ANY_CRATE, EMOJI]);

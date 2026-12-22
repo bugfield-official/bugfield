@@ -9,6 +9,7 @@ mod challenges;
 mod chat;
 mod chests;
 mod config;
+mod daily_mails;
 mod dungeon;
 mod dye;
 mod equipment;

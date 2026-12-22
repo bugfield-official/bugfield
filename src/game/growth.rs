@@ -18,19 +18,24 @@
 //!     last step, CharNotExist, ITEM_NOT_ENOUGH short of its cost.
 //!   CharacterStarUpReq{charId} -> {charId, star}, then the bag (no items in the reply): the
 //!     next star's Promotion Certificates paid (CharacterStar).  CharNotExist, ITEM_NOT_ENOUGH
-//!     short of them; BAD_REQ past the last star.
+//!     short of them; BAD_REQ past the last star. At the last one their own gift, a Mascot Suit
+//!     Coupon, comes by mail before the reply.
 //!   CharacterSkillLevelUpReq{char_id, skill_id} -> {char_id, items: what is left of each item
 //!     paid, skill: its new level}, then the bag: the skill's current level's cost paid (skill
 //!     books and gold).  CharacterSkillLvIsMax at its last level, ITEM_NOT_ENOUGH short of the
 //!     cost, CharNotExist; BAD_REQ for a skill the character does not have.
 
-use super::{Ctx, HandlerResult, inventory, quests, refuse, scene};
+use super::{Ctx, HandlerResult, inventory, mail, quests, refuse, scene};
 use crate::ensure;
 use crate::gamedata::characters::CharacterCfg;
 use crate::gamedata::{GOLD, GameData};
 use crate::log;
+use crate::log::unix_now;
 use crate::proto::Status;
 use crate::proto::pb::{self, EBagItemTag, SceneActionType};
+
+/// What a character sends at their last star.
+const MASCOT_COUPON: u32 = 114;
 
 /// Where EXP takes a character, and the gold it costs.
 struct Grown {
@@ -223,6 +228,11 @@ pub fn star_up(ctx: &mut Ctx, req: pb::CharacterStarUpReq) -> HandlerResult {
     );
     ch.star = star;
     ctx.player.put_character(ch, &mut ctx.uow);
+    if !cfg.stars.contains_key(&(star + 1)) {
+        // Their last star: a gift from them, in the mail of their id with a 1 behind it.
+        let gift = [(MASCOT_COUPON, 1)];
+        mail::send_template(ctx, cfg.id * 10 + 1, &gift, unix_now());
+    }
     ctx.reply(&pb::CharacterStarUpRsp {
         status: Status::Ok as i32,
         char_id: cfg.id,

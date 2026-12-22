@@ -862,6 +862,13 @@ pub fn start_paying(ctx: &mut Ctx, id: u32, times: u32) -> Option<pb::Quest> {
     Some(q)
 }
 
+/// What a quest that is done but not claimed would give.
+pub fn unclaimed_reward(ctx: &Ctx, id: u32) -> Vec<(u32, i64)> {
+    let done = quest(ctx.player, id).is_some_and(|q| q.status == COMPLETED);
+    let reward = ctx.data().quests.quest(id).and_then(|q| q.reward);
+    (reward.filter(|_| done)).map_or(vec![], |r| rolls::reward(ctx, r))
+}
+
 /// End a quest left in progress or unclaimed, without its reward (a daily task at the day's
 /// end: yesterday's go out as Finish at the next day's first login).
 pub fn retire(ctx: &mut Ctx, id: u32) {
@@ -892,18 +899,7 @@ fn mail_story_gift(ctx: &mut Ctx, group: u32) {
     if gift.is_empty() {
         return;
     }
-    let mail = pb::MailBriefData {
-        mail_id: super::mail::next_id(ctx),
-        model_id: STORY_GIFT_MAIL,
-        mail_state: pb::MailState::Unread as i32,
-        send_time: crate::log::unix_now(),
-        content_type: pb::MailContentType::TextId as i32,
-        items: (gift.iter())
-            .map(|&(item_id, num)| pb::BaseItem { item_id, num })
-            .collect(),
-        ..Default::default()
-    };
-    super::mail::put_and_notify(ctx, mail);
+    super::mail::send_template(ctx, STORY_GIFT_MAIL, &gift, crate::log::unix_now());
 }
 
 /// Whether every quest of a story is finished.
