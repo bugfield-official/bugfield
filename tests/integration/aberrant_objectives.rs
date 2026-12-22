@@ -152,6 +152,25 @@ async fn a_spawn_killed_before_never_counts_again() {
     );
 }
 
+/// The boss and a sealed chest's guards have no number of their own (0): beaten after a guard,
+/// or on a later visit, the boss still counts. The record holds the 0 once.
+#[tokio::test]
+async fn a_boss_counts_after_a_chests_guard() {
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    enter(&mut c, FIELD).await;
+    assert!(kill(&mut c, ANOTHER, 0).await.is_empty(), "a guard");
+    assert!(kill(&mut c, ANOTHER, 0).await.is_empty(), "the other");
+    exit(&mut c).await;
+    enter(&mut c, FIELD).await;
+    assert_eq!(kill(&mut c, A_BOSS, 0).await, [(BOSS_OBJECTIVE, 1)]);
+    assert!(kill(&mut c, A_BOSS, 0).await.is_empty(), "at its target");
+    assert_eq!(kill(&mut c, PUFFERFISH, 1).await, [(PUFFER_OBJECTIVE, 1)]);
+    let data = view(&mut c, FIELD).await.dungeon_data.unwrap();
+    assert_eq!(data.monsters, [0, 1]);
+}
+
 #[tokio::test]
 async fn kills_count_only_in_their_own_field() {
     let (srv, players) = server(&["a"]).await;

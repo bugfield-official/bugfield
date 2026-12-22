@@ -3,7 +3,8 @@
 //! Counted in the field the player is in (record DungeonObjectives, each count stopped at its
 //! objective's target):
 //!   - a monster the first time its spawn dies (MonsterDeadReq.monsterIndex, kept in
-//!     DungeonData.monsters, so a monster counts once however often the field is entered): the
+//!     DungeonData.monsters, so a monster counts once however often the field is entered; the
+//!     boss and the guards of sealed chests share UNNUMBERED, and each of them counts): the
 //!     objectives on its tag (the boss) and on its id;
 //!   - a chest in the open or a sealed one opened (game::dungeon);
 //!   - a Yellow Star collected (CollectCoinReq).
@@ -100,17 +101,25 @@ fn count(ctx: &mut Ctx, d: &Dungeon, counts: impl Fn(Goal) -> bool) {
     }
 }
 
-/// A monster of this field died: counted the first time its spawn (`index`) dies.
+/// The monsterIndex of every monster the level gives no number of its own: the boss, the guards
+/// of sealed chests and other passers-by. The numbered ones start at 1.
+const UNNUMBERED: u32 = 0;
+
+/// A monster of this field died: counted the first time its spawn (`index`) dies, one without a
+/// number every time.
 pub fn killed(ctx: &mut Ctx, d: &Dungeon, monster_id: u32, index: u32) {
     if d.objectives.is_empty() {
         return;
     }
     let mut data = ctx.player.dungeon(d.id);
-    if data.monsters.contains(&index) {
+    let died_before = data.monsters.contains(&index);
+    if died_before && index != UNNUMBERED {
         return;
     }
-    data.monsters.push(index);
-    ctx.player.put_dungeon(data, &mut ctx.uow);
+    if !died_before {
+        data.monsters.push(index);
+        ctx.player.put_dungeon(data, &mut ctx.uow);
+    }
     let tag = ctx.data().monsters.tag(monster_id);
     count(ctx, d, |goal| match goal {
         Goal::KillTagged(t) => tag == Some(t),
