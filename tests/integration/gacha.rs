@@ -147,7 +147,7 @@ async fn banners_refuse_what_they_do_not_allow() {
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
     for (gacha_id, is_single, want) in [
         (BEGINNER, false, Status::GachaNumMax), // 45 done, 50 at most
-        (4000, false, Status::ModuleClose),     // Rota Featured: not built
+        (4000, true, Status::BadReq),           // Rota Featured gives ten at once
         (99, true, Status::GachaTypeNotExist),
         (3000, true, Status::GachaTypeNotExist), // Closed in 2025
     ] {

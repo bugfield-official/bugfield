@@ -80,6 +80,7 @@ mod redeem;
 mod regular_events;
 mod request_log;
 mod resource_dungeons;
+mod rota;
 mod saving;
 mod scene;
 mod shop;

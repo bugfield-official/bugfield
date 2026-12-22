@@ -86,6 +86,7 @@ pub mod quests;
 pub mod redeem;
 pub mod regular_events;
 pub mod rolls;
+pub mod rota;
 pub mod router;
 pub mod scene;
 pub mod session;

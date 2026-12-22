@@ -33,15 +33,16 @@
 //!     the main story and obtaining special commemorative Footage, it will automatically be
 //!     added to the Gacha pool."
 //!
-//! Not built: Rota Featured (fashion, furniture, rolled weapons, wishlist), free pulls, full
-//! pick, optional-up choices.
+//! Rota Featured has rules of its own: game::rota.
+//!
+//! Not built: free pulls, full pick.
 
 use super::{
-    Ctx, HandlerResult, PlayerState, buffs, collection, gacha_news, inventory, quests, refuse,
+    Ctx, HandlerResult, PlayerState, buffs, collection, gacha_news, inventory, quests, refuse, rota,
 };
 use crate::ensure;
 use crate::gamedata::GameData;
-use crate::gamedata::gacha::{BEGINNER, Banner, Duplicate, LIMITED, REGULAR};
+use crate::gamedata::gacha::{BEGINNER, Banner, Duplicate, LIMITED, REGULAR, ROTA};
 use crate::log;
 use crate::log::unix_now;
 use crate::proto::{Status, pb};
@@ -226,7 +227,7 @@ fn pity(ctx: &Ctx, grp: i32) -> PityRow {
 }
 
 /// A banner's GachaInfo as the player has it, with the pity of its group.
-fn info(ctx: &Ctx, b: &Banner) -> pb::GachaInfo {
+pub(super) fn info(ctx: &Ctx, b: &Banner) -> pb::GachaInfo {
     let mut info = ctx
         .player
         .record::<pb::GachaInfo>(System::Gachas, 0, b.id.into())
@@ -238,6 +239,24 @@ fn info(ctx: &Ctx, b: &Banner) -> pb::GachaInfo {
         info.guarantee = pity(ctx, b.kind).ssr_left;
     }
     info
+}
+
+pub(super) fn save(ctx: &mut Ctx, info: &pb::GachaInfo) {
+    ctx.player
+        .put_record(System::Gachas, 0, info.gacha_id.into(), info, &mut ctx.uow);
+}
+
+/// One pulled item into the history of the banner's kind.
+pub(super) fn record(ctx: &mut Ctx, b: &Banner, item_id: u32, now: i64) {
+    let kind = b.kind.into();
+    let id = ctx.player.next_record_id(System::GachaRecords, kind);
+    let rec = pb::PlayerGachaRecord {
+        gacha_id: b.id,
+        item_id,
+        gacha_time: now,
+    };
+    ctx.player
+        .put_record(System::GachaRecords, kind, id, &rec, &mut ctx.uow);
 }
 
 fn listed(b: &Banner, info: &pb::GachaInfo, now: i64) -> bool {
@@ -276,10 +295,13 @@ pub fn pull(ctx: &mut Ctx, req: pb::GachaReq) -> HandlerResult {
         "banner {} is closed",
         b.id
     );
+    if b.kind == ROTA {
+        return rota::pull(ctx, &b, req.is_single, now);
+    }
     ensure!(
         matches!(b.kind, BEGINNER | REGULAR | LIMITED),
         Status::ModuleClose,
-        "not built: banner {} (kind {}: Rota Featured, rolled weapons and wishlist)",
+        "not built: banner {} of kind {}",
         b.id,
         b.kind
     );
@@ -333,22 +355,12 @@ pub fn pull(ctx: &mut Ctx, req: pb::GachaReq) -> HandlerResult {
         let d = give(ctx, t, item_id)?;
         inventory::show(ctx, d.clone());
         items.push(d);
-        let id = ctx
-            .player
-            .next_record_id(System::GachaRecords, b.kind.into());
-        let rec = pb::PlayerGachaRecord {
-            gacha_id: b.id,
-            item_id,
-            gacha_time: now,
-        };
-        ctx.player
-            .put_record(System::GachaRecords, b.kind.into(), id, &rec, &mut ctx.uow);
+        record(ctx, &b, item_id, now);
     }
     ctx.player.put_gacha_pity(p, &mut ctx.uow);
     gi.gacha_times += n;
     gi.guarantee = p.ssr_left;
-    ctx.player
-        .put_record(System::Gachas, 0, b.id.into(), &gi, &mut ctx.uow);
+    save(ctx, &gi);
     ctx.reply(&pb::GachaRsp {
         status: Status::Ok as i32,
         items,

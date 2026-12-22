@@ -60,6 +60,15 @@ pub struct PoolItem {
     pub item_id: u32,
     pub opens: Option<i64>,
     pub closes: Option<i64>,
+    /// IsOptional: offered for the wish on Rota Featured, while it is open.
+    pub optional: bool,
+}
+
+impl PoolItem {
+    /// Whether it can be wished for at `now`.
+    pub fn offered_at(&self, now: i64) -> bool {
+        self.optional && self.opens.is_none_or(|t| now >= t) && self.closes.is_none_or(|t| now <= t)
+    }
 }
 
 /// The Pool row no banner names (Method1ID): the tutorial pull's, one reward pool holding one
@@ -90,6 +99,9 @@ pub struct Gacha {
     duplicates: HashMap<(Duplicate, u32), (u32, i64)>,
     /// The buff an SSR Salvager gives the players near its puller.
     pub luck: Option<Luck>,
+    /// Gacha_OptionalUp_Param: the percent a wish on Rota Featured starts with, and what each
+    /// ten without it adds.
+    pub wish: (u32, u32),
 }
 
 /// A pulled item the player had already.
@@ -143,6 +155,11 @@ impl Gacha {
         self.banners.iter().find(|b| b.id == id)
     }
 
+    /// A reward pool's items, whenever they are open.
+    pub fn pool(&self, pool: u32) -> &[PoolItem] {
+        self.reward_pools.get(&pool).map_or(&[], Vec::as_slice)
+    }
+
     /// A reward pool's items that are in the pool at `now`.
     pub fn pool_items(&self, pool: u32, now: i64) -> Vec<u32> {
         self.reward_pools
@@ -176,6 +193,7 @@ impl Gacha {
                         item_id: i.item_id,
                         opens: when(&i.opening_time),
                         closes: when(&i.closing_time),
+                        optional: i.is_optional,
                     })
                     .collect();
                 (r.id, items)
@@ -231,7 +249,12 @@ impl Gacha {
             }
             _ => None,
         };
+        let wish = match items.global_numbers("Gacha_OptionalUp_Param").as_deref() {
+            Some(&[first, step]) => (u32::try_from(first)?, u32::try_from(step)?),
+            other => anyhow::bail!("GlobalConfig Gacha_OptionalUp_Param {other:?}"),
+        };
         Ok(Self {
+            wish,
             banners,
             reward_pools,
             tutorial,
@@ -292,4 +315,6 @@ struct RewardRef {
     item_id: u32,
     opening_time: Option<String>,
     closing_time: Option<String>,
+    #[serde(default)]
+    is_optional: bool,
 }

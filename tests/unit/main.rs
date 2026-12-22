@@ -33,6 +33,7 @@ mod plaza;
 mod proto;
 mod request;
 mod rewards;
+mod rota;
 mod shop;
 mod store;
 mod visits;
