@@ -21,6 +21,8 @@
 //!     tower's, better in its season, and rises as the monster's health falls. The client then
 //!     reports the caught monster dead. A monster that can't be caught or an item that is no
 //!     tower: CFG_NOT_FOUND; no tower left ITEM_NOT_ENOUGH; no room PET_GRID_FULL.
+//!   The pet that follows helps its player by its nature (`change`): more or fewer slots in the
+//!     exploration bag, a better or worse chance in handicraft, more or less gold in chests.
 //!   PetDecomposeReq{petInstanceIds} -> {petInstanceIds, items}: the pets released, each giving
 //!     from the least to the most of every material of its kind; UPDATA_PET when one of them
 //!     followed. A pet the player lacks among them: none is released.
@@ -34,7 +36,8 @@ use super::state::{Item, PlayerState};
 use super::{Ctx, HandlerResult, inventory, refuse, scene};
 use crate::config::PetSettings;
 use crate::ensure;
-use crate::gamedata::pets::{Tower, tower};
+use crate::gamedata::GameData;
+use crate::gamedata::pets::{Tower, Trait, tower};
 use crate::log;
 use crate::log::unix_now;
 use crate::proto::Status;
@@ -62,6 +65,13 @@ pub fn shown(player: &PlayerState) -> pb::ScenePlayer {
             ..Default::default()
         })
         .unwrap_or_default()
+}
+
+/// How much the pet following the player changes a trait, as a share of 1 (0: not at all).
+pub fn change(player: &PlayerState, data: &GameData, what: Trait) -> f32 {
+    let pet = player.instance(Tag::Pet, player.profile.pet_instance_id);
+    pet.and_then(of)
+        .map_or(0.0, |p| data.pets.change(p.nature_id, p.integrity_id, what))
 }
 
 /// How many pets the player can keep.

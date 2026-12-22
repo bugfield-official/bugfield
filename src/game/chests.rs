@@ -27,11 +27,13 @@
 use std::collections::HashMap;
 
 use super::{
-    Ctx, HandlerResult, Refused, dungeon, fatigue, inventory, quests, refuse, rolls, scene,
+    Ctx, HandlerResult, Refused, dungeon, fatigue, inventory, pets, quests, refuse, rolls, scene,
     temp_pack,
 };
+use crate::gamedata::GOLD;
 use crate::gamedata::challenges::{FIRST_CHEST_BOX, FIRST_REWARD, REPEAT_CHEST_BOX};
 use crate::gamedata::chests::{self as cfg, DROP_BOX};
+use crate::gamedata::pets::Trait;
 use crate::log;
 use crate::log::unix_ms;
 use crate::proto::Status;
@@ -209,11 +211,13 @@ fn reward(ctx: &mut Ctx, pool: u32) -> Result<Vec<pb::ItemDetail>, super::Refuse
     show(ctx, contents)
 }
 
-/// Rolled contents as a chest shows them: weapons and armor made whole.
+/// Rolled contents as a chest shows them: weapons and armor made whole, the gold as the nature
+/// of the pet that follows makes it (game::pets).
 pub(super) fn show(
     ctx: &mut Ctx,
     contents: Vec<(u32, i64)>,
 ) -> Result<Vec<pb::ItemDetail>, super::Refused> {
+    let more = f64::from(pets::change(ctx.player, ctx.data(), Trait::ChestGold));
     let mut shown = Vec::with_capacity(contents.len());
     for (id, n) in contents {
         if inventory::is_instance(ctx.data(), id) {
@@ -222,6 +226,10 @@ pub(super) fn show(
             }
         } else {
             let tag = ctx.data().items.tag(id).unwrap_or(0);
+            let n = match id {
+                GOLD => n + (n as f64 * more).round() as i64,
+                _ => n,
+            };
             shown.push(temp_storage(inventory::stack_info(id, tag, n)));
         }
     }

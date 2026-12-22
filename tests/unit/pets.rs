@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use bugfield::config::PetSettings;
 use bugfield::game::pets::chance;
-use bugfield::gamedata::pets::{Tower, tower};
+use bugfield::gamedata::pets::{Tower, Trait, tower};
 use bugfield::proto::pb::EBagItemTag;
 use bugfield::proto::pb::ESeasonType as Season;
 
@@ -113,5 +113,68 @@ fn the_chance_rises_as_the_health_falls() {
             (full, none),
             "{tower:?}: kept in bounds"
         );
+    }
+}
+
+/// Each nature makes one trait better and another worse. The best grade doubles what is better
+/// and leaves what is worse; the worst grade the other way round.
+#[test]
+fn a_nature_helps_and_hinders_by_its_grade() {
+    let pets = &game_data().pets;
+    let (best, worst) = (pets.grades[0], pets.grades[5]);
+    let share = [
+        (
+            Trait::BagSlots,
+            0.10,
+            [110, 111, 112, 113],
+            [120, 130, 140, 150],
+        ),
+        (
+            Trait::HandicraftChance,
+            0.05,
+            [130, 131, 132, 133],
+            [111, 121, 142, 152],
+        ),
+        (
+            Trait::ChestGold,
+            0.10,
+            [140, 141, 142, 143],
+            [112, 122, 132, 153],
+        ),
+    ];
+    assert_eq!(pets.natures.len(), 20);
+    for (what, by, better, worse) in share {
+        for &nature in &pets.natures {
+            let want = if better.contains(&nature) {
+                [2.0 * by, by]
+            } else if worse.contains(&nature) {
+                [-by, -2.0 * by]
+            } else {
+                [0.0, 0.0]
+            };
+            let got = [best, worst].map(|grade| pets.change(nature, grade, what));
+            for (got, want) in got.into_iter().zip(want) {
+                assert!(
+                    (got - want).abs() < 1e-6,
+                    "{what:?} of {nature}: {got}, not {want}"
+                );
+            }
+        }
+        // Each grade below the best helps less and hinders more, a tenth of the way at a time.
+        let steps = |nature: u32| (pets.grades.iter()).map(move |&g| pets.change(nature, g, what));
+        for (nature, wants) in [
+            (better[0], [2.0, 1.8, 1.6, 1.4, 1.2, 1.0]),
+            (worse[0], [-1.0, -1.2, -1.4, -1.6, -1.8, -2.0]),
+        ] {
+            for (got, want) in steps(nature).zip(wants) {
+                assert!(
+                    (got - by * want).abs() < 1e-6,
+                    "{what:?} of {nature}: {got}"
+                );
+            }
+        }
+    }
+    for (nature, grade) in [(0, best), (110, 0), (999, 999)] {
+        assert_eq!(pets.change(nature, grade, Trait::BagSlots), 0.0);
     }
 }

@@ -1091,13 +1091,19 @@ pub fn give_pet(db: &Db, player_id: u32, pet_id: u32, instance_id: u32, name: &s
         level: 1,
         ..Default::default()
     };
+    put_pet(db, player_id, p);
+}
+
+/// Give a player this pet (in `server_with`'s prepare).
+pub fn put_pet(db: &Db, player_id: u32, pet: pb::PetInstance) {
+    let instance_id = pet.instance_id;
     item(
         db,
         player_id,
         pb::ItemInfo {
-            item_id: pet_id,
+            item_id: pet.item_id,
             item_tag: pb::EBagItemTag::Pet as i32,
-            item: Some(pb::item_info::Item::Pet(Box::new(p))),
+            item: Some(pb::item_info::Item::Pet(Box::new(pet))),
             ..Default::default()
         },
         instance_id,

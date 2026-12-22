@@ -19,11 +19,17 @@
 //! A recipe made moves quest conditions (game::quests): CookingNum (168; story 100086), and the
 //! part-time jobs' [item] made (CookingNum01, MakeNum01, HandicraftNum01, SpinNum01).
 //!
+//! Handicraft: the nature of the pet that follows adds to the chance or takes from it
+//! (game::pets).
+//!
 //! Not built: the skills' other effects (success, returns, lucky results).
 
-use super::{Ctx, HandlerResult, campfires, collection, dye, inventory, life, quests, refuse};
+use super::{
+    Ctx, HandlerResult, campfires, collection, dye, inventory, life, pets, quests, refuse,
+};
 use crate::ensure;
 use crate::gamedata::life::Recipe;
+use crate::gamedata::pets::Trait;
 use crate::log::unix_now;
 use crate::proto::pb::{EBagItemTag, LifeType};
 use crate::proto::{Status, pb};
@@ -58,7 +64,8 @@ pub fn make_prop(ctx: &mut Ctx, req: pb::MakePropReq) -> HandlerResult {
 }
 
 pub fn handicraft(ctx: &mut Ctx, req: pb::HandicraftReq) -> HandlerResult {
-    let result = make(ctx, LifeType::Handicraft, req.handicraft_id, 0.0)?;
+    let bonus = pets::change(ctx.player, ctx.data(), Trait::HandicraftChance);
+    let result = make(ctx, LifeType::Handicraft, req.handicraft_id, bonus.into())?;
     ctx.reply(&pb::HandicraftRsp {
         status: Status::Ok as i32,
         life_common_result: Some(result),
@@ -75,7 +82,7 @@ pub fn sewing(ctx: &mut Ctx, req: pb::SewingReq) -> HandlerResult {
     Ok(())
 }
 
-/// One making of recipe `id` of skill `t`, `bonus` more likely than its chance.
+/// One making of recipe `id` of skill `t`, `bonus` more likely than its chance (less, below 0).
 fn make(
     ctx: &mut Ctx,
     t: LifeType,

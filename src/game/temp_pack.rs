@@ -5,8 +5,9 @@
 //!     tempPackIndex, from 0); shown with packType TempPack in the pickup's reply and in its
 //!     PackNotice (the amount picked).  A stack of an item already waiting joins its slot.
 //!   - the bag holds the player's temp_pack_max slots (30, plus more for each Atlas bag box;
-//!     game::atlas); a pickup that needs one more is TEMP_PACK_IS_FULL (the client: "Unable to
-//!     pick it up: your exploration bag is full").
+//!     game::atlas), and the nature of the pet that follows adds or takes some (game::pets); a
+//!     pickup that needs one more is TEMP_PACK_IS_FULL (the client: "Unable to pick it up: your
+//!     exploration bag is full").
 //!   - back in the plaza (ChangeSceneChannel to 9999), before the reply: the bag's items move
 //!     into the inventory with one PackNotice{isClearTempPack} of their new totals, then the
 //!     lost items come by mail; then the scene change's reply.
@@ -19,7 +20,8 @@
 //! Not built: the bag's own requests (TempPackItemDrop/Store/Sort/WearEquip), and gathering's
 //! pickups (GatherReq).
 
-use super::{Ctx, Refused, chests, inventory, kill_drops, mail, refuse};
+use super::{Ctx, Refused, chests, inventory, kill_drops, mail, pets, refuse};
+use crate::gamedata::pets::Trait;
 use crate::log;
 use crate::log::unix_now;
 use crate::proto::Status;
@@ -52,11 +54,12 @@ fn stack_num(info: &pb::ItemInfo) -> Option<i64> {
     }
 }
 
+/// The slots, with what the pet that follows adds or takes, cut to whole slots as the client
+/// does.
 fn max_slots(ctx: &Ctx) -> usize {
-    ctx.player
-        .row
-        .temp_pack_max
-        .unwrap_or(ctx.shared.settings.temp_pack_max) as usize
+    let own = (ctx.player.row.temp_pack_max).unwrap_or(ctx.shared.settings.temp_pack_max);
+    let change = pets::change(ctx.player, ctx.data(), Trait::BagSlots);
+    own.saturating_add_signed((own as f32 * change) as i32) as usize
 }
 
 /// Refused (TEMP_PACK_IS_FULL) unless the bag has room for all of these at once (a stack of

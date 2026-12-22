@@ -1,6 +1,11 @@
 //! Pets (Pet.json, Monster.json PetID, Weather.json): which monsters can be caught, what a
 //! caught one is, the towers that catch them, and what releasing one gives.
 //!
+//! A pet helps the player it follows by its nature (Nature): one trait is better by
+//! SkilledBuffValue, another worse by LackBuffValue (in 1/10000). Its grade (Completeness) makes
+//! the better one up to twice as strong (1 + PositiveEffect) and the worse one up to twice as
+//! bad (2 - ReverseEffect).
+//!
 //! The season is the day of the week on the server's clock: Weather.json has a row for each,
 //! 1 = Monday (spring on the first two, summer, summer, autumn, winter on the last two).
 
@@ -27,6 +32,9 @@ pub const STATS: [PetAttribute; 6] = [
 /// How far the values of one grade's stats reach.
 const GRADE_VALUES: u32 = 8;
 
+/// The tables' shares are in parts of this.
+const WHOLE: f32 = 10_000.0;
+
 /// An Ashen Creatures Tower, by what its text promises.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tower {
@@ -52,6 +60,38 @@ pub fn tower(item_id: u32) -> Option<Tower> {
     })
 }
 
+/// What a pet's nature can make better or worse for its player (EPetSpellType). The client itself
+/// sees to action points (9); tools never wear, so neither does a fishing rod (6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trait {
+    /// The exploration bag's slots; the client counts them the same way.
+    BagSlots = 5,
+    /// The chance of making something with the Handicraft skill.
+    HandicraftChance = 7,
+    /// The gold in a chest.
+    ChestGold = 8,
+}
+
+/// A trait and how much it changes, as a share of 1.
+#[derive(Debug, Clone, Copy)]
+struct Change {
+    of: i32,
+    by: f32,
+}
+
+#[derive(Debug)]
+struct Nature {
+    better: Change,
+    worse: Change,
+}
+
+/// How strong a grade makes the two changes of a nature.
+#[derive(Debug)]
+struct Strength {
+    better: f32,
+    worse: f32,
+}
+
 /// What releasing a pet gives of one material: from the least to the most.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Material {
@@ -66,6 +106,8 @@ pub struct Pets {
     /// Pet item id -> its materials.
     release: HashMap<u32, Vec<Material>>,
     pub natures: Vec<u32>,
+    by_nature: HashMap<u32, Nature>,
+    by_grade: HashMap<u32, Strength>,
     /// Completeness ids, the best (Flawless) first.
     pub grades: Vec<u32>,
     /// The season of each weekday, Monday first.
@@ -84,9 +126,25 @@ struct PetRow {
 }
 
 #[derive(Deserialize)]
-struct IdRow {
+#[serde(rename_all = "PascalCase")]
+struct NatureRow {
     #[serde(rename = "ID")]
     id: u32,
+    new_skilled_buff_type: i32,
+    skilled_buff_value: [f32; 1],
+    new_lack_buff_type: i32,
+    lack_buff_value: [f32; 1],
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct GradeRow {
+    #[serde(rename = "ID")]
+    id: u32,
+    #[serde(default)]
+    positive_effect: f32,
+    #[serde(default)]
+    reverse_effect: f32,
 }
 
 #[derive(Deserialize)]
@@ -160,11 +218,9 @@ impl Pets {
             .filter(|m| caught.contains(&m.pet))
             .map(|m| (m.id, m.pet))
             .collect();
-        let ids = |table| -> Result<Vec<u32>> {
-            let rows = rows::<IdRow>(dir, "Pet.json", table)?;
-            Ok(rows.into_iter().map(|r| r.id).collect())
-        };
-        let mut grades = ids("Completeness")?;
+        let natures = rows::<NatureRow>(dir, "Pet.json", "Nature")?;
+        let strengths = rows::<GradeRow>(dir, "Pet.json", "Completeness")?;
+        let mut grades: Vec<u32> = strengths.iter().map(|g| g.id).collect();
         grades.sort_unstable();
         let mut weather = rows::<WeatherRow>(dir, "Weather.json", "Weather")?;
         weather.sort_unstable_by_key(|w| w.id);
@@ -175,7 +231,26 @@ impl Pets {
         Ok(Self {
             by_monster,
             release,
-            natures: ids("Nature")?,
+            natures: natures.iter().map(|n| n.id).collect(),
+            by_nature: (natures.into_iter())
+                .map(|n| {
+                    let change = |of, [by]: [f32; 1]| Change { of, by };
+                    let nature = Nature {
+                        better: change(n.new_skilled_buff_type, n.skilled_buff_value),
+                        worse: change(n.new_lack_buff_type, n.lack_buff_value),
+                    };
+                    (n.id, nature)
+                })
+                .collect(),
+            by_grade: (strengths.into_iter())
+                .map(|g| {
+                    let strength = Strength {
+                        better: g.positive_effect / WHOLE + 1.0,
+                        worse: (WHOLE - g.reverse_effect) / WHOLE + 1.0,
+                    };
+                    (g.id, strength)
+                })
+                .collect(),
             grades,
             seasons,
         })
@@ -189,6 +264,23 @@ impl Pets {
     /// What releasing a pet gives.
     pub fn materials(&self, pet_id: u32) -> &[Material] {
         self.release.get(&pet_id).map_or(&[], Vec::as_slice)
+    }
+
+    /// How much a pet of this nature and grade changes a trait, as a share of 1: 0.1 a tenth
+    /// better, -0.1 a tenth worse, 0 not at all.
+    pub fn change(&self, nature: u32, grade: u32, what: Trait) -> f32 {
+        let known = (self.by_nature.get(&nature)).zip(self.by_grade.get(&grade));
+        let Some((nature, strength)) = known else {
+            return 0.0;
+        };
+        let what = what as i32;
+        if nature.better.of == what {
+            strength.better * nature.better.by / WHOLE
+        } else if nature.worse.of == what {
+            -(strength.worse * nature.worse.by / WHOLE)
+        } else {
+            0.0
+        }
     }
 
     /// The season at unix time `now` (server time zone `tz`).
