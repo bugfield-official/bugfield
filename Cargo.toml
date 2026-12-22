@@ -1,6 +1,6 @@
 [package]
 name = "bugfield"
-version = "1.4.1"
+version = "1.5.0"
 edition = "2024"
 description = "Bugfield: OverField game server replication"
 license = "AGPL-3.0-only"
