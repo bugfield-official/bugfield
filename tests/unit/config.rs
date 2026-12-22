@@ -27,6 +27,28 @@ fn the_account_service_is_off_unless_set() {
     assert!(load("").unwrap().account.is_none());
 }
 
+/// [pets]: a chance is a percentage and some grade must come; what is not set keeps its usual
+/// value, and a name that is no setting is an error.
+#[test]
+fn the_odds_of_pets_are_checked() {
+    let pets = load("[pets]\nbasic = [0, 100]\n").unwrap().pets;
+    assert_eq!((pets.basic, pets.standard), ((0.0, 100.0), (25.0, 70.0)));
+    assert_eq!(pets.grades.iter().sum::<u32>(), 100);
+    let one = load("[pets]\ngrades = [0, 0, 0, 0, 0, 1]\n").unwrap().pets;
+    assert_eq!(one.grades[5], 1);
+    for wrong in [
+        "basic = [-1, 40]",
+        "standard = [10, 101]",
+        "in_season = [nan, 40]",
+        "off_season = [10]",
+        "grades = [0, 0, 0, 0, 0, 0]",
+        "grades = [1, 1]",
+        "grade = [1, 1, 1, 1, 1, 1]",
+    ] {
+        assert!(load(&format!("[pets]\n{wrong}\n")).is_err(), "{wrong}");
+    }
+}
+
 /// [photos]: 2 GB in the server's own folder unless set; a bucket needs its place, name and key
 /// (found beside the settings); a name that is no setting is an error.
 #[test]

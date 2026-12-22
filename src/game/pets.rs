@@ -15,13 +15,34 @@
 //!   A pet the player lacks: PET_NOT_FOUND.
 //!   PetWarehouseLimitNotice at login: how many pets the player can keep (GlobalConfig
 //!     PetBagOriginal).
-//! Not built: catching (PetCaptureReq) and releasing (PetDecomposeReq).
+//!   PetCaptureReq{monsterId, hp, maxHp, catcherId: the tower's item id} in a field fight ->
+//!     {success, items [the pet]}, or nothing more when it escaped; then the PackNotice with the
+//!     pet and the towers left. A try costs the tower either way. The chance ([pets]) is the
+//!     tower's, better in its season, and rises as the monster's health falls. The client then
+//!     reports the caught monster dead. A monster that can't be caught or an item that is no
+//!     tower: CFG_NOT_FOUND; no tower left ITEM_NOT_ENOUGH; no room PET_GRID_FULL.
+//!   PetDecomposeReq{petInstanceIds} -> {petInstanceIds, items}: the pets released, each giving
+//!     from the least to the most of every material of its kind; UPDATA_PET when one of them
+//!     followed. A pet the player lacks among them: none is released.
+
+use std::collections::BTreeSet;
+use std::ops::RangeInclusive;
+
+use rand::distr::{Distribution, weighted::WeightedIndex};
 
 use super::state::{Item, PlayerState};
-use super::{Ctx, HandlerResult, refuse, scene};
+use super::{Ctx, HandlerResult, inventory, refuse, scene};
+use crate::config::PetSettings;
 use crate::ensure;
+use crate::gamedata::pets::{Tower, tower};
+use crate::log;
+use crate::log::unix_now;
 use crate::proto::Status;
 use crate::proto::pb::{self, EBagItemTag as Tag, SceneActionType, item_info::Item as Kind};
+
+/// A new pet's size (cm) and weight (g).
+const SIZE: RangeInclusive<u32> = 60..=250;
+const WEIGHT: RangeInclusive<u32> = 80_000..=480_000;
 
 fn of(it: &Item) -> Option<&pb::PetInstance> {
     match it.kind() {
@@ -43,11 +64,16 @@ pub fn shown(player: &PlayerState) -> pb::ScenePlayer {
         .unwrap_or_default()
 }
 
-pub fn storage_notice(ctx: &Ctx) -> pb::PetWarehouseLimitNotice {
+/// How many pets the player can keep.
+fn storage(ctx: &Ctx) -> u32 {
     let limit = ctx.data().items.global_number("PetBagOriginal");
+    limit.and_then(|n| u32::try_from(n).ok()).unwrap_or(0)
+}
+
+pub fn storage_notice(ctx: &Ctx) -> pb::PetWarehouseLimitNotice {
     pb::PetWarehouseLimitNotice {
         status: Status::Ok as i32,
-        warehouse_limit: limit.and_then(|n| u32::try_from(n).ok()).unwrap_or(0),
+        warehouse_limit: storage(ctx),
     }
 }
 
@@ -118,6 +144,139 @@ pub fn rename(ctx: &mut Ctx, req: pb::PetRenameReq) -> HandlerResult {
         name,
     });
     if ctx.player.profile.pet_instance_id == id {
+        show(ctx);
+    }
+    Ok(())
+}
+
+/// A tower's chance in percent to catch a monster with `left` of its health (0 to 1).
+pub fn chance(odds: &PetSettings, tower: Tower, in_season: bool, left: f64) -> f64 {
+    let (full, none) = match tower {
+        Tower::Basic => odds.basic,
+        Tower::Seasonal(_) if in_season => odds.in_season,
+        Tower::Seasonal(_) => odds.off_season,
+        Tower::Standard => odds.standard,
+        Tower::Quantum => return 100.0,
+    };
+    none + (full - none) * left.clamp(0.0, 1.0)
+}
+
+pub fn capture(ctx: &mut Ctx, req: pb::PetCaptureReq) -> HandlerResult {
+    let monster = req.monster_id;
+    let Some(pet_id) = ctx.data().pets.of_monster(monster) else {
+        return refuse(Status::CfgNotFound, format!("no pet of monster {monster}"));
+    };
+    let Some(tower) = tower(req.catcher_id) else {
+        return refuse(
+            Status::CfgNotFound,
+            format!("item {} is no tower", req.catcher_id),
+        );
+    };
+    ensure!(
+        ctx.session.dungeon_id == 0,
+        Status::BadReq,
+        "in dungeon {}, not in a field",
+        ctx.session.dungeon_id
+    );
+    ensure!(
+        req.max_hp > 0 && req.hp <= req.max_hp,
+        Status::BadReq,
+        "health {} of {}",
+        req.hp,
+        req.max_hp
+    );
+    let room = storage(ctx) as usize;
+    ensure!(
+        ctx.player.items_tagged(Tag::Pet).count() < room,
+        Status::PetGridFull,
+        "{room} pets already"
+    );
+    ensure!(
+        ctx.player.count(req.catcher_id) > 0,
+        Status::ItemNotEnough,
+        "no tower {}",
+        req.catcher_id
+    );
+    let now = unix_now();
+    let tz = i64::from(ctx.shared.settings.time_zone);
+    let in_season = tower == Tower::Seasonal(ctx.data().pets.season(now, tz));
+    let left = req.hp as f64 / req.max_hp as f64;
+    let percent = chance(&ctx.shared.settings.pets, tower, in_season, left);
+    let caught = rand::random_range(0.0..100.0) < percent;
+    let mut items = vec![];
+    if caught {
+        let pet = roll(ctx, pet_id, now);
+        items.push(inventory::detail(inventory::add_pet(ctx, pet)));
+    }
+    inventory::spend(ctx, &[(req.catcher_id, 1)])?;
+    ctx.reply(&pb::PetCaptureRsp {
+        status: Status::Ok as i32,
+        success: caught,
+        items,
+    });
+    log!(
+        ctx.shared.log,
+        "pet-capture",
+        player = ctx.player.id(),
+        monster = monster,
+        tower = req.catcher_id,
+        percent = percent,
+        caught = caught
+    );
+    Ok(())
+}
+
+/// A pet just caught here: its nature, grade, stats, size and weight rolled.
+fn roll(ctx: &Ctx, pet_id: u32, now: i64) -> pb::PetInstance {
+    let pets = &ctx.data().pets;
+    let odds = WeightedIndex::new(ctx.shared.settings.pets.grades).expect("checked at load");
+    let grade = odds.sample(&mut rand::rng());
+    pb::PetInstance {
+        item_id: pet_id,
+        level: 1,
+        nature_id: pets.natures[rand::random_range(0..pets.natures.len())],
+        integrity_id: pets.grades[grade],
+        integrity: pets.roll_stats(grade),
+        catch_scene_id: ctx.player.row.scene_id,
+        catch_time: now,
+        size: rand::random_range(SIZE),
+        weight: rand::random_range(WEIGHT),
+        ..Default::default()
+    }
+}
+
+pub fn release(ctx: &mut Ctx, req: pb::PetDecomposeReq) -> HandlerResult {
+    let ids: BTreeSet<u32> = req.pet_instance_ids.iter().copied().collect();
+    let (mut rows, mut gains) = (vec![], vec![]);
+    for &id in &ids {
+        let Some(it) = ctx.player.instance(Tag::Pet, id) else {
+            return refuse(Status::PetNotFound, format!("no pet {id}"));
+        };
+        rows.push(it.row_id);
+        for m in ctx.data().pets.materials(it.item_id) {
+            gains.push((m.item_id, rand::random_range(m.count.clone())));
+        }
+    }
+    let items = inventory::grant(ctx, &gains)?;
+    ctx.player.remove_items(&rows, &mut ctx.uow);
+    let followed = ids.contains(&ctx.player.profile.pet_instance_id);
+    if followed {
+        ctx.player.profile.pet_instance_id = 0;
+        ctx.player.save_profile(&mut ctx.uow);
+    }
+    let pet_instance_ids: Vec<u32> = ids.into_iter().collect();
+    log!(
+        ctx.shared.log,
+        "pets-released",
+        player = ctx.player.id(),
+        pets = pet_instance_ids
+    );
+    ctx.reply(&pb::PetDecomposeRsp {
+        status: Status::Ok as i32,
+        pet_instance_ids,
+        items,
+    });
+    if followed {
         show(ctx);
     }
     Ok(())

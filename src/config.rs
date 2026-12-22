@@ -34,6 +34,7 @@ pub struct Settings {
     pub battle: BattleSettings,
     pub fatigue: FatigueSettings,
     pub fragments: FragmentSettings,
+    pub pets: PetSettings,
     pub photos: PhotoSettings,
     pub log: LogSettings,
     /// Service name (dispatch, gate, clientlog, pay) -> address to listen on.
@@ -320,6 +321,56 @@ impl Default for FragmentSettings {
     }
 }
 
+/// Catching pets ([pets]; game::pets; no client table holds them). A tower's two numbers are its
+/// chance in percent at the monster's full health and with none left; between them it rises
+/// evenly. The Quantum tower always catches.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PetSettings {
+    pub basic: (f64, f64),
+    /// A seasonal tower in its season, and in another.
+    pub in_season: (f64, f64),
+    pub off_season: (f64, f64),
+    pub standard: (f64, f64),
+    /// How often each grade comes, against the others: Flawless first, Incomplete last.
+    pub grades: [u32; 6],
+}
+
+impl Default for PetSettings {
+    fn default() -> Self {
+        Self {
+            basic: (10.0, 40.0),
+            in_season: (30.0, 80.0),
+            off_season: (10.0, 40.0),
+            standard: (25.0, 70.0),
+            grades: [1, 5, 12, 22, 35, 25],
+        }
+    }
+}
+
+impl PetSettings {
+    fn checked(self) -> Result<Self> {
+        for (name, (full, none)) in [
+            ("basic", self.basic),
+            ("in_season", self.in_season),
+            ("off_season", self.off_season),
+            ("standard", self.standard),
+        ] {
+            let percent = 0.0..=100.0;
+            anyhow::ensure!(
+                percent.contains(&full) && percent.contains(&none),
+                "[pets] {name} must be two numbers from 0 to 100"
+            );
+        }
+        let all: u64 = self.grades.iter().map(|&n| u64::from(n)).sum();
+        anyhow::ensure!(
+            (1..=u64::from(u32::MAX)).contains(&all),
+            "[pets] grades must not all be 0"
+        );
+        Ok(self)
+    }
+}
+
 /// The Photo Wall ([photos]; game::photos).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -377,6 +428,8 @@ struct Raw {
     fatigue: FatigueSettings,
     #[serde(default)]
     fragments: FragmentSettings,
+    #[serde(default)]
+    pets: PetSettings,
     #[serde(default)]
     photos: PhotoSettings,
     #[serde(default)]
@@ -486,6 +539,7 @@ impl Settings {
             battle: raw.battle.by_level(),
             fatigue: raw.fatigue,
             fragments: raw.fragments,
+            pets: raw.pets.checked()?,
             photos: PhotoSettings {
                 bucket: raw.photos.bucket.map(|b| BucketSettings {
                     key: base.join(b.key),

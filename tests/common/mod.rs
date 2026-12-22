@@ -102,6 +102,7 @@ pub fn settings() -> Settings {
         // No Wish Fragments for play, unless a test sets the chances itself (play_rewards).
         log: Default::default(),
         photos: Default::default(),
+        pets: Default::default(),
         fragments: bugfield::config::FragmentSettings {
             stamina_percent: 0,
             fishing_percent: 0,

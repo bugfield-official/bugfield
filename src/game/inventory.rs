@@ -619,6 +619,12 @@ pub fn add_poster(ctx: &mut Ctx, poster_id: u32) -> pb::ItemInfo {
     put_instance(ctx, info)
 }
 
+/// A pet caught, with the next number of the player's pets. Returns its ItemInfo.
+pub fn add_pet(ctx: &mut Ctx, pet: pb::PetInstance) -> pb::ItemInfo {
+    let info = with_new_id(ctx, pet.item_id, Tag::Pet, Kind::Pet(Box::new(pet)));
+    put_instance(ctx, info)
+}
+
 /// A new weapon, armor piece or poster as the player gets one (equipment at a level for the
 /// player's and world level), with its instance id but not yet in the bag: a chest shows it
 /// so before the pickup (`grant_rolled` puts it in).
@@ -685,6 +691,7 @@ fn id_counter(tag: Tag) -> &'static str {
     match tag {
         Tag::Weapon => "instance_weapon",
         Tag::Armor => "instance_armor",
+        Tag::Pet => "instance_pet",
         _ => "instance_poster",
     }
 }
@@ -702,6 +709,7 @@ fn with_new_id(ctx: &mut Ctx, item_id: u32, tag: Tag, kind: Kind) -> pb::ItemInf
         Kind::Weapon(w) => Kind::Weapon(pb::WeaponInstance { instance_id, ..w }),
         Kind::Armor(a) => Kind::Armor(pb::ArmorInstance { instance_id, ..a }),
         Kind::Poster(p) => Kind::Poster(pb::PosterInstance { instance_id, ..p }),
+        Kind::Pet(p) => Kind::Pet(Box::new(pb::PetInstance { instance_id, ..*p })),
         other => other,
     };
     pb::ItemInfo {
@@ -712,12 +720,13 @@ fn with_new_id(ctx: &mut Ctx, item_id: u32, tag: Tag, kind: Kind) -> pb::ItemInf
     }
 }
 
-/// The instance id of a weapon, armor piece or poster (0 for anything else).
+/// The instance id of a weapon, armor piece, poster or pet (0 for anything else).
 fn instance_id(info: &pb::ItemInfo) -> u32 {
     match &info.item {
         Some(Kind::Weapon(w)) => w.instance_id,
         Some(Kind::Armor(a)) => a.instance_id,
         Some(Kind::Poster(p)) => p.instance_id,
+        Some(Kind::Pet(p)) => p.instance_id,
         _ => 0,
     }
 }

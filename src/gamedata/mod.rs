@@ -36,6 +36,7 @@ pub mod monsters;
 pub mod month_card;
 pub mod music;
 pub mod new_player;
+pub mod pets;
 pub mod photos;
 pub mod plaza;
 pub mod posters;
@@ -174,6 +175,8 @@ pub struct GameData {
     pub world_levels: world_levels::WorldLevels,
     pub gacha: gacha::Gacha,
     pub dye: dye::Dye,
+    /// What can be caught, with which tower, and what a release gives (game::pets).
+    pub pets: pets::Pets,
     /// The Photo Wall's limits and prices (game::photos).
     pub photos: photos::PhotoRules,
     pub wishing: wishing::Wishing,
@@ -222,6 +225,12 @@ struct SystemCfg {
     id: u32,
     #[serde(default)]
     new_weapon_system_type: u32,
+}
+
+/// The ISO weekday (1 = Monday) at unix time `now` in the time zone `tz` (seconds east of UTC).
+pub fn weekday(now: i64, tz: i64) -> u32 {
+    let days = (now + tz).div_euclid(86400);
+    ((days + 3).rem_euclid(7) + 1) as u32 // 1970-01-01 was a Thursday
 }
 
 pub(crate) fn rows<T: DeserializeOwned>(dir: &Path, file: &str, table: &str) -> Result<Vec<T>> {
@@ -339,6 +348,7 @@ impl GameData {
             bless_trees: bless_trees::BlessTrees::load(dir, tz)?,
             gacha: gacha::Gacha::load(dir, tz, &items)?,
             dye: dye::Dye::load(dir, &items)?,
+            pets: pets::Pets::load(dir)?,
             photos: photos::PhotoRules::load(&items),
             wishing,
             side_jobs,
@@ -453,11 +463,8 @@ impl ChannelRules {
 
     /// Whether the stage is open at unix time `now` (server time zone `tz`).
     pub fn stage_open(&self, now: i64, tz: i64) -> bool {
-        let local = now + tz;
-        let days = local.div_euclid(86400);
-        let weekday = ((days + 3).rem_euclid(7) + 1) as u32; // 1970-01-01 was a Thursday
-        let hour = (local.rem_euclid(86400) / 3600) as u32;
-        self.stage_days.contains(&weekday)
+        let hour = ((now + tz).rem_euclid(86400) / 3600) as u32;
+        self.stage_days.contains(&weekday(now, tz))
             && (self.stage_hours.0..self.stage_hours.1).contains(&hour)
     }
 }

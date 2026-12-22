@@ -24,6 +24,7 @@ mod limits;
 mod log;
 mod new_player;
 mod periods;
+mod pets;
 mod photo;
 mod pictures;
 mod plaza;

@@ -255,6 +255,8 @@ routes! {
     GetPetReq => GetPetRsp: pets::list,
     ChangePetReq => ChangePetRsp: pets::follow,
     PetRenameReq => PetRenameRsp: pets::rename,
+    PetCaptureReq => PetCaptureRsp: pets::capture,
+    PetDecomposeReq => PetDecomposeRsp: pets::release,
     ChangeNickNameReq => ChangeNickNameRsp: new_player::change_nick_name,
     UnlockHeadListReq => UnlockHeadListRsp: profile::unlock_head_list,
     ChangeHeadReq => ChangeHeadRsp: profile::change_head,
