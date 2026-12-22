@@ -41,6 +41,7 @@
 use super::{Ctx, Game, HandlerResult, PlayerState, Refused, inventory, refuse, rolls};
 use crate::ensure;
 use crate::gamedata::GameData;
+use crate::gamedata::fishing::LARGE;
 use crate::gamedata::life::{Condition, Recipe, Skill};
 use crate::log::unix_now;
 use crate::proto::pb::LifeType;
@@ -65,7 +66,18 @@ pub enum Event<'a> {
     Learned,
     /// A try that made nothing, with no recipe to name (a fishing cast that caught nothing).
     Failed,
+    /// A fishing cast, with a catch or without, by day or by night.
+    Cast { day: bool },
+    /// A fish of this size class caught (gamedata::fishing::Fish).
+    CaughtSize(u32),
 }
+
+/// Fished by day or by night (the condition's parameter: DAY or NIGHT).
+const FISHED_AT: u32 = 30;
+const DAY: u32 = 1;
+const NIGHT: u32 = 2;
+/// Caught a fish of a size class (the parameter; the goal of the large ones has none).
+const CAUGHT_SIZE: u32 = 31;
 
 /// Each life skill's condition kinds (Achieve NewAchieveCondition; gamedata::life notes).
 struct Kinds {
@@ -101,7 +113,7 @@ fn kinds(t: LifeType) -> Option<Kinds> {
 
 impl Event<'_> {
     /// Whether this counts for condition `c` of a `t` skill.
-    fn counts(&self, t: LifeType, c: &Condition) -> bool {
+    pub fn counts(&self, t: LifeType, c: &Condition) -> bool {
         let Some(k) = kinds(t) else {
             // Gathering: only its handbook (the gathered thing's own conditions).
             return matches!(self, Event::Made { ok: true, .. });
@@ -120,6 +132,10 @@ impl Event<'_> {
             Event::Made { ok: false, .. } => Some(c.kind) == k.failed,
             Event::Learned => c.kind == k.learned,
             Event::Failed => Some(c.kind) == k.failed,
+            Event::Cast { day } => {
+                c.kind == FISHED_AT && c.param == Some(if day { DAY } else { NIGHT })
+            }
+            Event::CaughtSize(size) => c.kind == CAUGHT_SIZE && c.param.unwrap_or(LARGE) == size,
         }
     }
 }

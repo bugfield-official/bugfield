@@ -20,16 +20,17 @@
 //! evenly spread over its range. The wear follows what was caught, and the wait is a base of
 //! 6-24 s less the Mastery skill, rounded down. The rod is never worn in the bag;
 //! costEndurance is the cast's report only.
-//! Each catch counts for the fishing level quests and the fish's handbook (game::life), a
-//! miss for the failed ones.
+//! Each catch counts for the fishing level quests and the fish's handbook (game::life), also by
+//! its size class, a miss for the failed ones, and every cast for those by day or by night (when
+//! it was cast).
 //! A paid cast may give Wish Fragments as its result comes (game::play_rewards).
 //!
 //! A learnt skill with an event (210/220/230: the size masteries) shows it now and then.
 //!
 //! Not built: fish-type events (200's variants, no effect), the
-//! special bait's own fish (Grain Rain), condition kinds 30 (day type) and 31 (size class).
+//! special bait's own fish (Grain Rain).
 
-use super::{Ctx, Game, HandlerResult, PlayerState, inventory, life, play_rewards, quests};
+use super::{Ctx, Game, HandlerResult, PlayerState, inventory, life, play_rewards, quests, scene};
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::gamedata::fishing::{
@@ -47,6 +48,8 @@ pub struct Cast {
     pub cost: Option<(u32, i64)>,
     /// What was caught: (item, length).
     pub catches: Vec<(u32, f32)>,
+    /// Cast by day, not by night.
+    pub day: bool,
 }
 
 /// Skill effects (NewLifeSpellEffectType) of the fishing skills.
@@ -122,6 +125,7 @@ pub fn fishing(ctx: &mut Ctx, req: pb::FishingReq) -> HandlerResult {
         bait,
         cost,
         catches,
+        day: scene::is_day(scene::tod_time()),
     });
     ctx.reply(&pb::FishingRsp {
         status: Status::Ok as i32,
@@ -321,7 +325,11 @@ fn deliver(ctx: &mut Ctx, cast: Cast) {
             };
             life::on(ctx, LifeType::Fishing, made);
         }
+        if let Some(fish) = data.fishing.fish.iter().find(|f| f.id == id) {
+            life::on(ctx, LifeType::Fishing, life::Event::CaughtSize(fish.size));
+        }
     }
+    life::on(ctx, LifeType::Fishing, life::Event::Cast { day: cast.day });
     play_rewards::fished(ctx);
     ctx.notify(&pb::FishingResultNotice {
         status: Status::Ok as i32,

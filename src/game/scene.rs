@@ -46,6 +46,12 @@ pub fn tod_time() -> u32 {
     (unix_ms() * GAME_SECONDS_PER_SECOND / 1000).rem_euclid(86_400) as u32
 }
 
+/// Whether it is day at these seconds on the game clock: from 6:00 to 17:59, as the client
+/// counts it.
+pub fn is_day(tod_time: u32) -> bool {
+    (6..18).contains(&(tod_time / 3600))
+}
+
 pub fn tod_notice() -> pb::ServerSceneSyncDataNotice {
     pb::ServerSceneSyncDataNotice {
         status: Status::Ok as i32,

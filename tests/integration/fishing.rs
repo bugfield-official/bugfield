@@ -4,6 +4,7 @@
 
 use bugfield::game::life::{BASE, SKILLS};
 use bugfield::game::periods::Period;
+use bugfield::game::scene::{is_day, tod_time};
 use bugfield::gamedata::fishing::{EVENT_CHANCES, WAIT_S, wait_s};
 use bugfield::log::unix_now;
 use bugfield::proto::pb::LifeType;
@@ -274,4 +275,100 @@ async fn casts_are_refused_without_a_pond_bait_rod_or_level() {
     let (mut other, _) = login(srv.gate, &players[1].0, &players[1].1).await;
     let r = fish(&mut other, &cast(BAIT)).await;
     assert_eq!(r.status, Status::ItemNotEnough as i32, "no rod");
+}
+
+/// What `casts` were told, as the goals count it: one goal's kind and parameter -> how often.
+fn counted(told: &[pb::FishingEventResult], kind: u32, param: Option<u32>) -> usize {
+    let size = |id: u32| {
+        let fish = game_data().fishing.fish.iter().find(|f| f.id == id);
+        fish.expect("a FishingInfo catch").size
+    };
+    let caught: Vec<u32> = (told.iter().flat_map(|r| &r.fish_infos))
+        .map(|f| f.id)
+        .collect();
+    match kind {
+        26 => caught.len(),
+        27 => told.iter().filter(|r| r.fish_infos.is_empty()).count(),
+        28 => caught.iter().filter(|&&id| Some(id) == param).count(),
+        // The goal of the large fish names no size.
+        31 => (caught.iter())
+            .filter(|&&id| size(id) == param.unwrap_or(3))
+            .count(),
+        _ => 0,
+    }
+}
+
+/// On every level the goals count what was cast and caught, and pay their proficiency up to
+/// their limits. Casts by day and by night count with a catch and without.
+#[tokio::test]
+async fn casts_do_the_levels_goals() {
+    const CASTS: usize = 60;
+    let levels: Vec<u32> = (1..=9).collect();
+    let names: Vec<String> = levels.iter().map(|l| format!("l{l}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (srv, players) = server_with(&names, |db, rows| {
+        for (row, &level) in rows.iter().zip(&levels) {
+            angler(db, row.player_id, level);
+            give(db, row.player_id, BAIT, CASTS as i64);
+            give(db, row.player_id, COIN, CASTS as i64 * 10);
+        }
+    })
+    .await;
+    // All at once: each cast waits for the server's next round.
+    let mut playing = tokio::task::JoinSet::new();
+    for ((row, token), level) in players.into_iter().zip(levels) {
+        let gate = srv.gate;
+        playing.spawn(async move {
+            let (mut c, _) = login(gate, &row, &token).await;
+            let (mut told, mut by_day, mut unsure) = (vec![], 0, 0);
+            for _ in 0..CASTS {
+                let before = is_day(tod_time());
+                told.extend(casts(&mut c, 1).await);
+                let after = is_day(tod_time());
+                by_day += usize::from(before && after);
+                unsure += usize::from(before != after);
+            }
+            c.send(&pb::GetLifeInfoReq {
+                life_type: LifeType::Fishing as i32,
+            })
+            .await;
+            let info: pb::GetLifeInfoRsp = reply_named(&mut c, "GetLifeInfoRsp").await.msg();
+            (level, told, by_day, unsure, info)
+        });
+    }
+    let life = &game_data().life;
+    while let Some(done) = playing.join_next().await {
+        let (level, told, by_day, unsure, info) = done.unwrap();
+        let counts = info.life_achieve.unwrap().life_achieve;
+        let count = |id: u32| {
+            let found = counts.iter().find(|a| a.achieve_id == id);
+            found.map_or(0, |a| a.count as usize)
+        };
+        let goals = &life
+            .skill(LifeType::Fishing)
+            .unwrap()
+            .level(level)
+            .unwrap()
+            .quests;
+        assert!(!goals.is_empty(), "level {level}");
+        let mut pay = 0;
+        for goal in goals {
+            let is = &life.conditions[&goal.condition];
+            let got = count(goal.condition);
+            match (is.kind, is.param) {
+                (30, Some(1)) => assert!((by_day..=by_day + unsure).contains(&got), "by day"),
+                (30, Some(2)) => {
+                    let by_night = CASTS - by_day;
+                    assert!((by_night - unsure..=by_night).contains(&got), "by night");
+                }
+                (kind, param) => {
+                    let want = counted(&told, kind, param);
+                    assert_eq!(got, want, "level {level}: goal {}", goal.condition);
+                }
+            }
+            pay += (got / is.count as usize).min(goal.limit as usize) * goal.proficiency as usize;
+        }
+        let proficiency = info.life_base_info.unwrap().proficiency_value as usize;
+        assert_eq!(proficiency, pay, "level {level}");
+    }
 }

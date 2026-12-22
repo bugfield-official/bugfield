@@ -51,12 +51,15 @@ pub const SKILL_EVENT_CHANCE: f64 = 137.0 / 480.0;
 /// Lv.ceil(NeedLevel / 2), as its own text says).
 pub const FAVOURED: f64 = 8.0;
 
+/// The size class of the large fish.
+pub const LARGE: u32 = 3;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fish {
     pub id: u32,
     pub need_level: u32,
     pub ui_type: u32,
-    /// ELifeFishSizeType: 1 small, 2 middle, 3 big, 0 none.
+    /// ELifeFishSizeType: 1 small, 2 middle, LARGE, 0 none.
     pub size: u32,
     pub min: f64,
     pub max: f64,

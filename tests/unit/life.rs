@@ -1,5 +1,7 @@
 //! Life skill tables: every skill read the same way from its own column names.
 
+use bugfield::game::life::Event;
+use bugfield::game::scene::is_day;
 use bugfield::gamedata::life::{Condition, Quest};
 use bugfield::proto::pb::LifeType;
 
@@ -205,4 +207,63 @@ fn every_skill_level_but_gatherings_gives_its_stat_item() {
             .flatten()
             .all(|l| l.gives.is_empty())
     );
+}
+
+/// Day is from 6:00 to 17:59 on the game's clock.
+#[test]
+fn day_and_night() {
+    let at = |hour: u32, minute: u32, second: u32| is_day(hour * 3600 + minute * 60 + second);
+    assert!(at(6, 0, 0) && at(12, 0, 0) && at(17, 59, 59));
+    assert!(!at(5, 59, 59) && !at(18, 0, 0) && !at(23, 59, 59) && !at(0, 0, 0));
+}
+
+/// A cast counts for its time of day alone, a catch for its size class alone.
+#[test]
+fn casts_and_catches_count_for_their_own_goals() {
+    let life = &game_data().life;
+    let goals = [
+        100_210_402,
+        100_210_501,
+        100_210_701,
+        100_210_702,
+        100_210_901,
+    ];
+    let counts =
+        |event: Event| goals.map(|id| event.counts(LifeType::Fishing, &life.conditions[&id]));
+    let only = |place: usize| std::array::from_fn(|i| i == place);
+    assert_eq!(counts(Event::Cast { day: true }), only(0));
+    assert_eq!(counts(Event::Cast { day: false }), only(1));
+    assert_eq!(counts(Event::CaughtSize(1)), only(2));
+    assert_eq!(counts(Event::CaughtSize(2)), only(3));
+    assert_eq!(counts(Event::CaughtSize(3)), only(4));
+    assert_eq!(counts(Event::CaughtSize(0)), [false; 5]);
+    assert_eq!(counts(Event::Failed), [false; 5]);
+}
+
+/// Every fishing level can be left by its goals: each is of a kind that counts, and together
+/// they pay what the next level takes.
+#[test]
+fn every_fishing_level_can_be_reached() {
+    let data = game_data();
+    let skill = data.life.skill(LifeType::Fishing).unwrap();
+    let fish: Vec<u32> = data.fishing.fish.iter().map(|f| f.id).collect();
+    for level in 1..10 {
+        let row = skill.level(level).unwrap();
+        let mut offered = 0;
+        for goal in &row.quests {
+            let c = &data.life.conditions[&goal.condition];
+            let known = match c.kind {
+                26 | 27 | 29 | 30 | 31 => true,
+                28 => c.param.is_some_and(|id| fish.contains(&id)),
+                _ => false,
+            };
+            assert!(
+                known,
+                "level {level}: goal {} of kind {}",
+                goal.condition, c.kind
+            );
+            offered += goal.proficiency * goal.limit;
+        }
+        assert!(offered >= 10_000, "level {level} offers {offered}");
+    }
 }
