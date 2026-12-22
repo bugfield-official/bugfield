@@ -1,13 +1,15 @@
 //! Server mail reaches online players at once and offline ones at their next login; its items
-//! are claimed into the bag once; read mail can be deleted; up to 30 mails are kept.
+//! are claimed into the bag once; read mail can be deleted; up to 30 mails are kept; one with an
+//! item the tables lack is held back.
 
+use bugfield::log::unix_now;
 use bugfield::proto::pb::{self, MailOperateType as Op, MailState};
 use bugfield::proto::{Message, Status};
 use bugfield::store::{Db, OutboxMail, System};
 
 use crate::common::{
-    Client, Frame, game_data, held, login, login_main, login_pack, mail_titled, next_named,
-    queue_items, server, server_with,
+    Client, Frame, TestServer, game_data, held, login, login_main, login_pack, mail_titled,
+    next_named, queue_items, server, server_with,
 };
 
 async fn operate(c: &mut Client, op: Op, mail_id: u32) -> pb::OperateMailsRsp {
@@ -406,7 +408,6 @@ async fn equipment_in_a_mail_is_new_and_whole() {
 /// A mail with something the server cannot give (a pet) gives nothing and stays unclaimed.
 #[tokio::test]
 async fn a_mail_with_a_pet_is_not_claimed_in_part() {
-    const GOLD: u32 = 101;
     let pet = game_data().items.first_of_tag(pb::EBagItemTag::Pet as i32);
     let items = format!("{GOLD}:5,{}:1", pet.expect("a pet"));
     let (srv, players) = server_with(&["a"], |db, _| queue_items(db, "Pet", &items)).await;
@@ -421,6 +422,170 @@ async fn a_mail_with_a_pet_is_not_claimed_in_part() {
     drop(c);
     let (_c, after) = login(srv.gate, p, token).await;
     assert_eq!(gold(&after), gold(&before), "nothing of it");
+}
+
+/// An item no table has, as one a content update took out.
+const UNKNOWN: u32 = 19_910;
+const GOLD: u32 = 101;
+
+/// A mail in the player's mailbox with these items.
+fn mail_with(db: &Db, pid: u32, mail_id: u32, state: MailState, items: &[u32]) {
+    let m = pb::MailBriefData {
+        mail_id,
+        mail_state: state as i32,
+        title: format!("mail {mail_id}"),
+        send_time: unix_now(),
+        items: (items.iter())
+            .map(|&item_id| pb::BaseItem { item_id, num: 5 })
+            .collect(),
+        ..Default::default()
+    };
+    put_mail(db, pid, &m);
+}
+
+fn put_mail(db: &Db, pid: u32, m: &pb::MailBriefData) {
+    db.put_record(pid, System::Mails, 0, m.mail_id.into(), &m.encode_to_vec())
+        .unwrap();
+}
+
+async fn listed(c: &mut Client) -> Vec<u32> {
+    c.send(&pb::GetMailsReq::default()).await;
+    let r: pb::GetMailsRsp = next_named(c, "GetMailsRsp").await.msg();
+    r.mails.iter().map(|m| m.mail_id).collect()
+}
+
+/// The mails kept in the database: their ids and what they hold.
+async fn stored(srv: &TestServer, pid: u32) -> Vec<(i64, Vec<u8>)> {
+    let rows = srv.store.call(move |db| db.records(pid, System::Mails));
+    let rows = rows.await.unwrap().into_iter();
+    rows.map(|(_, id, data)| (id, data)).collect()
+}
+
+/// A mail with an item the tables lack would hide the mails after it in the client: it is not
+/// listed, whatever its state and wherever the item stands in it, and is no mail to a request.
+/// It stays stored as it was, to be listed once the tables have the item.
+#[tokio::test]
+async fn a_mail_with_an_unknown_item_is_held_back() {
+    assert!(game_data().items.tag(UNKNOWN).is_none());
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        mail_with(db, pid, 1, MailState::Unread, &[UNKNOWN]);
+        mail_with(db, pid, 2, MailState::Claimed, &[GOLD, UNKNOWN]);
+        let whole = pb::ItemInfo {
+            item_id: UNKNOWN,
+            ..Default::default()
+        };
+        put_mail(
+            db,
+            pid,
+            &pb::MailBriefData {
+                mail_id: 3,
+                send_time: unix_now(),
+                reward: vec![pb::ItemDetail {
+                    main_item: Some(whole),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+        );
+        mail_with(db, pid, 4, MailState::Unread, &[GOLD]);
+        mail_with(db, pid, 5, MailState::Unread, &[]);
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    let before = stored(&srv, p.player_id).await;
+    assert_eq!(before.len(), 5);
+    assert_eq!(listed(&mut c).await, [4, 5]);
+    for op in [Op::Read, Op::Claim, Op::Collect] {
+        let status = operate(&mut c, op, 1).await.status;
+        assert_eq!(status, Status::MailNotExist as i32, "{op:?}");
+    }
+    let deleted = operate(&mut c, Op::DeleteAllReaded, 0).await;
+    assert!(deleted.deleted_mail_ids.is_empty(), "nor the claimed one");
+    assert_eq!(stored(&srv, p.player_id).await, before);
+}
+
+/// One sent to a player who is online comes without a notice; the next mail comes as ever.
+#[tokio::test]
+async fn a_mail_held_back_is_not_told_of() {
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    for (title, item) in [("Unknown", UNKNOWN), ("Gold", GOLD)] {
+        let queued = srv.store.call(move |db| {
+            queue_items(db, title, &format!("{item}:1"));
+            Ok(())
+        });
+        queued.await.unwrap();
+    }
+    let told: pb::ReceiveMailNotice = next_named(&mut c, "ReceiveMailNotice").await.msg();
+    assert_eq!(told.mail.unwrap().title, "Gold");
+    assert_eq!(listed(&mut c).await.len(), 1);
+    assert_eq!(stored(&srv, p.player_id).await.len(), 2);
+}
+
+/// Held back or not, a mail goes once its days are over.
+#[tokio::test]
+async fn a_mail_held_back_expires_as_any() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let old = pb::MailBriefData {
+            mail_id: 1,
+            send_time: unix_now() - 31 * 86_400,
+            overdue_day: 30,
+            items: vec![pb::BaseItem {
+                item_id: UNKNOWN,
+                num: 1,
+            }],
+            ..Default::default()
+        };
+        put_mail(db, rows[0].player_id, &old);
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    assert!(listed(&mut c).await.is_empty());
+    assert!(stored(&srv, p.player_id).await.is_empty());
+}
+
+/// "Claim All" pays every mail it can: one held back is passed over, one that can't be given (a
+/// pet) stays unclaimed, and with nothing else left its refusal is the answer.
+#[tokio::test]
+async fn claim_all_pays_what_it_can() {
+    let pet = game_data().items.first_of_tag(pb::EBagItemTag::Pet as i32);
+    let pet = pet.expect("a pet");
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        mail_with(db, pid, 1, MailState::Unread, &[UNKNOWN]);
+        mail_with(db, pid, 2, MailState::Unread, &[GOLD, pet]);
+        mail_with(db, pid, 3, MailState::Unread, &[GOLD]);
+        mail_with(db, pid, 4, MailState::Unclaim, &[GOLD]);
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, before) = login(srv.gate, p, token).await;
+    let paid = operate(&mut c, Op::ClaimAll, 0).await;
+    let ids: Vec<u32> = paid.mails.iter().map(|m| m.mail_id).collect();
+    assert_eq!((paid.status, ids), (Status::Ok as i32, vec![3, 4]));
+    assert_eq!(paid.claim_result.len(), 2);
+    let again = operate(&mut c, Op::ClaimAll, 0).await;
+    assert_eq!(again.status, Status::CfgNotFound as i32, "the pet's");
+    assert!(again.mails.is_empty() && again.claim_result.is_empty());
+    assert_eq!(listed(&mut c).await, [2, 3, 4]);
+    drop(c);
+    let (_c, after) = login(srv.gate, p, token).await;
+    assert_eq!(held(&after, GOLD) - held(&before, GOLD), 10, "of 3 and 4");
+}
+
+#[tokio::test]
+async fn claim_all_has_nothing_when_all_is_held_back() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        mail_with(db, rows[0].player_id, 1, MailState::Unread, &[UNKNOWN]);
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let status = operate(&mut c, Op::ClaimAll, 0).await.status;
+    assert_eq!(status, Status::MailNoReward as i32);
 }
 
 #[tokio::test]

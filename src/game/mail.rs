@@ -4,13 +4,19 @@
 //!   OperateMailsReq{operate_type, mail_id} -> {mails changed, claim_result, deleted ids}:
 //!     READ        unread -> read, or unclaimed when it holds items
 //!     CLAIM       its items into the bag -> claimed (claim_result: what was gained)
-//!     CLAIM_ALL   every mail with items not claimed yet
+//!     CLAIM_ALL   every mail with items not claimed yet, each on its own: one that can't be
+//!                 given stays unclaimed and the others are paid (none paid: its refusal)
 //!     DELETE_ALL_READED  read and claimed mails go, except kept (collected) ones
 //!     COLLECT     keep a mail (or stop keeping it): collect_status
 //!   A mail that isn't there is MAIL_NOT_EXIST; a claim with nothing to claim (no items, or
 //!   claimed already; for CLAIM_ALL no such mail) MAIL_NO_REWARD; keeping a mail when the
 //!   mailbox keeps Mail_CollectMax_Count (30) already MAIL_COLLECT_NUM_LIMIT.  The client
 //!   checks CLAIM_ALL itself: with nothing to claim it shows its own tip and sends nothing.
+//!
+//! A mail with an item the tables lack (a content update took it out) is held back: the client
+//! can't show it, and lists none of the mails after it. It stays in the mailbox, logged
+//! ("mail-withheld"), is no mail to the client's requests, and is listed again once the tables
+//! have the item.
 //!
 //! Server mail: `deliver` puts a mail in an online player's mailbox with ReceiveMailNotice;
 //! offline players find it at their next login (store::add_mail), also one whose login was being
@@ -36,8 +42,34 @@ use crate::{ensure, log};
 pub const OUTBOX_EVERY_S: u64 = 2;
 const DAY: i64 = 86_400;
 
+/// The mails the client is shown.
 fn mails(ctx: &Ctx) -> Vec<pb::MailBriefData> {
-    ctx.player.records(System::Mails, 0)
+    let mut all: Vec<pb::MailBriefData> = ctx.player.records(System::Mails, 0);
+    all.retain(|m| unknown_item(ctx, m).is_none());
+    all
+}
+
+/// An item of the mail that the tables lack, if any: the mail is held back.
+fn unknown_item(ctx: &Ctx, m: &pb::MailBriefData) -> Option<u32> {
+    let whole = m.reward.iter().filter_map(|d| d.main_item.as_ref());
+    (whole.map(|i| i.item_id))
+        .chain(m.items.iter().map(|i| i.item_id))
+        .find(|&item| ctx.data().items.tag(item).is_none())
+}
+
+fn withheld(ctx: &Ctx, m: &pb::MailBriefData) -> bool {
+    let Some(item) = unknown_item(ctx, m) else {
+        return false;
+    };
+    log!(
+        ctx.shared.log,
+        "mail-withheld",
+        player = ctx.player.id(),
+        mail = m.mail_id,
+        title = m.title,
+        item = item
+    );
+    true
 }
 
 fn put(ctx: &mut Ctx, m: &pb::MailBriefData) {
@@ -77,10 +109,12 @@ fn expired(m: &pb::MailBriefData, now: i64) -> bool {
 
 pub fn list(ctx: &mut Ctx, _req: pb::GetMailsReq) -> HandlerResult {
     let now = unix_now();
-    let (gone, mails): (Vec<_>, Vec<_>) = mails(ctx).into_iter().partition(|m| expired(m, now));
+    let all: Vec<pb::MailBriefData> = ctx.player.records(System::Mails, 0);
+    let (gone, mut mails): (Vec<_>, Vec<_>) = all.into_iter().partition(|m| expired(m, now));
     for m in gone {
         remove(ctx, &m, "expired");
     }
+    mails.retain(|m| !withheld(ctx, m));
     ctx.reply(&pb::GetMailsRsp {
         status: Status::Ok as i32,
         mails,
@@ -117,9 +151,7 @@ pub fn operate(ctx: &mut Ctx, req: pb::OperateMailsReq) -> HandlerResult {
     };
     match op {
         Op::Read | Op::Claim | Op::Collect => {
-            let found =
-                ctx.player
-                    .record::<pb::MailBriefData>(System::Mails, 0, req.mail_id.into());
+            let found = mails(ctx).into_iter().find(|m| m.mail_id == req.mail_id);
             let Some(mut m) = found else {
                 return refuse(Status::MailNotExist, format!("no mail {}", req.mail_id));
             };
@@ -160,9 +192,18 @@ pub fn operate(ctx: &mut Ctx, req: pb::OperateMailsReq) -> HandlerResult {
         Op::ClaimAll => {
             let open: Vec<_> = mails(ctx).into_iter().filter(claimable).collect();
             ensure!(!open.is_empty(), Status::MailNoReward, "no mail to claim");
+            let mut refused = None;
             for mut m in open {
-                rsp.claim_result.extend(claim(ctx, &mut m)?);
-                rsp.mails.push(m);
+                match claim(ctx, &mut m) {
+                    Ok(got) => {
+                        rsp.claim_result.extend(got);
+                        rsp.mails.push(m);
+                    }
+                    Err(why) => refused = refused.or(Some(why)),
+                }
+            }
+            if let Some(why) = refused.filter(|_| rsp.mails.is_empty()) {
+                return Err(why);
             }
         }
         Op::DeleteAllReaded => {
@@ -271,9 +312,13 @@ pub fn put_quietly(ctx: &mut Ctx, m: &pb::MailBriefData) {
     put(ctx, m);
 }
 
-/// A mail the server writes into an online player's mailbox, with ReceiveMailNotice.
+/// A mail the server writes into an online player's mailbox, with ReceiveMailNotice (one held
+/// back without).
 pub fn put_and_notify(ctx: &mut Ctx, m: pb::MailBriefData) {
     put(ctx, &m);
+    if withheld(ctx, &m) {
+        return;
+    }
     ctx.notify(&pb::ReceiveMailNotice {
         status: Status::Ok as i32,
         mail: Some(m),
