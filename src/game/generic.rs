@@ -22,6 +22,7 @@
 use std::collections::HashMap;
 
 use super::{Ctx, HandlerResult, Refused, dungeon, dye, game_hall, refuse, scene, weather};
+use crate::gamedata::PLAZA;
 use crate::log::unix_now;
 use crate::proto::pb::GenericMsgId as Id;
 use crate::proto::{Status, pb};
@@ -101,7 +102,13 @@ pub fn scene_a(ctx: &mut Ctx, req: pb::GenericSceneAReq) -> HandlerResult {
 
 pub fn scene_b(ctx: &mut Ctx, req: pb::GenericSceneBReq) -> HandlerResult {
     let params = match req.generic_msg_id {
-        WEATHER_FORECAST => weather::forecast(unix_now()),
+        WEATHER_FORECAST => {
+            let scene_id = ctx
+                .world
+                .location(ctx.player.id())
+                .map_or(PLAZA, |(scene, _)| scene);
+            weather::forecast(scene_id, ctx.world.settings.rain_in_plaza_only, unix_now())
+        }
         id => return not_built("GenericSceneBReq", id, &req.params, &req.param_map),
     };
     ctx.reply(&pb::GenericSceneBRsp {

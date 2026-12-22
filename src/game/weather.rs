@@ -8,11 +8,15 @@
 //!     for it and the 11 after, int_value = the hour (0-23), string_value "1" rain / "0" not.
 //!   SceneWeatherChangeNotice{weatherType} to everyone when it starts or stops raining; the
 //!   weather is in SceneData.weatherType on entering a scene.
+//!
+//! With [world] rain_in_plaza_only the plazas alone have it and every other scene stays sunny: for
+//! a client whose rain is drawn as something that belongs to the plaza, as snow for Christmas.
 
 use crate::proto::Status;
 use crate::proto::pb::{self, WeatherType};
 
 use super::scene::game_seconds;
+use crate::gamedata::PLAZA;
 
 const HOUR: i64 = 3600;
 const BLOCK_HOURS: i64 = 12;
@@ -44,6 +48,16 @@ pub fn hour_at(now_s: i64) -> i64 {
     game_seconds(now_s).div_euclid(HOUR)
 }
 
+/// The weather of a scene.
+pub fn of_scene(scene_id: u32, plaza_only: bool, now_s: i64) -> WeatherType {
+    if plaza_only && scene_id != PLAZA {
+        WeatherType::Sunny
+    } else {
+        now(now_s)
+    }
+}
+
+/// The weather where it rains at all.
 pub fn now(now_s: i64) -> WeatherType {
     if rainy(hour_at(now_s)) {
         WeatherType::Rainy
@@ -52,12 +66,14 @@ pub fn now(now_s: i64) -> WeatherType {
     }
 }
 
-pub fn forecast(now_s: i64) -> Vec<pb::CommonParam> {
+/// This game hour and the 11 after, for a scene.
+pub fn forecast(scene_id: u32, plaza_only: bool, now_s: i64) -> Vec<pb::CommonParam> {
+    let wet = !plaza_only || scene_id == PLAZA;
     let h = hour_at(now_s);
     (h..h + FORECAST_HOURS)
         .map(|x| pb::CommonParam {
             int_value: x.rem_euclid(24),
-            string_value: if rainy(x) { "1" } else { "0" }.into(),
+            string_value: if wet && rainy(x) { "1" } else { "0" }.into(),
             ..Default::default()
         })
         .collect()

@@ -25,7 +25,7 @@ use prost::Message;
 
 use crate::config::WorldSettings;
 use crate::game::session::{Outbox, Outgoing};
-use crate::gamedata::ChannelRules;
+use crate::gamedata::{ChannelRules, PLAZA};
 use crate::proto::{MsgId, Status, pb, pb::SceneActionType};
 use crate::store::Vec3;
 
@@ -999,6 +999,19 @@ impl World {
             for (id, m) in &ch.members {
                 send(*id, m, T::ID, body.clone(), &mut self.broken);
             }
+        }
+    }
+
+    /// The change of the weather, for every player in a scene that has it (game::weather).
+    pub fn tell_weather(&mut self, change: &pb::SceneWeatherChangeNotice) {
+        if !self.settings.rain_in_plaza_only {
+            return self.broadcast(change);
+        }
+        let plazas: Vec<ChannelKey> = (self.channels.keys().copied())
+            .filter(|&(scene, _)| scene == PLAZA)
+            .collect();
+        for key in plazas {
+            self.tell_channel(key, change);
         }
     }
 

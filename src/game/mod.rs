@@ -471,7 +471,7 @@ impl Game {
             let now = weather::now(crate::log::unix_now());
             if now != self.weather {
                 self.weather = now;
-                self.world.broadcast(&weather::change_notice(now));
+                self.world.tell_weather(&weather::change_notice(now));
             }
         }
     }

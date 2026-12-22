@@ -396,7 +396,8 @@ pub fn scene_data_notice(
         .collection_levels
         .dress(scene_id, &mut data.collections);
     data.tod_time = tod_time();
-    data.weather_type = weather::now(unix_ms() / 1000) as i32;
+    let plaza_only = ctx.world.settings.rain_in_plaza_only;
+    data.weather_type = weather::of_scene(scene_id, plaza_only, unix_ms() / 1000) as i32;
     data.fireworks_info = (scene_id == PLAZA)
         .then(|| fireworks::going_on(ctx.data(), &ctx.world.settings, unix_ms() / 1000))
         .flatten();

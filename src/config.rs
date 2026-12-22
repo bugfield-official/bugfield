@@ -92,6 +92,8 @@ pub struct WorldSettings {
     /// Let players onto the Rota Grand Stage (scene 1000) at any hour (the game opens it 19-24
     /// server time).
     pub stage_always_open: bool,
+    /// Rain in the plazas only (game::weather).
+    pub rain_in_plaza_only: bool,
     /// The evening's fireworks over the plazas, with their reminders (game::fireworks).
     pub fireworks: bool,
     /// Their clock runs this many seconds ahead, to see them at another time of the day.
@@ -109,6 +111,7 @@ impl Default for WorldSettings {
             view_every: 4,
             tod_every_s: 61,
             stage_always_open: false,
+            rain_in_plaza_only: false,
             fireworks: true,
             fireworks_ahead_s: 0,
             fishing_ms_per_s: 1000,
