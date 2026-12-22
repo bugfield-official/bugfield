@@ -227,6 +227,7 @@ routes! {
     MpPlayRoomReadyReq => MpPlayRoomReadyRsp: game_hall::room_ready,
     MpPlayRoomEventReq => MpPlayRoomEventRsp: game_hall::room_event,
     MpPlayRoomExitReq => MpPlayRoomExitRsp: game_hall::room_exit,
+    CollapseFailReq => CollapseFailRsp: game_hall::collapse_fail,
     MpPlayRoomRewardInfoReq => MpPlayRoomRewardInfoRsp: game_hall::reward_info,
     BuyGameCoinReq => BuyGameCoinRsp: game_coins::buy,
     ArmorStrengthReq => ArmorStrengthRsp: strengthen::armor,

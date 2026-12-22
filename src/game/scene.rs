@@ -527,6 +527,9 @@ pub fn record(ctx: &mut Ctx, req: pb::PlayerSceneRecordReq, body: &[u8]) {
     if let Some(records) = super::world::sync::records(body) {
         ctx.world.record(ctx.player.id(), &records, at);
     }
+    if let Some((p, _)) = at {
+        super::game_hall::moved(ctx, p);
+    }
 }
 
 // --- entering -------------------------------------------------------------------------------

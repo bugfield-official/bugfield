@@ -11,6 +11,7 @@ use crate::game::{Game, game_coins, inventory};
 use crate::log::{unix_ms, unix_now};
 use crate::proto::Status;
 use crate::proto::pb::{self, MpPlayRoomEventType as Ev};
+use crate::store::Vec3;
 use crate::{ensure, log};
 
 /// Game Points per star the team earned.
@@ -228,6 +229,48 @@ pub fn room_event(ctx: &mut Ctx, req: pb::MpPlayRoomEventReq) -> HandlerResult {
     Ok(())
 }
 
+/// CollapseFailReq: the player fell off the collapsing floor.
+pub fn collapse_fail(ctx: &mut Ctx, _req: pb::CollapseFailReq) -> HandlerResult {
+    let me = ctx.player.id();
+    if ctx.world.halls.of(me).is_none() {
+        return not_in_party::<pb::CollapseFailReq>(ctx);
+    }
+    let on_floor = |id: &u32| (party_of(ctx, *id).room.as_ref()).is_some_and(Room::collapsing);
+    let Some(team_id) = in_room(ctx).filter(on_floor) else {
+        return refuse(Status::MpPlayerNotInRoom, "on no collapsing floor");
+    };
+    ctx.reply(&pb::CollapseFailRsp {
+        status: Status::Ok as i32,
+    });
+    if room_mut(ctx, team_id).fell(me, unix_ms()) {
+        tell_out(ctx, team_id, me);
+    }
+    Ok(())
+}
+
+/// The player is at `at`: off a collapsing floor they are out of the round.
+pub fn moved(ctx: &mut Ctx, at: Vec3) {
+    let me = ctx.player.id();
+    if let Some(team_id) = in_room(ctx)
+        && room_mut(ctx, team_id).seen(me, at, unix_ms())
+    {
+        tell_out(ctx, team_id, me);
+    }
+}
+
+/// CollapseFailNotice to the room: the player is out of the round.
+fn tell_out(ctx: &mut Ctx, team_id: u32, player: u32) {
+    let players = room_mut(ctx, team_id).players.clone();
+    tell(ctx, players, &out_notice(player));
+}
+
+fn out_notice(player: u32) -> pb::CollapseFailNotice {
+    pb::CollapseFailNotice {
+        status: Status::Ok as i32,
+        player_id: player.into(),
+    }
+}
+
 /// MPPlayRoomExitReq: leaving the game (and its party) before the end forfeits the rewards and
 /// keeps the player out of parties until the game ends. After the results it is only answered.
 pub fn room_exit(ctx: &mut Ctx, _req: pb::MpPlayRoomExitReq) -> HandlerResult {
@@ -282,7 +325,7 @@ pub(super) fn leave_game(ctx: &mut Ctx, team_id: u32, offline: bool) {
     room.ready.remove(&me);
     let events = match &mut room.course {
         Course::Platforms(p) => p.left(me, now),
-        Course::Balloons(_) => vec![],
+        Course::Balloons(_) | Course::Collapse(_) => vec![],
     };
     if let Some(started) = room
         .started_ms()
@@ -327,11 +370,13 @@ pub(super) fn leave_game(ctx: &mut Ctx, team_id: u32, offline: bool) {
 }
 
 /// Handles the rooms whose clock brought something due: GameReady after the wait for players,
-/// GameStart after the countdown, platforms going, the time limit, the results.
+/// GameStart after the countdown, platforms going, players standing beside a collapsing floor as
+/// a round's play begins, the time limit, the results.
 pub fn due(game: &mut Game) {
     let now = unix_ms();
     let data = game.shared.data.clone();
     for team_id in game.world.halls.playing() {
+        beside_the_floor(game, team_id, now);
         let room = game.world.halls.room_mut(team_id);
         let (events, settle) = room.tick(&data.game_hall, now);
         if !events.is_empty() {
@@ -342,6 +387,25 @@ pub fn due(game: &mut Game) {
         }
         if settle {
             results(game, team_id, now);
+        }
+    }
+}
+
+/// Puts out who is off a collapsing floor without having moved (`moved` sees the others).
+fn beside_the_floor(game: &mut Game, team_id: u32, now: i64) {
+    let room = game.world.halls.room_mut(team_id);
+    if !room.collapsing() {
+        return;
+    }
+    let players = room.players.clone();
+    for &player in &players {
+        let Some(at) = game.world.member(player).and_then(|m| m.pos) else {
+            continue;
+        };
+        if game.world.halls.room_mut(team_id).seen(player, at, now) {
+            for &id in &players {
+                game.world.tell(id, &out_notice(player));
+            }
         }
     }
 }

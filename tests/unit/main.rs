@@ -9,6 +9,7 @@ mod board;
 mod challenges;
 mod chat;
 mod chests;
+mod collapse;
 mod config;
 mod daily_mails;
 mod dungeon;

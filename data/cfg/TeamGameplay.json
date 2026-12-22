@@ -42,6 +42,27 @@
 ]
 }
 ]
+},
+{
+"ID": 1006,
+"TextID": 1006,
+"IconID": 1006,
+"UIIndex": 9970,
+"ModeItems": [
+{
+"SubModeId": 100601,
+"SubTextID": 100601,
+"SubIconID": 100601,
+"PlayerMin": 3,
+"PlayerMax": 16,
+"SubUIIndex": 1,
+"NewPlayMode": 5,
+"RoomCost": [
+117,
+1
+]
+}
+]
 }
 ]
 },

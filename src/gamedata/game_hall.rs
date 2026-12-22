@@ -5,13 +5,15 @@
 //!                         EMultiplayerPlayMode), how many players (PlayerMin-PlayerMax), what
 //!                         starting a game costs (RoomCost: item, count)
 //!   TeamGameplay SubMode  a sub mode's maps (gameplay ids, one picked per game)
-//!   TeamGameplayMaps      each map's time limit, star thresholds and pieces, read from its prefab
+//!   TeamGameplayMaps      each map's time limit, star thresholds and pieces, read from its prefab;
+//!                         a collapsing floor's place (cm: its middle, how high players on it
+//!                         are at least, and how far it reaches from the middle)
 //!   GlobalConfig          TeamNameMaxLen, BeaconRange (m), TeamKickRejoinCD, TeamPlayReadyTimeout,
 //!                         TeamPlayPlatformHideWaitTime, TeamPlayPlatformFinishDelay (ms),
 //!                         TeamGameMaxTime, TeamGameRestrictJoin; GameCoinIni / Max /
 //!                         TimeRecover / Buy; GameCredits_ItemId / WeekMax / DayBonus
-//! Global's table has two modes: 1001 balloons (DestroyObject) and 1002 platform parkour
-//! (MagicPlatform); its other sub modes (spear fight, collapse, ...) belong to no mode.
+//! Modes: 1001 balloons (DestroyObject), 1002 platform parkour (MagicPlatform) and 1006 the
+//! collapsing floor (Collapse). The other sub modes (spear fight, ...) belong to no mode.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -23,9 +25,10 @@ use super::items::Items;
 use super::rows;
 
 const CM: i64 = 100;
-/// EMultiplayerPlayMode of the two Global modes.
+/// EMultiplayerPlayMode of the modes.
 pub const BALLOONS: i32 = 1;
 pub const PLATFORMS: i32 = 2;
+pub const COLLAPSE: i32 = 5;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -76,6 +79,28 @@ struct MapRulesRow {
     balloons: u32,
     #[serde(default)]
     platforms: u32,
+    #[serde(default)]
+    tiles: u32,
+    floor: Option<Floor>,
+}
+
+/// Where a collapsing floor is (cm).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Floor {
+    pub x: i32,
+    pub z: i32,
+    /// Lower than this is off the floor.
+    pub lowest: i32,
+    /// From the middle to each side.
+    pub reach: i32,
+}
+
+impl Floor {
+    /// Whether someone at (x, y, z) is on the floor or in the air above it.
+    pub fn holds(&self, (x, y, z): (i32, i32, i32)) -> bool {
+        y >= self.lowest && (x - self.x).abs() <= self.reach && (z - self.z).abs() <= self.reach
+    }
 }
 
 /// One sub mode of a mode: what a party plays.
@@ -98,14 +123,17 @@ pub struct SubMode {
 pub struct Map {
     pub gameplay_id: u32,
     pub time_limit_s: i64,
-    /// What 1, 2 and 3 stars take: balloons burst, or the percent of players who finish.
+    /// What 1, 2 and 3 stars take: balloons burst, the percent of players who finish, or the
+    /// percent of the points a collapsing floor has for everyone.
     pub stars: Vec<u32>,
-    /// Its balloons (ids 0..n) or platforms (ids 1..n, n the goal).
+    /// Its balloons (ids 0..n), platforms (ids 1..n, n the goal) or tiles.
     pub pieces: u32,
+    /// Where it is, for a collapsing floor.
+    pub floor: Option<Floor>,
 }
 
 impl Map {
-    /// The stars `got` (balloons burst, or the percent of players who finished) earns.
+    /// The stars `got` (counted as `stars` says) earns.
     pub fn stars_for(&self, got: u32) -> u32 {
         self.stars.iter().filter(|&&need| got >= need).count() as u32
     }
@@ -171,7 +199,8 @@ impl GameHall {
                     gameplay_id: r.id,
                     time_limit_s: r.time_limit.into(),
                     stars: r.stars,
-                    pieces: r.balloons.max(r.platforms),
+                    pieces: r.balloons.max(r.platforms).max(r.tiles),
+                    floor: r.floor,
                 };
                 (r.id, map)
             })
@@ -201,6 +230,9 @@ impl GameHall {
                         .with_context(|| format!("map {id}: not in TeamGameplayMaps.json"))?;
                     if map.pieces == 0 || map.stars.is_empty() {
                         bail!("map {id}: no pieces or stars");
+                    }
+                    if sub.play_mode == COLLAPSE && map.floor.is_none() {
+                        bail!("map {id}: a collapsing floor without its place");
                     }
                 }
                 modes.insert((mode.id, s.sub_mode_id), sub);

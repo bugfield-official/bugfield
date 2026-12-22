@@ -15,6 +15,7 @@ fn map(pieces: u32, stars: &[u32], time_limit_s: i64) -> Map {
         time_limit_s,
         stars: stars.to_vec(),
         pieces,
+        floor: None,
     }
 }
 

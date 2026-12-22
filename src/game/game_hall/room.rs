@@ -1,10 +1,13 @@
-//! A party's game: its room, the course (platforms or balloons) and the results.
+//! A party's game: its room, the course (platforms, balloons or a collapsing floor) and the
+//! results.
 //! The rules and where they come from are in game_hall/mod.rs.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use crate::gamedata::game_hall::{BALLOONS, GameHall, Map};
+use super::collapse::Collapse;
+use crate::gamedata::game_hall::{BALLOONS, COLLAPSE, GameHall, Map};
 use crate::proto::pb::{self, MpPlayRoomEventType as Ev};
+use crate::store::Vec3;
 
 /// From GameReady to GameStart (ms).
 pub const COUNTDOWN_MS: i64 = 5000;
@@ -48,14 +51,17 @@ pub enum Phase {
 pub enum Course {
     Platforms(Platforms),
     Balloons(Balloons),
+    Collapse(Collapse),
 }
 
 impl Room {
     pub fn new(map: Map, play_mode: i32, players: Vec<u32>, now_ms: i64) -> Self {
-        let course = if play_mode == BALLOONS {
-            Course::Balloons(Balloons::new(map.pieces))
-        } else {
-            Course::Platforms(Platforms::new(map.pieces))
+        let course = match (play_mode, map.floor) {
+            (BALLOONS, _) => Course::Balloons(Balloons::new(map.pieces)),
+            (COLLAPSE, Some(floor)) => {
+                Course::Collapse(Collapse::new(floor, map.time_limit_s, &players))
+            }
+            _ => Course::Platforms(Platforms::new(map.pieces)),
         };
         Self {
             began_with: players.len() as u32,
@@ -96,6 +102,10 @@ impl Room {
                 let hides = match &mut self.course {
                     Course::Platforms(p) => p.hide_due(now, hall.hide_wait_ms),
                     Course::Balloons(_) => vec![],
+                    Course::Collapse(c) => {
+                        c.count(&self.players, now - started_ms);
+                        vec![]
+                    }
                 };
                 let limit = self.map.time_limit_s.min(hall.max_game_s) * 1000;
                 if now - started_ms >= limit {
@@ -126,6 +136,7 @@ impl Room {
                     remain_object_list: b.left.iter().map(|&i| i as i32).collect(),
                 })
             }
+            Course::Collapse(_) => {} // The floor is whole at the start
         }
         info
     }
@@ -141,11 +152,37 @@ impl Room {
         matches!(self.phase, Phase::Playing { .. })
     }
 
-    /// Whether everyone still in the room is done: finished the course, or no balloon is left.
+    /// A player on a collapsing floor is at `at`: whether that puts them out of the round.
+    pub fn seen(&mut self, player: u32, at: Vec3, now: i64) -> bool {
+        match (self.phase, &mut self.course) {
+            (Phase::Playing { started_ms }, Course::Collapse(c)) => {
+                c.seen(&self.players, player, at, now - started_ms)
+            }
+            _ => false,
+        }
+    }
+
+    /// A player says they fell off a collapsing floor: whether that puts them out of the round.
+    pub fn fell(&mut self, player: u32, now: i64) -> bool {
+        match (self.phase, &mut self.course) {
+            (Phase::Playing { started_ms }, Course::Collapse(c)) => {
+                c.fell(&self.players, player, now - started_ms)
+            }
+            _ => false,
+        }
+    }
+
+    pub fn collapsing(&self) -> bool {
+        matches!(self.course, Course::Collapse(_))
+    }
+
+    /// Whether everyone still in the room is done: finished the course, no balloon is left, or
+    /// every round is played.
     pub fn all_done(&self) -> bool {
         match &self.course {
             Course::Platforms(p) => self.players.iter().all(|id| p.finished(*id)),
             Course::Balloons(b) => b.left.is_empty(),
+            Course::Collapse(c) => c.over(),
         }
     }
 
@@ -156,11 +193,13 @@ impl Room {
                 .checked_div(self.began_with)
                 .unwrap_or(0),
             Course::Balloons(b) => b.burst.values().sum(),
+            Course::Collapse(c) => c.percent(),
         };
         self.map.stars_for(got)
     }
 
-    /// The results' ranking: platform finishers by time, or every player by balloons burst.
+    /// The results' ranking: platform finishers by time, or every player by balloons burst or by
+    /// rounds on a collapsing floor.
     pub fn rank(&self) -> pb::MpPlayRoomRankInfo {
         let mut rank = pb::MpPlayRoomRankInfo {
             star: self.stars() as i32,
@@ -179,6 +218,14 @@ impl Room {
                 rows.sort_by_key(|&(id, n)| (std::cmp::Reverse(n), id));
                 rank.destroy_object = (rows.into_iter())
                     .map(|(player_id, count)| pb::MpPlayRoomRankDestroyObject { player_id, count })
+                    .collect();
+            }
+            Course::Collapse(c) => {
+                rank.collapse_object = (c.ranking(&self.players).into_iter())
+                    .map(|(player_id, score)| pb::MpPlayRoomRankCollapseObject {
+                        player_id,
+                        count: score.rounds,
+                    })
                     .collect();
             }
         }

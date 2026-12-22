@@ -2,6 +2,7 @@
 //! and the requests as the client shapes them.
 
 mod coins;
+mod collapse;
 mod parties;
 mod play;
 

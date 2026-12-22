@@ -35,14 +35,14 @@ async fn call_in(h: &mut Hall, size: usize, mode: (u32, u32)) {
 }
 
 /// Everyone of `names` in player 0's plaza, in a party ready to start.
-async fn ready_to_start(names: &[&str], mode: (u32, u32)) -> Hall {
+pub async fn ready_to_start(names: &[&str], mode: (u32, u32)) -> Hall {
     let mut h = hall(names, true).await;
     call_in(&mut h, names.len(), mode).await;
     h
 }
 
 /// The leader starts the game; returns each player's MPRoomEnterNotice.
-async fn started(h: &mut Hall) -> Vec<pb::MpRoomEnterNotice> {
+pub async fn started(h: &mut Hall) -> Vec<pb::MpRoomEnterNotice> {
     let got = h.act(0, &pb::MpGameStartReq::default()).await;
     assert_eq!(reply::<pb::MpGameStartRsp>(&got).status, Status::Ok as i32);
     let mut heard = h.heard().await;
@@ -54,7 +54,7 @@ async fn started(h: &mut Hall) -> Vec<pb::MpRoomEnterNotice> {
 
 /// Every player in the room loads, through the countdown and into the game; returns its start
 /// time.
-async fn playing(h: &mut Hall, room: &[usize]) -> i64 {
+pub async fn playing(h: &mut Hall, room: &[usize]) -> i64 {
     for &i in room {
         h.act(i, &pb::MpPlayRoomReadyReq { ready: true }).await;
     }
@@ -129,7 +129,7 @@ fn map_of(enter: &pb::MpRoomEnterNotice) -> Map {
 }
 
 /// (item, amount) of reward details.
-fn amounts(d: &[pb::ItemDetail]) -> Vec<(u32, i64)> {
+pub fn amounts(d: &[pb::ItemDetail]) -> Vec<(u32, i64)> {
     (d.iter())
         .filter_map(|d| d.main_item.as_ref())
         .map(|m| match &m.item {
