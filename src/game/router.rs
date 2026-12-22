@@ -15,9 +15,9 @@ use super::{
     character_achievements, chat, chests, collection, crafting, dice, dismantle, dungeon, dye,
     encounters, fallen, fishing, friend, friend_info, friendship, furniture, gacha, game_coins,
     game_hall, garden, gathering, gear, generic, growth, handbook, items, kill_drops, life, likes,
-    mail, missions, moons, music, new_player, outfit, player, poster_book, poster_stars, presets,
-    profile, quests, redeem, regular_events, scene, shop, sign_in, social, stamina, strengthen,
-    supply_box, tools, turntables, vehicles, visits, wishing, world_level,
+    mail, missions, moons, music, new_player, outfit, photos, player, poster_book, poster_stars,
+    presets, profile, quests, redeem, regular_events, scene, shop, sign_in, social, stamina,
+    strengthen, supply_box, tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -92,7 +92,13 @@ routes! {
     OutfitDyeReq => OutfitDyeRsp: dye::dye,
     OutFitDyeSaveReq => OutFitDyeSaveRsp: dye::save,
     OutfitRandomColorReq => OutfitRandomColorRsp: dye::random_colour_preview,
-    PhotoShareCopyFashionDyeReq => PhotoShareCopyFashionDyeRsp: dye::copy_from_photo,
+    UploadPhotoShareReq => UploadPhotoShareRsp: photos::upload,
+    PhotoShareSearchReq => PhotoShareSearchRsp: photos::search,
+    PhotoShareDetailReq => PhotoShareDetailRsp: photos::show,
+    OperatePhotoShareReq => OperatePhotoShareRsp: photos::operate,
+    ChangePhotoShareTitleReq => ChangePhotoShareTitleRsp: photos::rename,
+    PhotoShareCopyFashionDyeReq => PhotoShareCopyFashionDyeRsp: photos::copy_dye,
+    ReportReq => ReportRsp: photos::report,
     DungeonEnterReq => DungeonEnterRsp: dungeon::enter,
     DungeonExitReq => DungeonExitRsp: dungeon::exit,
     SupplyBoxInfoReq => SupplyBoxInfoRsp: supply_box::info,

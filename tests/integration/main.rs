@@ -64,6 +64,7 @@ mod music;
 mod new_player;
 mod notice;
 mod outfit;
+mod photos;
 mod play_rewards;
 mod poster_book;
 mod poster_stars;

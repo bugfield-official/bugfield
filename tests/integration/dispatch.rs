@@ -280,7 +280,7 @@ async fn a_large_file_arrives_whole_and_the_connection_goes_on() {
     .await
     .unwrap();
     let head = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n",
+        "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nX-Content-Type-Options: nosniff\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n",
         big.len()
     );
     assert!(all.starts_with(head.as_bytes()));

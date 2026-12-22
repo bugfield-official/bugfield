@@ -1,6 +1,8 @@
 //! Shared test fixtures: game data from this checkout, a test player, a server on loopback,
 //! and a gate client.
 
+pub mod bucket;
+
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -99,6 +101,7 @@ pub fn settings() -> Settings {
         fatigue: Default::default(),
         // No Wish Fragments for play, unless a test sets the chances itself (play_rewards).
         log: Default::default(),
+        photos: Default::default(),
         fragments: bugfield::config::FragmentSettings {
             stamina_percent: 0,
             fishing_percent: 0,

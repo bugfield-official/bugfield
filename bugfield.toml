@@ -47,7 +47,7 @@ gate = "127.0.0.1:11001"
 clientlog = "127.0.0.1:21001"
 pay_url = "http://127.0.0.1:19701"
 hot_oss_url = "http://127.0.0.1:18890/Resources"   # The update host (BugfieldTools server.sh updates)
-# photo_share_cdn_url = "http://127.0.10.3/photos"
+photo_share_cdn_url = "http://127.0.0.1:18881/Photos"   # Photo Wall pictures, served by the dispatch
 notice_pictures = "http://127.0.0.1:18881/Notices"   # Notice pictures, served by the dispatch
 
 # How players share a scene. How many players a channel takes is the game's own rule (its
@@ -93,6 +93,19 @@ daily_kill_points = 235
 [fragments]
 stamina_percent = 100
 fishing_percent = 17
+
+# The Photo Wall. When all photos together take max_mb megabytes, nothing more is uploaded until
+# some are deleted. The pictures are in var/photos and given out by the dispatch, reads_per_minute
+# to an address a minute (a list shows 20 small ones a page, and the game keeps those it has shown);
+# or in a bucket's photos/ (Cloudflare R2) that players read at its own address ([public]
+# photo_share_cdn_url = "https://<address>/photos") and only this server writes.
+[photos]
+max_mb = 2000
+reads_per_minute = 600
+# [photos.bucket]
+# endpoint = "https://<account>.r2.cloudflarestorage.com"
+# name = "photos"
+# key = "photos.key"        # A file with the key's id and its secret, a line each
 
 # The server's log, var/log/server.log: one JSON line an event.  At max_mb megabytes the file
 # becomes server.log.1 (older ones move up a number) and a new one starts; keep of them stay.

@@ -72,6 +72,7 @@ pub mod notice;
 pub mod others;
 pub mod outfit;
 pub mod periods;
+pub mod photos;
 pub mod play_rewards;
 pub mod player;
 pub mod poster_book;
@@ -120,8 +121,8 @@ pub use session::{Outbox, Outgoing, Session, SessionId};
 pub use state::PlayerState;
 pub use world::World;
 
-/// What the game reads and never changes while running (and the item row counter and the wrong
-/// redeem codes).
+/// What the game reads and never changes while running (and the item row counter, the wrong
+/// redeem codes and the bad photo files).
 pub struct Shared {
     pub settings: Settings,
     pub data: Arc<GameData>,
@@ -132,26 +133,32 @@ pub struct Shared {
     pub item_rows: std::sync::atomic::AtomicI64,
     /// Each player's wrong redeem codes of late (game::redeem).
     pub wrong_codes: std::sync::Mutex<Limiter>,
+    /// Each player's uploads of late that were no pictures of the game (game::photos).
+    pub bad_photos: std::sync::Mutex<Limiter>,
+    /// The Photo Wall's pictures, and the word that some are to be removed (game::photos::tidy).
+    pub pictures: crate::pictures::Pictures,
+    pub photo_trash: Arc<tokio::sync::Notify>,
 }
 
 impl Shared {
-    fn wrong_codes(&self) -> std::sync::MutexGuard<'_, Limiter> {
-        (self.wrong_codes.lock()).unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
     /// Counts a player's redeem code as wrong until it turns out right; false when they were
     /// wrong too often already.
     pub fn redeem_try(&self, player_id: u32, at: std::time::Instant) -> bool {
-        let (mut wrong, key) = (self.wrong_codes(), player_id.to_string());
-        let allowed = wrong.allows(&key, at);
-        if allowed {
-            wrong.record(&key, at);
-        }
-        allowed
+        attempt(&self.wrong_codes, player_id, at)
     }
 
     pub fn redeem_try_was_right(&self, player_id: u32, at: std::time::Instant) {
-        self.wrong_codes().take_back(&player_id.to_string(), at);
+        take_back(&self.wrong_codes, player_id, at);
+    }
+
+    /// Counts a player's photo file as bad until it turns out good; false when too many were bad
+    /// already.
+    pub fn bad_photo(&self, player_id: u32, at: std::time::Instant) -> bool {
+        attempt(&self.bad_photos, player_id, at)
+    }
+
+    pub fn photo_was_good(&self, player_id: u32, at: std::time::Instant) {
+        take_back(&self.bad_photos, player_id, at);
     }
 
     pub fn new_item_row(&self) -> i64 {
@@ -159,6 +166,22 @@ impl Shared {
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             + 1
     }
+}
+
+/// Counts a player's attempt as failed until it turns out right; false when too many failed.
+fn attempt(failed: &std::sync::Mutex<Limiter>, player_id: u32, at: std::time::Instant) -> bool {
+    let mut failed = (failed.lock()).unwrap_or_else(std::sync::PoisonError::into_inner);
+    let key = player_id.to_string();
+    let allowed = failed.allows(&key, at);
+    if allowed {
+        failed.record(&key, at);
+    }
+    allowed
+}
+
+fn take_back(failed: &std::sync::Mutex<Limiter>, player_id: u32, at: std::time::Instant) {
+    let mut failed = (failed.lock()).unwrap_or_else(std::sync::PoisonError::into_inner);
+    failed.take_back(&player_id.to_string(), at);
 }
 
 pub enum Event {

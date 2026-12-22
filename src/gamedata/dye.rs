@@ -56,8 +56,6 @@ pub struct Dye {
     pub slot_price: Option<(u32, i64)>,
     /// What dyeing a colour of one's own choosing costs (Fashion_Customize_Color_Price).
     pub custom_price: Option<(u32, i64)>,
-    /// What copying a shared photo's dye costs (PhotoWall_CopyDye_Currency: item, amount).
-    pub copy_price: Option<(u32, i64)>,
     /// A random dye's extra chance of the chosen colour (Fashion_dye_ProbabilityAdd, percent).
     pub chosen_bonus: f64,
     /// The number of dyes after which the next random dye gives the chosen colour
@@ -101,16 +99,12 @@ impl Dye {
             }
         }
         let number = |key, default: i64| items.global_number(key).unwrap_or(default);
-        let copy_price = items
-            .global_numbers("PhotoWall_CopyDye_Currency")
-            .and_then(|v| Some((u32::try_from(*v.first()?).ok()?, *v.get(1)?)));
         Ok(Dye {
             colorants,
             palettes,
             slots: number("Fashion_ColoringPlan_Count", 5) as u32,
             slot_price: items.global_cost("Fashion_ColoringPlan_Price"),
             custom_price: items.global_cost("Fashion_Customize_Color_Price"),
-            copy_price,
             chosen_bonus: number("Fashion_dye_ProbabilityAdd", 10) as f64 / 100.0,
             guarantee: number("Fashion_DyeStuff_Num", 5) as u32,
         })

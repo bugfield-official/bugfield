@@ -13,21 +13,25 @@
 //! `serverTime`. Their pictures: `GET /Notices/<file>` -> `<var>/notices/<file>` (PNG or JPEG,
 //! the formats the game loads; operators' files, kept beside the database), named in the list
 //! under [public] notice_pictures.
+//!
+//! The Photo Wall's pictures, when they are kept here (crate::pictures): `GET /Photos/<code>` and
+//! the small `/Photos/thumb/<code>`, [photos] reads_per_minute for an address, then 429.
 
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 
-use super::limits::{Slots, next_connection};
+use super::limits::{Reads, Slots, next_connection};
 use super::request::{self, Malformed};
 use crate::config::Settings;
 use crate::game::banners::EventBanners;
 use crate::log;
 use crate::log::{Log, unix_ms, unix_now};
+use crate::pictures::Pictures;
 use crate::store::StoreHandle;
 use crate::store::board::{BoardNotice, ENGLISH};
 
@@ -38,6 +42,9 @@ pub struct Web {
     pub store: StoreHandle,
     /// The game's event banners anyone sees, for `/bugfield/launcher`.
     pub banners: Arc<EventBanners>,
+    /// The Photo Wall's pictures, and how many of them an address is given.
+    pub pictures: Pictures,
+    pub reads: Reads,
 }
 
 const MAX_BODY: usize = 64 * 1024;
@@ -219,6 +226,11 @@ impl Web {
             if method == "GET"
                 && let Some((file, kind)) = self.served_file(&path)
             {
+                if photo_asked(&path).is_some() && !self.reads.take(address, Instant::now()) {
+                    let busy = b"HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\n\r\n";
+                    send(rd.get_mut(), busy, stall).await?;
+                    continue;
+                }
                 self.send_file(rd.get_mut(), &file, kind, &peer, &method, &path, stall)
                     .await?;
                 continue;
@@ -303,7 +315,7 @@ impl Web {
             .await;
         };
         let head = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {len}\r\nConnection: keep-alive\r\n\r\n"
+            "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nX-Content-Type-Options: nosniff\r\nContent-Length: {len}\r\nConnection: keep-alive\r\n\r\n"
         );
         send(sock, head.as_bytes(), stall).await?;
         let mut piece = vec![0u8; PIECE];
@@ -322,12 +334,16 @@ impl Web {
     }
 
     /// The file a path names and its content type, on the dispatch only: a notice picture
-    /// (`/Notices/<file>`, PNG or JPEG, in `<var>/notices/`). The name must be plain
+    /// (`/Notices/<file>`, PNG or JPEG, in `<var>/notices/`), or a photo kept
+    /// in this server's folder (photo_asked). The name must be plain
     /// (letters, digits, `.`, `_`, `-`; not starting with `.`), so a request can never leave
     /// that folder.
     fn served_file(&self, path: &str) -> Option<(std::path::PathBuf, &'static str)> {
         if self.name != "dispatch" {
             return None;
+        }
+        if let Some((code, small)) = photo_asked(path) {
+            return Some((self.pictures.file(code, small)?, "image/webp"));
         }
         let file = path.strip_prefix("/Notices/").filter(|f| plain(f))?;
         let (_, extension) = file.rsplit_once('.')?;
@@ -338,6 +354,21 @@ impl Web {
         };
         Some((self.settings.var.join("notices").join(file), kind))
     }
+}
+
+/// The photo a path names (`/Photos/<code>`, the small one `/Photos/thumb/<code>`).
+fn photo_asked(path: &str) -> Option<(i64, bool)> {
+    let photo = path.strip_prefix("/Photos/")?;
+    match photo.strip_prefix("thumb/") {
+        Some(code) => Some((code_of(code)?, true)),
+        None => Some((code_of(photo)?, false)),
+    }
+}
+
+/// A photo's code, digits alone.
+fn code_of(name: &str) -> Option<i64> {
+    let digits = !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit());
+    digits.then(|| name.parse().ok()).flatten()
 }
 
 /// A plain file or folder name: letters, digits, `.`, `_`, `-`, not starting with `.`.

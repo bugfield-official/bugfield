@@ -406,46 +406,17 @@ async fn preview(c: &mut Client, outfit_id: u32, uvy: f32) -> pb::OutfitRandomCo
     reply_named(c, "OutfitRandomColorRsp").await.msg()
 }
 
-async fn copy(c: &mut Client, outfit_id: u32, scheme: Option<pb::OutfitDyeScheme>) -> i32 {
-    c.send(&pb::PhotoShareCopyFashionDyeReq {
-        outfit: Some(pb::PhotoShareOutfit {
-            outfit_id,
-            dye_schemes: scheme,
-        }),
-        ..Default::default()
-    })
-    .await;
-    reply_named(c, "PhotoShareCopyFashionDyeRsp")
-        .await
-        .msg::<pb::PhotoShareCopyFashionDyeRsp>()
-        .status
-}
-
-/// Choosing a colorant, previewing a random colour, buying slots and copying a shared photo's
-/// dye: each refusal leaves the bag, the colorant in hand and the slots as they were; the
-/// preview uses nothing; a photo's dye costs PhotoWall_CopyDye_Currency (50 Starstones) and
-/// replaces that slot's colours.
+/// Choosing a colorant, previewing a random colour and buying slots: each refusal leaves the bag,
+/// the colorant in hand and the slots as they were; the preview uses nothing.
 #[tokio::test]
-async fn dye_refusals_previews_and_photo_copies() {
+async fn dye_refusals_previews_and_slots() {
     const NOT_OWNED: u32 = 4_019_999;
-    assert_eq!(game_data().dye.copy_price, Some((STARSTONE, 50)));
     let (srv, players) = server_with(&["a"], |db, ps| {
         colorants(db, ps[0].player_id);
-        give(db, ps[0].player_id, STARSTONE, 450); // Four slots and one copy
+        give(db, ps[0].player_id, STARSTONE, 400); // Four slots
     })
     .await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    let pink = pb::PosColor {
-        pos: 2,
-        red: 250,
-        green: 100,
-        blue: 200,
-    };
-    let scheme = |scheme_index| pb::OutfitDyeScheme {
-        scheme_index,
-        colors: vec![pink],
-        ..Default::default()
-    };
 
     // A colorant for an outfit not owned, or an item that is no colorant.
     c.send(&pb::OutfitColorantSelectReq {
@@ -497,17 +468,6 @@ async fn dye_refusals_previews_and_photo_copies() {
         );
     }
 
-    // Copying a photo's dye: nothing to copy, an outfit not owned, a slot not there yet.
-    assert_eq!(copy(&mut c, OUTFIT, None).await, Status::BadReq as i32);
-    assert_eq!(
-        copy(&mut c, NOT_OWNED, Some(scheme(0))).await,
-        Status::CfgNotFound as i32
-    );
-    assert_eq!(
-        copy(&mut c, OUTFIT, Some(scheme(1))).await,
-        Status::OutfitSchemeIndexNotUnlock as i32
-    );
-
     // Slots up to the last, then no more.
     for n in 1..=4 {
         assert_eq!(
@@ -521,28 +481,12 @@ async fn dye_refusals_previews_and_photo_copies() {
         Status::BadReq as i32,
         "all 5 there"
     );
-    assert_eq!(
-        copy(&mut c, OUTFIT, Some(scheme(5))).await,
-        Status::OutfitSchemeIndexNotUnlock as i32,
-        "past the last"
-    );
-
-    assert_eq!(
-        copy(&mut c, OUTFIT, Some(scheme(2))).await,
-        Status::Ok as i32
-    );
-    assert_eq!(
-        copy(&mut c, OUTFIT, Some(scheme(3))).await,
-        Status::ItemNotEnough as i32,
-        "the 50 Starstones went"
-    );
-
     drop(c);
     let (_, main, notices) = login_main(srv.gate, &players[0].0, &players[0].1).await;
     assert_eq!(
         [STARSTONE, RANDOM, BLUE].map(|i| held(&notices, i)),
         [0, 2, 1],
-        "only the slots and one copy paid; previews use no colorant"
+        "only the slots paid; previews use no colorant"
     );
     assert_eq!(main.total_guarantee_dye_num, 0, "previews are no dyes");
     let outfit = login_pack(&notices)
@@ -561,70 +505,21 @@ async fn dye_refusals_previews_and_photo_copies() {
         [
             (0, true, vec![]),
             (1, true, vec![]),
-            (2, true, vec![pink]),
+            (2, true, vec![]),
             (3, true, vec![]),
             (4, true, vec![]),
         ]
     );
 }
 
-/// A photo's colours are checked before anything is paid: a dye position past 6, a position
-/// twice, or a channel past 255 is BAD_REQ and the slot keeps its colours; seven positions
-/// (0-6) are taken. Dyeing a position past 6 is refused the same way, with no colorant used.
+/// Dyeing a position past 6 is refused with no colorant used.
 #[tokio::test]
-async fn a_photos_colours_and_a_dyes_position_are_checked() {
+async fn a_dyes_position_is_checked() {
     let (srv, players) = server_with(&["a"], |db, ps| {
         colorants(db, ps[0].player_id);
-        give(db, ps[0].player_id, STARSTONE, 50); // One copy
     })
     .await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    let at = |pos, red, green, blue| pb::PosColor {
-        pos,
-        red,
-        green,
-        blue,
-    };
-    let slot0 = |colors| {
-        Some(pb::OutfitDyeScheme {
-            scheme_index: 0,
-            colors,
-            ..Default::default()
-        })
-    };
-    for (colors, why) in [
-        (vec![at(7, 1, 2, 3)], "position 7"),
-        (vec![at(u32::MAX, 1, 2, 3)], "a huge position"),
-        (vec![at(1, 1, 2, 3), at(1, 4, 5, 6)], "position 1 twice"),
-        (vec![at(0, 256, 0, 0)], "red past 255"),
-        (vec![at(0, 0, 0, u32::MAX)], "blue far past 255"),
-        (
-            (0..8).map(|p| at(p % 7, 0, 0, 0)).collect(),
-            "eight colours",
-        ),
-    ] {
-        assert_eq!(
-            copy(&mut c, OUTFIT, slot0(colors)).await,
-            Status::BadReq as i32,
-            "{why}"
-        );
-    }
-    assert!(
-        crate::common::try_named(&mut c, "PackNotice", 300)
-            .await
-            .is_none(),
-        "nothing paid"
-    );
-    let all: Vec<pb::PosColor> = (0..7).map(|p| at(p, 255, 0, 255)).collect();
-    assert_eq!(
-        copy(&mut c, OUTFIT, slot0(all.clone())).await,
-        Status::Ok as i32
-    );
-    let pack = next_named(&mut c, "PackNotice")
-        .await
-        .msg::<pb::PackNotice>();
-    assert_eq!(crate::common::held_in(&pack, STARSTONE), 0, "the copy paid");
-
     assert_eq!(select(&mut c, BLUE).await.status, Status::Ok as i32);
     for pos in [7, 100] {
         c.send(&pb::OutfitDyeReq {

@@ -35,15 +35,11 @@
 //!     for quests (the QuestNotice after this reply)
 //!   OutfitRandomColorReq{outfitId, uvy} -> one of the row's colours, nothing used (the client
 //!     never sends it)
-//!   PhotoShareCopyFashionDyeReq{outfit{outfitId, dyeSchemes}} -> a shared photo's colours into
-//!     that slot of the player's outfit, for PhotoWall_CopyDye_Currency (50 Starstones). The
-//!     photo itself is not checked (no photo server: OUTFIT_TYPE_DIFFER / OUTFIT_SEX_TYPE_DIFFER,
-//!     the photo's outfit unlike the player's, are not mapped)
-//! Refusals: an empty request BAD_REQ, a dye position past 6 or (copied) a colour list with one
-//! twice or a channel past 255 BAD_REQ, an outfit not owned CFG_NOT_FOUND, a closed slot
-//! OUTFIT_SCHEME_INDEX_NOT_UNLOCK, no colorant chosen or nothing to keep NOT_DYE, a random dye
-//! without a chosen colour RANDOM_DYE_STUFF_NOT_RANDOM_COLOR, too few colorants or Starstones
-//! ITEM_NOT_ENOUGH.
+//! A photo's colours go into a slot of the player's outfit with `copy` (game::photos).
+//! Refusals: an empty request or a dye position past 6 BAD_REQ, an outfit not owned CFG_NOT_FOUND,
+//! a closed slot OUTFIT_SCHEME_INDEX_NOT_UNLOCK, no colorant chosen or nothing to keep NOT_DYE, a
+//! random dye without a chosen colour RANDOM_DYE_STUFF_NOT_RANDOM_COLOR, too few colorants or
+//! Starstones ITEM_NOT_ENOUGH.
 
 pub mod fix64;
 pub mod swirl;
@@ -291,34 +287,6 @@ pub fn pick(n: usize, chosen: usize, bonus: f64, sure: bool, roll: f64, other: f
 /// Dye positions on an outfit: 0 to DYE_POSITIONS - 1.
 pub const DYE_POSITIONS: u32 = 7;
 
-/// A slot's colours as a photo carries them: at most one per position, each a dye position and
-/// an RGB colour (channels 0-255).
-fn check_colours(colors: &[pb::PosColor]) -> Result<(), Refused> {
-    let mut seen = [false; DYE_POSITIONS as usize];
-    for c in colors {
-        ensure!(
-            c.pos < DYE_POSITIONS,
-            Status::BadReq,
-            "dye position {} (0-{})",
-            c.pos,
-            DYE_POSITIONS - 1
-        );
-        ensure!(
-            [c.red, c.green, c.blue].iter().all(|v| *v <= 255),
-            Status::BadReq,
-            "colour {:?} past 255",
-            (c.red, c.green, c.blue)
-        );
-        ensure!(
-            !std::mem::replace(&mut seen[c.pos as usize], true),
-            Status::BadReq,
-            "dye position {} twice",
-            c.pos
-        );
-    }
-    Ok(())
-}
-
 fn colour(rgb: [u8; 3], pos: u32) -> pb::PosColor {
     let [red, green, blue] = rgb.map(u32::from);
     pb::PosColor {
@@ -523,30 +491,26 @@ pub fn random_colour_preview(ctx: &mut Ctx, req: pb::OutfitRandomColorReq) -> Ha
     Ok(())
 }
 
-pub fn copy_from_photo(ctx: &mut Ctx, req: pb::PhotoShareCopyFashionDyeReq) -> HandlerResult {
-    let outfit = req.outfit.unwrap_or_default();
-    let Some(from) = outfit.dye_schemes else {
-        return refuse(Status::BadReq, "no dye to copy");
-    };
-    check_colours(&from.colors)?;
-    let schemes = schemes(ctx, outfit.outfit_id)?;
-    let index = from.scheme_index;
+/// Puts these colours into an open slot of the player's outfit, for `price`.
+pub fn copy(
+    ctx: &mut Ctx,
+    outfit: u32,
+    index: u32,
+    colors: Vec<pb::PosColor>,
+    price: Option<(u32, i64)>,
+) -> HandlerResult {
     ensure!(
-        is_open(&schemes, index),
+        is_open(&schemes(ctx, outfit)?, index),
         Status::OutfitSchemeIndexNotUnlock,
-        "slot {index} of {} is closed",
-        outfit.outfit_id
+        "slot {index} of {outfit} is closed"
     );
-    if let Some(price) = ctx.data().dye.copy_price {
+    if let Some(price) = price {
         inventory::spend(ctx, &[price])?;
     }
-    edit(ctx, outfit.outfit_id, true, |s| {
+    edit(ctx, outfit, true, |s| {
         if let Some(slot) = s.iter_mut().find(|s| s.scheme_index == index) {
-            slot.colors = from.colors;
+            slot.colors = colors;
         }
-    });
-    ctx.reply(&pb::PhotoShareCopyFashionDyeRsp {
-        status: Status::Ok as i32,
     });
     Ok(())
 }

@@ -18,6 +18,7 @@
 //!   abilities, achieve_groups, ... (records.rs)  per-system lists of the game's own records
 //!   archive         the client's saved settings and progress flags (free text keys/values)
 //!   private_chat    private messages, kept for both players (chat.rs)
+//!   photos, photo_* the Photo Wall's photos, their likes, favourites and reports (photos.rs)
 //!   counters        small per-player numbers by name (counters.rs)
 
 pub mod accounts;
@@ -28,6 +29,7 @@ mod counters;
 mod handle;
 mod mail;
 mod notice;
+mod photos;
 mod players;
 mod plaza;
 mod records;
@@ -42,6 +44,7 @@ use rusqlite::Connection;
 pub use handle::{StoreError, StoreHandle, UnitOfWork};
 pub use mail::OutboxMail;
 pub use notice::{NoticeRow, QueuedNotice};
+pub use photos::{Added, NewPhoto, Photo, PhotoList, PhotoReport, WallLimits};
 pub use records::{PityRow, RecordRow, System};
 pub use redeem::{RedeemCode, Redeemed};
 pub use rows::*;
@@ -87,6 +90,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0032_dungeon_chests.sql"),
     include_str!("../../migrations/0033_dungeon_objectives.sql"),
     include_str!("../../migrations/0034_redeem_codes.sql"),
+    include_str!("../../migrations/0035_photo_wall.sql"),
 ];
 
 /// The schema version this build creates and reads.

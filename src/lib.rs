@@ -10,6 +10,7 @@
 //! - `proto.rs`: the client's protocol
 //! - `auth/`: launcher accounts: name, password and token rules, and the service the launcher
 //!   talks to
+//! - `photo.rs`: checks the pictures players upload; `pictures/`: where they are kept
 //! - `log.rs`: the server log
 //! - `server.rs`: starts everything from `config.rs`
 
@@ -19,6 +20,8 @@ pub mod game;
 pub mod gamedata;
 pub mod log;
 pub mod net;
+pub mod photo;
+pub mod pictures;
 pub mod proto;
 pub mod server;
 pub mod store;

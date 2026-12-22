@@ -36,6 +36,7 @@ pub mod monsters;
 pub mod month_card;
 pub mod music;
 pub mod new_player;
+pub mod photos;
 pub mod plaza;
 pub mod posters;
 pub mod potions;
@@ -173,6 +174,8 @@ pub struct GameData {
     pub world_levels: world_levels::WorldLevels,
     pub gacha: gacha::Gacha,
     pub dye: dye::Dye,
+    /// The Photo Wall's limits and prices (game::photos).
+    pub photos: photos::PhotoRules,
     pub wishing: wishing::Wishing,
     pub side_jobs: side_jobs::SideJobs,
     pub foods: buffs::Foods,
@@ -336,6 +339,7 @@ impl GameData {
             bless_trees: bless_trees::BlessTrees::load(dir, tz)?,
             gacha: gacha::Gacha::load(dir, tz, &items)?,
             dye: dye::Dye::load(dir, &items)?,
+            photos: photos::PhotoRules::load(&items),
             wishing,
             side_jobs,
             foods: buffs::Foods::load(dir)?,

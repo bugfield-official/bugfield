@@ -60,6 +60,8 @@ pub struct Session {
     pub logged_in: bool,
     /// The chat messages sent lately (game::chat, kept to the client's own pace).
     pub chat_sent: super::chat::Sent,
+    /// The Photo Wall's lists this session leafs through (game::photos).
+    pub photos: super::photos::Browsing,
     /// Last reported position in the current scene (not while in a dungeon).
     pub pos: Option<Vec3>,
     pub rot: Option<Vec3>,
@@ -122,6 +124,7 @@ impl Session {
             player_id: None,
             logged_in: false,
             chat_sent: Default::default(),
+            photos: Default::default(),
             account_uid: 0,
             pos: None,
             rot: None,

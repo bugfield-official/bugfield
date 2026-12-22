@@ -27,6 +27,26 @@ fn the_account_service_is_off_unless_set() {
     assert!(load("").unwrap().account.is_none());
 }
 
+/// [photos]: 2 GB in the server's own folder unless set; a bucket needs its place, name and key
+/// (found beside the settings); a name that is no setting is an error.
+#[test]
+fn the_photo_wall_has_a_size_and_a_place() {
+    let usual = load("").unwrap().photos;
+    assert_eq!((usual.max_mb, usual.reads_per_minute), (2000, 600));
+    assert!(usual.bucket.is_none());
+    assert_eq!(load("[photos]\nmax_mb = 5\n").unwrap().photos.max_mb, 5);
+    assert!(load("[photos]\nmax = 5\n").is_err());
+    let bucket = "[photos.bucket]\nendpoint = \"https://host\"\nname = \"wall\"\n";
+    assert!(load(bucket).is_err(), "no key");
+    let own = load(&format!("{bucket}key = \"photos.key\"\n"))
+        .unwrap()
+        .photos;
+    let key = own.bucket.unwrap().key;
+    assert!(key.is_absolute() || key.parent().is_some(), "{key:?}");
+    assert!(key.ends_with("photos.key"));
+    assert_eq!(own.max_mb, 2000);
+}
+
 /// [fragments]: Stamina spends pay every time and fishing casts 17 in 100 unless set; setting
 /// one key keeps the other's default; the shipped bugfield.toml holds the same numbers.
 #[test]

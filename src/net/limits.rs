@@ -6,11 +6,12 @@
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tokio::net::{TcpListener, TcpStream};
 
+use crate::auth::rules::Limiter;
 use crate::log;
 use crate::log::Log;
 
@@ -140,5 +141,30 @@ pub async fn next_connection(
                 tokio::time::sleep(ACCEPT_RETRY).await;
             }
         }
+    }
+}
+
+/// How many of the Photo Wall's pictures an address ([`address_key`]) is given a minute. This
+/// computer's own reads are not counted.
+pub struct Reads(Mutex<Limiter>);
+
+impl Reads {
+    pub fn new(a_minute: usize) -> Self {
+        Self(Limiter::new(a_minute, Duration::from_secs(60)).into())
+    }
+
+    /// Counts a read; false when the address has had its minute's.
+    pub fn take(&self, address: IpAddr, now: Instant) -> bool {
+        let address = address_key(address);
+        if address.is_loopback() {
+            return true;
+        }
+        let mut reads = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let key = address.to_string();
+        let allowed = reads.allows(&key, now);
+        if allowed {
+            reads.record(&key, now);
+        }
+        allowed
     }
 }

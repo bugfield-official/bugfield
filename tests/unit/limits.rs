@@ -117,3 +117,30 @@ fn no_room_at_all_lets_no_one_in() {
         "this computer is not held to the per-address share"
     );
 }
+
+/// Pictures given out: so many an address a minute, an IPv6 network as one; this computer's own
+/// reads are free.
+#[test]
+fn pictures_are_given_out_within_limits() {
+    use bugfield::net::limits::Reads;
+    use std::time::{Duration, Instant};
+    let (reads, start) = (Reads::new(2), Instant::now());
+    for (address, s, given) in [
+        ("192.0.2.1", 0, true),
+        ("192.0.2.1", 30, true),
+        ("::ffff:192.0.2.1", 31, false),
+        ("192.0.2.2", 31, true),
+        ("2001:db8::1", 31, true),
+        ("2001:db8::2", 31, true),
+        ("2001:db8::3", 31, false),
+        ("192.0.2.1", 61, true),
+        ("192.0.2.1", 61, false),
+        ("127.0.0.1", 61, true),
+        ("127.0.0.1", 61, true),
+        ("127.0.0.1", 61, true),
+    ] {
+        let at = start + Duration::from_secs(s);
+        let taken = reads.take(address.parse().unwrap(), at);
+        assert_eq!(taken, given, "{address} at {s} s");
+    }
+}

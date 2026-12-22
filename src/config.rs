@@ -34,6 +34,7 @@ pub struct Settings {
     pub battle: BattleSettings,
     pub fatigue: FatigueSettings,
     pub fragments: FragmentSettings,
+    pub photos: PhotoSettings,
     pub log: LogSettings,
     /// Service name (dispatch, gate, clientlog, pay) -> address to listen on.
     pub listen: BTreeMap<String, SocketAddr>,
@@ -319,6 +320,40 @@ impl Default for FragmentSettings {
     }
 }
 
+/// The Photo Wall ([photos]; game::photos).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PhotoSettings {
+    /// The most megabytes all photos take together; then nothing more is uploaded until some
+    /// are deleted.
+    pub max_mb: u64,
+    /// The most pictures an address gets from this server a minute.
+    pub reads_per_minute: usize,
+    /// Where the pictures are kept; None: in <var>/photos, and this server gives them out.
+    pub bucket: Option<BucketSettings>,
+}
+
+impl Default for PhotoSettings {
+    fn default() -> Self {
+        Self {
+            max_mb: 2000,
+            reads_per_minute: 600,
+            bucket: None,
+        }
+    }
+}
+
+/// A bucket of an S3 service ([photos.bucket]; pictures::Bucket).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BucketSettings {
+    /// https://<account>.r2.cloudflarestorage.com
+    pub endpoint: String,
+    pub name: String,
+    /// The file with the bucket's key: its id and its secret, a line each.
+    pub key: PathBuf,
+}
+
 #[derive(Deserialize)]
 struct Raw {
     paths: RawPaths,
@@ -342,6 +377,8 @@ struct Raw {
     fatigue: FatigueSettings,
     #[serde(default)]
     fragments: FragmentSettings,
+    #[serde(default)]
+    photos: PhotoSettings,
     #[serde(default)]
     log: LogSettings,
     #[serde(default)]
@@ -449,6 +486,13 @@ impl Settings {
             battle: raw.battle.by_level(),
             fatigue: raw.fatigue,
             fragments: raw.fragments,
+            photos: PhotoSettings {
+                bucket: raw.photos.bucket.map(|b| BucketSettings {
+                    key: base.join(b.key),
+                    ..b
+                }),
+                ..raw.photos
+            },
             log: raw.log,
             listen,
             public: raw.public,

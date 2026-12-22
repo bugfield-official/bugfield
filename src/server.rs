@@ -14,11 +14,13 @@ use crate::config::Settings;
 use crate::game::abyss_ranks::Rankings;
 use crate::game::banners::EventBanners;
 use crate::game::world::Known;
-use crate::game::{Event, Game, Shared, World, redeem};
+use crate::game::{Event, Game, Shared, World, photos, redeem};
 use crate::gamedata::GameData;
 use crate::log;
 use crate::log::{Log, unix_now};
+use crate::net::limits::Reads;
 use crate::net::{gate, http, https, sink};
+use crate::pictures::Pictures;
 use crate::proto::{Message, pb};
 use crate::store::{StoreHandle, System};
 
@@ -118,6 +120,12 @@ pub async fn start_with(
         .call(|db| db.max_item_id())
         .await
         .context("reading the item rows")?;
+    store
+        .call(|db| db.remove_unfinished_photos())
+        .await
+        .context("clearing unfinished photos")?;
+    let pictures = Pictures::open(&settings.var, &settings.photos)?;
+    let trash = Arc::new(tokio::sync::Notify::new());
     let settings = Arc::new(settings);
     let banners = Arc::new(EventBanners::new(&settings, data.clone()));
     let shared = Arc::new(Shared {
@@ -127,7 +135,16 @@ pub async fn start_with(
         store: store.clone(),
         item_rows: max_item.into(),
         wrong_codes: redeem::limiter().into(),
+        bad_photos: photos::limiter().into(),
+        pictures: pictures.clone(),
+        photo_trash: trash.clone(),
     });
+    tokio::spawn(photos::tidy(
+        pictures.clone(),
+        store.clone(),
+        log.clone(),
+        trash,
+    ));
     let (game, rx, events) = Game::new(shared, world);
     let game = watched(game.run(rx));
     // World rounds (movement relay); a round the game is too busy for is skipped, not queued.
@@ -167,6 +184,8 @@ pub async fn start_with(
                     },
                     store: store.clone(),
                     banners: banners.clone(),
+                    pictures: pictures.clone(),
+                    reads: Reads::new(settings.photos.reads_per_minute),
                 });
                 drop(tokio::spawn(http::serve(listener, web)));
             }
