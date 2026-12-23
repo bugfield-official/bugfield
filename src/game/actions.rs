@@ -151,7 +151,7 @@ pub fn send_action(ctx: &mut Ctx, req: pb::SendActionReq) -> HandlerResult {
         status: Status::Ok as i32,
     });
     quests::on(ctx, quests::Event::Action(action));
-    super::watch_step::acted(ctx);
+    super::watch_step::acted(ctx, action);
     if ctx
         .data()
         .actions

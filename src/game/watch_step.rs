@@ -296,9 +296,11 @@ pub fn round(ctx: &mut Ctx, r: &Round) {
     change(ctx, |t| t.add(r, me, day, character, friend));
 }
 
-/// An Interaction Action was made.
-pub fn acted(ctx: &mut Ctx) {
-    if ctx.world.halls.on_a_floor(ctx.player.id(), unix_ms()) {
+/// The player made an action: it counts if it is an Interaction Action. The phone and carrying
+/// are actions of no emote.
+pub fn acted(ctx: &mut Ctx, action: u32) {
+    let emote = ctx.data().actions.rule(action).is_some();
+    if emote && ctx.world.halls.on_a_floor(ctx.player.id(), unix_ms()) {
         change(ctx, |t| t.actions += 1);
     }
 }
