@@ -52,8 +52,8 @@
 //!     MP_TEAM_MEMBER_NOT_ENOUGH; anyone, the leader too, in another channel or farther than
 //!     BeaconRange from the beacon MP_MEMBERS_NOT_AROUND) -> the start's cost (1 Game Coin)
 //!     taken, its PackNotice, {team_id}; the party MPRoomEnterNotice{room_info, game_mode_info
-//!     with a map picked at random}; the beacon gone (MPTeamBeaconNotice{team_id}, the channel
-//!     {leader: {}}).
+//!     with a map picked at random, of those no other party in the channel plays}; the beacon
+//!     gone (MPTeamBeaconNotice{team_id}, the channel {leader: {}}).
 //!   MPPlayRoomReadyReq{ready} -> OK; once every player is (or after TeamPlayReadyTimeout) event
 //!     GameReady{time: the map's limit in seconds}, and 5 s later GameStart{game_start_time}. In a
 //!     party but not in its game: MP_PLAYER_NOT_IN_ROOM.

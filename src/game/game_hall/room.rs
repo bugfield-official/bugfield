@@ -244,6 +244,14 @@ impl Room {
     }
 }
 
+/// Of a sub mode's maps those nobody plays on beside, or all when each is taken.
+pub fn maps_left(maps: &[u32], taken: &[u32]) -> Vec<u32> {
+    let free: Vec<u32> = (maps.iter().copied())
+        .filter(|m| !taken.contains(m))
+        .collect();
+    if free.is_empty() { maps.to_vec() } else { free }
+}
+
 /// A room event the server makes.
 pub fn event(kind: Ev, id: i32) -> pb::MpPlayRoomEvent {
     pb::MpPlayRoomEvent {

@@ -385,3 +385,19 @@ fn ended_time_outs_are_forgotten() {
     p.prune(900);
     assert_eq!(p.restricted(), 0);
 }
+
+/// Parties in one channel see each other, but only the course of their own: each gets a map that
+/// nobody plays on beside them, as long as there is one.
+#[test]
+fn a_party_gets_a_map_nobody_plays_on_beside_it() {
+    use bugfield::game::game_hall::room::maps_left;
+    let maps = [1, 2, 3];
+    assert_eq!(maps_left(&maps, &[]), maps);
+    assert_eq!(
+        maps_left(&maps, &[2, 9]),
+        [1, 3],
+        "another mode's map is none of ours"
+    );
+    assert_eq!(maps_left(&maps, &[3, 1]), [2]);
+    assert_eq!(maps_left(&maps, &[1, 2, 3]), maps, "all taken: any again");
+}

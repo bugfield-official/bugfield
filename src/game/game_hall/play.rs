@@ -81,7 +81,8 @@ pub fn start(ctx: &mut Ctx, _req: pb::MpGameStartReq) -> HandlerResult {
         inventory::spend(ctx, &[cost])?;
         inventory::flush(ctx); // The coin's PackNotice goes before the reply
     }
-    let gameplay_id = sub.maps[rand::random_range(0..sub.maps.len())];
+    let free = room::maps_left(&sub.maps, &maps_beside(ctx, team_id));
+    let gameplay_id = free[rand::random_range(0..free.len())];
     let map = (ctx.data().game_hall.map(gameplay_id).cloned()).expect("checked at load");
     let room = Room::new(map, sub.play_mode, players, unix_ms());
     let enter = pb::MpRoomEnterNotice {
@@ -111,6 +112,19 @@ pub fn start(ctx: &mut Ctx, _req: pb::MpGameStartReq) -> HandlerResult {
         map = gameplay_id
     );
     Ok(())
+}
+
+/// The maps other parties play in this party's channel. Everyone there sees each other, but only
+/// the course of their own party: on the same map two parties would run through one another.
+fn maps_beside(ctx: &Ctx, team_id: u32) -> Vec<u32> {
+    let halls = &ctx.world.halls;
+    let here = ctx.world.location(ctx.player.id());
+    (halls.playing().into_iter())
+        .filter(|&id| id != team_id)
+        .filter_map(|id| halls.get(id))
+        .filter(|p| p.ids().iter().any(|&m| ctx.world.location(m) == here))
+        .filter_map(|p| p.room.as_ref().map(|r| r.map.gameplay_id))
+        .collect()
 }
 
 /// Whether the leader holds what starting costs (the call-in checks it: "Not enough {0} ({1}

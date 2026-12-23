@@ -179,6 +179,72 @@ async fn the_others_play_on_when_someone_leaves() {
     assert!(out(&heard[1]).is_empty(), "b is gone");
 }
 
+/// Two parties in one plaza at the same time: each on a map of its own, and neither hears of the
+/// other's falls, start or results.
+#[tokio::test]
+async fn two_parties_play_beside_each_other() {
+    let names = ["leader", "b", "c", "second", "e", "f"];
+    let mut h = hall(&names, true).await;
+    let mut maps = vec![];
+    for leader in [0, 3] {
+        h.create(leader, COLLAPSE).await;
+        for i in [leader + 1, leader + 2] {
+            h.join(i, leader).await;
+        }
+        h.placed(leader, 100).await;
+        let r = h.beacon(leader, pb::MpBeaconAction::CallIn, None).await;
+        assert_eq!(r.status, Status::Ok as i32);
+        for i in [leader + 1, leader + 2] {
+            h.ready(i, leader).await;
+        }
+        h.quiet().await;
+        h.confirm(leader, true).await;
+        h.quiet().await;
+        let got = h.act(leader, &pb::MpGameStartReq::default()).await;
+        assert_eq!(reply::<pb::MpGameStartRsp>(&got).status, Status::Ok as i32);
+        let mut heard = h.heard().await;
+        heard[leader].splice(0..0, got);
+        for (i, got) in heard.iter().enumerate() {
+            let enter: Vec<pb::MpRoomEnterNotice> = notices(got);
+            let own = (leader..leader + 3).contains(&i);
+            assert_eq!(enter.len(), usize::from(own), "player {i}");
+            if i == leader {
+                maps.push(floor_of(&enter));
+            }
+        }
+    }
+    assert_ne!(maps[0], maps[1], "a map for each");
+    let mut starts = vec![];
+    for (party, room) in [[0, 1, 2], [3, 4, 5]].iter().enumerate() {
+        starts.push(playing(&mut h, room).await);
+        for &i in room {
+            at_height(&mut h, maps[party], i, ON).await;
+        }
+    }
+    assert!(starts[1] > starts[0], "a clock for each");
+    until(starts[1] + INTO_MS).await;
+    for (i, got) in h.heard().await.iter().enumerate() {
+        assert!(out(got).is_empty(), "player {i}: all are on their floors");
+    }
+    for i in [1, 2] {
+        at_height(&mut h, maps[0], i, FALLEN).await;
+    }
+    until(unix_ms() + 2_000).await;
+    let results = |got: &[Frame]| notices::<pb::MpPlayRoomSettlementNotice>(got).len();
+    for (i, got) in h.heard().await.iter().enumerate() {
+        let (falls, ends) = if i < 3 { (2, 1) } else { (0, 0) };
+        assert_eq!((out(got).len(), results(got)), (falls, ends), "player {i}");
+    }
+    for i in [3, 5] {
+        at_height(&mut h, maps[1], i, FALLEN).await;
+    }
+    until(unix_ms() + 2_000).await;
+    for (i, got) in h.heard().await.iter().enumerate() {
+        let (falls, ends) = if i < 3 { (0, 0) } else { (2, 1) };
+        assert_eq!((out(got).len(), results(got)), (falls, ends), "player {i}");
+    }
+}
+
 #[tokio::test]
 async fn two_are_too_few() {
     let mut h = hall(&["leader", "b"], true).await;
