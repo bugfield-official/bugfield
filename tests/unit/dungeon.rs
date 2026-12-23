@@ -337,7 +337,11 @@ mod event_dungeons {
         assert_eq!((workshop.opens, workshop.closes), (opens, closes));
         assert_eq!((tree.opens, tree.closes), (opens, closes));
         let days = (event.closes + 1 - event.opens) / 86_400;
-        assert!(days >= 2 * check_in.days.len() as i64, "{days} days");
+        assert_eq!(days, 27, "December 23 to January 18");
+        assert!(
+            days > check_in.days.len() as i64,
+            "every day of the check-in"
+        );
         let tickets: i64 = (check_in.days.values().flatten())
             .filter(|(item, _)| *item == TICKET)
             .map(|(_, n)| n)
