@@ -87512,6 +87512,20 @@
 "NewBagItemTag": 23
 },
 {
+"ID": 713901,
+"TextID": 713901,
+"IconID": 713901,
+"Quality": 1,
+"NewBagItemTag": 12
+},
+{
+"ID": 713904,
+"TextID": 713904,
+"IconID": 713904,
+"Quality": 1,
+"NewBagItemTag": 12
+},
+{
 "ID": 720000,
 "TextID": 720000,
 "IconID": 720000,

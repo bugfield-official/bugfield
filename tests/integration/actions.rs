@@ -1,11 +1,13 @@
 //! Emote actions: only unlocked ones can be used, a learnable one can be learned by those
 //! watching, and the unlocks come back at login.
 
+use bugfield::gamedata::actions::Paired;
 use bugfield::proto::{Status, pb};
 use bugfield::store::{Db, PlayerRow, System};
 
 use crate::common::{
-    Client, Frame, TestServer, befriend, enter_field, login, next_named, server_with, update,
+    Client, Frame, TestServer, befriend, enter_field, game_data, login, next_named, server_with,
+    update,
 };
 
 /// Learnable, unlocked by an achievement (Expression table).
@@ -232,4 +234,32 @@ async fn a_paired_action_needs_its_intimacy() {
         .await
         .msg::<pb::MultipleActionAcceptRsp>();
     assert_eq!(r.status, Status::FriendIntimacyNotEnough as i32);
+}
+
+/// Bugfield's own emotes, each unlocked by an item an event gives: Toast Rush is for one, Hug Slam
+/// for any two and Sorry, Sorry! for two with intimacy 100.
+#[test]
+fn an_events_emote_is_unlocked_by_its_item() {
+    let actions = &game_data().actions;
+    let two = |intimacy| {
+        Some(Paired {
+            players: 2,
+            intimacy,
+        })
+    };
+    for (item, emote, action, pairing) in [
+        (713_901, 3_901, 3_901, None),
+        (713_904, 3_904, 30_610, two(Some(100))),
+        (720_000, 10_700, 10_043, two(None)),
+    ] {
+        assert_eq!(actions.by_item.get(&item), Some(&action), "item {item}");
+        assert!(game_data().items.item(item).is_some(), "item {item}");
+        assert_eq!(actions.paired.get(&action).copied(), pairing, "{action}");
+        let rule = actions.rule(action).unwrap();
+        assert_eq!(rule.unlock_item, Some(item));
+        assert!(!rule.free() && rule.learnable, "{action}");
+        // Toast Rush stands in the list of moving emotes too, as 100000 more.
+        let same = [emote, 100_000 + emote].contains(&rule.expression);
+        assert!(same, "{action} is of emote {}", rule.expression);
+    }
 }

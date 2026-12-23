@@ -21,6 +21,8 @@ const WELCOME: u32 = 2003;
 const CHARACTER: u32 = 401_001;
 const STARDUST: u32 = 111;
 const SKIN_COUPON: u32 = 107;
+/// Bugfield's own seven days.
+const NOT_OVER_YET: u32 = 2101;
 /// The Activities records kind for sign-ins.
 const SIGN_IN: i64 = 1;
 
@@ -95,6 +97,61 @@ fn the_tables_sign_ins() {
     assert_eq!(welcome.days.keys().copied().collect::<Vec<_>>(), [1]);
     assert!(welcome.days[&1].contains(&(9_004, 1)), "head item 9004");
     assert!(dated().closes.is_some());
+}
+
+/// Not Over Yet runs with Christmas: an emote on days 1, 5 and 7, a wallpaper on day 3 and
+/// Rhombites, more each time, between them.
+#[test]
+fn not_over_yet_gives_these_seven_days() {
+    let data = game_data();
+    let event = data.sign_ins.get(NOT_OVER_YET).unwrap();
+    let (from, to) = (event.opens.unwrap(), event.closes.unwrap());
+    assert_eq!(from, 1_797_955_200, "December 23, 2026, midnight");
+    assert_eq!(to, 1_800_287_999, "January 18, 2027, its last second");
+    let days: Vec<_> = event.days.values().flatten().copied().collect();
+    assert_eq!(event.days.len(), 7);
+    assert_eq!(
+        days,
+        [
+            (713_305, 1),
+            (108, 700),
+            (8_306, 1),
+            (108, 900),
+            (713_901, 1),
+            (108, 1_100),
+            (713_904, 1),
+        ]
+    );
+}
+
+/// Its emotes are locked until their day is claimed, and usable from then on.
+#[tokio::test]
+async fn a_sign_ins_emotes_are_usable_once_claimed() {
+    /// The day and the action its item unlocks: No No No!, Toast Rush, Sorry, Sorry!
+    const EMOTES: [(u32, u32); 3] = [(1, 3_305), (5, 3_901), (7, 30_610)];
+    let mut data = GameData::load(&data_dir().join("cfg"), 28_800).unwrap();
+    for s in (data.sign_ins.list.iter_mut()).filter(|s| s.activity == NOT_OVER_YET) {
+        (s.opens, s.closes) = (Some(unix_now() - 86_400), Some(unix_now() + 86_400));
+    }
+    let db = Db::open_in_memory().unwrap();
+    let (srv, players) = server_on_data(db, &["me"], settings(), Arc::new(data), |db, ps| {
+        stored(db, ps[0].player_id, NOT_OVER_YET, 7, &[], unix_now());
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, p, token).await;
+    let used = async |c: &mut Client, action_id: u32| {
+        c.send(&pb::SendActionReq { action_id }).await;
+        let r: pb::SendActionRsp = next_named(c, "SendActionRsp").await.msg();
+        r.status
+    };
+    for (day, action) in EMOTES {
+        let locked = Status::ActionNotUnlock as i32;
+        assert_eq!(used(&mut c, action).await, locked, "before day {day}");
+        let r = claim(&mut c, NOT_OVER_YET, day).await;
+        assert_eq!(r.status, Status::Ok as i32, "day {day}");
+        assert_eq!(used(&mut c, action).await, Status::Ok as i32, "day {day}");
+    }
 }
 
 /// The first login of a game day counts a login day for every running sign-in: the login's

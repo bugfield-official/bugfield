@@ -1779,6 +1779,74 @@
 ]
 }
 ]
+},
+{
+"ID": 2101,
+"ActivitySignItem": [
+{
+"Days": 1,
+"ActivitySignRewardItem": [
+{
+"ItemID": 713305,
+"ItemNum": 1
+}
+]
+},
+{
+"Days": 2,
+"ActivitySignRewardItem": [
+{
+"ItemID": 108,
+"ItemNum": 700
+}
+]
+},
+{
+"Days": 3,
+"ActivitySignRewardItem": [
+{
+"ItemID": 8306,
+"ItemNum": 1
+}
+]
+},
+{
+"Days": 4,
+"ActivitySignRewardItem": [
+{
+"ItemID": 108,
+"ItemNum": 900
+}
+]
+},
+{
+"Days": 5,
+"ActivitySignRewardItem": [
+{
+"ItemID": 713901,
+"ItemNum": 1
+}
+]
+},
+{
+"Days": 6,
+"ActivitySignRewardItem": [
+{
+"ItemID": 108,
+"ItemNum": 1100
+}
+]
+},
+{
+"Days": 7,
+"ActivitySignRewardItem": [
+{
+"ItemID": 713904,
+"ItemNum": 1
+}
+]
+}
+]
 }
 ]
 }

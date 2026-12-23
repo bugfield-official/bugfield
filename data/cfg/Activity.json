@@ -1899,6 +1899,16 @@
 "NewActivityType": 5
 },
 {
+"ID": 2101,
+"OpeningTime": "2026-12-23 00:00:00",
+"ClosingTime": "2027-01-18 23:59:59",
+"TextID": 2101,
+"IconID": 2101,
+"Index": 0,
+"ActivityID": 2101,
+"NewActivityType": 1
+},
+{
 "ID": 2102,
 "OpeningTime": "2026-12-23 05:00:00",
 "ClosingTime": "2027-01-18 23:59:59",

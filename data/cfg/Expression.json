@@ -1362,6 +1362,7 @@
 "Index": 1,
 "ActionID": 3305,
 "AchieveConditionID": 9003305,
+"IsShow": true,
 "IsStudy": true
 }
 ]
@@ -2718,6 +2719,7 @@
 "Index": 1,
 "ActionID": 3305,
 "AchieveConditionID": 9003305,
+"IsShow": true,
 "IsStudy": true
 }
 ],
@@ -3060,6 +3062,65 @@
 }
 ],
 "NewExpressionType": 4
+},
+{
+"ID": 3901,
+"TextID": 3901,
+"IconID": 3901,
+"ExpressionGroupInfo": [
+{
+"Index": 1,
+"ActionID": 3901,
+"AchieveConditionID": 9003901,
+"IsShow": true,
+"IsStudy": true
+}
+]
+},
+{
+"ID": 3904,
+"TextID": 3904,
+"IconID": 3904,
+"ExpressionGroupInfo": [
+{
+"Index": 1,
+"ActionID": 30610,
+"AchieveConditionID": 9003904,
+"IsStudy": true,
+"MultiplayerID": 110021
+}
+],
+"NewExpressionType": 2
+},
+{
+"ID": 10700,
+"TextID": 10700,
+"IconID": 10700,
+"ExpressionGroupInfo": [
+{
+"Index": 1,
+"ActionID": 10043,
+"AchieveConditionID": 9010700,
+"IsStudy": true,
+"MultiplayerID": 110010
+}
+],
+"NewExpressionType": 2
+},
+{
+"ID": 103901,
+"TextID": 3901,
+"IconID": 3901,
+"ExpressionGroupInfo": [
+{
+"Index": 1,
+"ActionID": 3901,
+"AchieveConditionID": 9003901,
+"IsShow": true,
+"IsStudy": true
+}
+],
+"NewExpressionType": 4
 }
 ]
 },
@@ -3157,6 +3218,24 @@
 "RequesterPlayActionID": 10042,
 "IntimacyLimit": -1,
 "RequesterPlayDistance": 1.65
+},
+{
+"ID": 110010,
+"PlayerNumber": 2,
+"ActionLevel": 1,
+"StarterPlayActionID": 10044,
+"RequesterPlayActionID": 10045,
+"IntimacyLimit": -1,
+"RequesterPlayDistance": 0.8239
+},
+{
+"ID": 110021,
+"PlayerNumber": 2,
+"ActionLevel": 1,
+"StarterPlayActionID": 30611,
+"RequesterPlayActionID": 30612,
+"IntimacyLimit": 100,
+"RequesterPlayDistance": 1.1205
 }
 ]
 },
