@@ -5532,6 +5532,478 @@
 "HomeItemPointNum": 340,
 "NewHomeItemType": 3,
 "NewHomeItemTheme": 32
+},
+{
+"ID": 5049001,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock.prefab",
+"ItemID": 5049001,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049006,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Black.prefab",
+"ItemID": 5049006,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049007,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Blue.prefab",
+"ItemID": 5049007,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049008,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Brown.prefab",
+"ItemID": 5049008,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049009,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Cyan.prefab",
+"ItemID": 5049009,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049010,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Green.prefab",
+"ItemID": 5049010,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049011,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Orange.prefab",
+"ItemID": 5049011,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049012,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Pink.prefab",
+"ItemID": 5049012,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049013,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Purple.prefab",
+"ItemID": 5049013,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049014,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Red.prefab",
+"ItemID": 5049014,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049015,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_White.prefab",
+"ItemID": 5049015,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049016,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Wood.prefab",
+"ItemID": 5049016,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049017,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Yellow.prefab",
+"ItemID": 5049017,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049018,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Grey1.prefab",
+"ItemID": 5049018,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049019,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Grey2.prefab",
+"ItemID": 5049019,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049020,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Grey3.prefab",
+"ItemID": 5049020,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049021,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Yellow1.prefab",
+"ItemID": 5049021,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049022,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Yellow3.prefab",
+"ItemID": 5049022,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049023,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_Yellow4.prefab",
+"ItemID": 5049023,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049024,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YellowOrange1.prefab",
+"ItemID": 5049024,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049025,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YellowOrange2.prefab",
+"ItemID": 5049025,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049026,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YellowOrange3.prefab",
+"ItemID": 5049026,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049027,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YO4.prefab",
+"ItemID": 5049027,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049028,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_O1.prefab",
+"ItemID": 5049028,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049029,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_O2.prefab",
+"ItemID": 5049029,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049030,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_O3.prefab",
+"ItemID": 5049030,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049031,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_O4.prefab",
+"ItemID": 5049031,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049032,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_RO1.prefab",
+"ItemID": 5049032,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049033,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_RO3.prefab",
+"ItemID": 5049033,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049034,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_R1.prefab",
+"ItemID": 5049034,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049035,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_R2.prefab",
+"ItemID": 5049035,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049036,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_R4.prefab",
+"ItemID": 5049036,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049037,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_RP2.prefab",
+"ItemID": 5049037,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049038,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_RP3.prefab",
+"ItemID": 5049038,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049039,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_RP4.prefab",
+"ItemID": 5049039,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049040,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_P1.prefab",
+"ItemID": 5049040,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049041,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_P2.prefab",
+"ItemID": 5049041,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049042,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_P4.prefab",
+"ItemID": 5049042,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049043,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BP1.prefab",
+"ItemID": 5049043,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049044,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BP2.prefab",
+"ItemID": 5049044,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049045,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BP3.prefab",
+"ItemID": 5049045,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049046,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BP4.prefab",
+"ItemID": 5049046,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049047,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_B1.prefab",
+"ItemID": 5049047,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049048,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_B2.prefab",
+"ItemID": 5049048,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049049,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_B4.prefab",
+"ItemID": 5049049,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049050,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BG1.prefab",
+"ItemID": 5049050,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049051,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BG3.prefab",
+"ItemID": 5049051,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049052,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_BG4.prefab",
+"ItemID": 5049052,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049053,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_G1.prefab",
+"ItemID": 5049053,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049054,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_G2.prefab",
+"ItemID": 5049054,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049055,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_G4.prefab",
+"ItemID": 5049055,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049056,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YG1.prefab",
+"ItemID": 5049056,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049057,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YG2.prefab",
+"ItemID": 5049057,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049058,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YG3.prefab",
+"ItemID": 5049058,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049059,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_YG4.prefab",
+"ItemID": 5049059,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049060,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_E2.prefab",
+"ItemID": 5049060,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049061,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_GG1.prefab",
+"ItemID": 5049061,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049062,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_E3.prefab",
+"ItemID": 5049062,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
+},
+{
+"ID": 5049063,
+"Path": "Model/Furniture/Bugfield/CrumbleBlock_A11.prefab",
+"ItemID": 5049063,
+"IsShow": true,
+"HomeItemPointNum": 96,
+"NewHomeItemTheme": 40
 }
 ]
 },
@@ -5814,6 +6286,13 @@
 "TextID": 5005,
 "Priority": 39,
 "NewHomeItemTheme": 38
+},
+{
+"ID": 3007,
+"IconID": 3007,
+"TextID": 3007,
+"Priority": 27,
+"NewHomeItemTheme": 40
 }
 ]
 },

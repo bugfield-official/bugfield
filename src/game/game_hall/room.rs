@@ -20,6 +20,8 @@ pub struct Room {
     pub play_mode: i32,
     /// Who is playing, in the order they came (a player who exits is removed).
     pub players: Vec<u32>,
+    /// Who started the game; the party may have another leader by the end.
+    pub started_by: u32,
     /// How many began: platform stars count the share of them who finished.
     pub began_with: u32,
     /// Who said they are ready (MPPlayRoomReadyReq).
@@ -55,6 +57,7 @@ pub enum Course {
 }
 
 impl Room {
+    /// A room its first player started (play::start names the leader).
     pub fn new(map: Map, play_mode: i32, players: Vec<u32>, now_ms: i64) -> Self {
         let course = match (play_mode, map.floor) {
             (BALLOONS, _) => Course::Balloons(Balloons::new(map.pieces)),
@@ -64,6 +67,7 @@ impl Room {
             _ => Course::Platforms(Platforms::new(map.pieces)),
         };
         Self {
+            started_by: players.first().copied().unwrap_or(0),
             began_with: players.len() as u32,
             map,
             play_mode,
@@ -188,6 +192,24 @@ impl Room {
 
     pub fn collapsing(&self) -> bool {
         matches!(self.course, Course::Collapse(_))
+    }
+
+    /// Whether a player stands on a collapsing floor that is being played.
+    pub fn stands(&self, player: u32, now: i64) -> bool {
+        match (&self.course, self.started_ms()) {
+            (Course::Collapse(c), Some(started)) => {
+                self.players.contains(&player) && c.stands(player, now - started)
+            }
+            _ => false,
+        }
+    }
+
+    /// Who fell off a collapsing floor and when, and how long the play lasted, once it is over.
+    pub fn falls(&self) -> Option<(&HashMap<u32, i64>, i64)> {
+        match &self.course {
+            Course::Collapse(c) => c.falls(),
+            _ => None,
+        }
     }
 
     /// Whether everyone still in the room is done: finished the course, no balloon is left, or

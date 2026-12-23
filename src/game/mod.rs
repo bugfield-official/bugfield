@@ -107,6 +107,7 @@ pub mod tools;
 pub mod turntables;
 pub mod vehicles;
 pub mod visits;
+pub mod watch_step;
 pub mod weather;
 pub mod wishing;
 pub mod world;
@@ -458,6 +459,7 @@ impl Game {
         life::finish_due(self);
         buffs::end_due(self);
         game_hall::due(self);
+        watch_step::due(self);
         if self.rounds.is_multiple_of(mail_rounds) {
             mail::take_outbox(self);
             notice::take_outbox(self);

@@ -529,6 +529,7 @@ pub fn record(ctx: &mut Ctx, req: pb::PlayerSceneRecordReq, body: &[u8]) {
     }
     if let Some((p, _)) = at {
         super::game_hall::moved(ctx, p);
+        super::watch_step::moved(ctx, p);
     }
 }
 

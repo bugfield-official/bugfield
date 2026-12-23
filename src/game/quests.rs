@@ -617,7 +617,7 @@ fn state(ctx: &Ctx, cond: &Condition) -> Option<u32> {
         kind::CHARACTER_STARS => n(p.characters.iter().filter(|c| c.star >= first).count()),
         kind::TEAM_SIZE => n(p.row.team.iter().filter(|&&c| c != 0).count()),
         kind::COMPLETE_QUEST => u32::from(quest(p, first).is_some_and(|q| q.complete_count > 0)),
-        _ => return None,
+        _ => return super::watch_step::count(p, cond),
     })
 }
 

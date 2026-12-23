@@ -313,6 +313,11 @@ impl Parties {
         }
     }
 
+    /// Whether a player stands on a collapsing floor that is being played.
+    pub fn on_a_floor(&self, player_id: u32, now: i64) -> bool {
+        (self.of(player_id).and_then(|p| p.room.as_ref())).is_some_and(|r| r.stands(player_id, now))
+    }
+
     /// The parties playing a game.
     pub fn playing(&self) -> Vec<u32> {
         (self.by_id.values())

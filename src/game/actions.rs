@@ -151,6 +151,7 @@ pub fn send_action(ctx: &mut Ctx, req: pb::SendActionReq) -> HandlerResult {
         status: Status::Ok as i32,
     });
     quests::on(ctx, quests::Event::Action(action));
+    super::watch_step::acted(ctx);
     if ctx
         .data()
         .actions
@@ -254,6 +255,7 @@ pub fn accept_paired(ctx: &mut Ctx, req: pb::MultipleActionAcceptReq) -> Handler
         action_player_ids: vec![starter, me],
     };
     ctx.world.tell_watchers(starter, &done);
+    super::watch_step::joined(ctx, starter, action);
     Ok(())
 }
 

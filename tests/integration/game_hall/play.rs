@@ -15,7 +15,7 @@ const COIN: u32 = 117;
 const POINTS: u32 = 121;
 
 /// Puts players 0..size of the hall in a party of `mode` led by player 0, called in and confirmed.
-async fn call_in(h: &mut Hall, size: usize, mode: (u32, u32)) {
+pub async fn call_in(h: &mut Hall, size: usize, mode: (u32, u32)) {
     h.create(0, mode).await;
     for i in 1..size {
         h.join(i, 0).await;

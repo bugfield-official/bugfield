@@ -249,6 +249,8 @@ pub struct World {
     pub chat: super::chat::History,
     /// Paired actions waiting for a partner, by the player who started each.
     pub paired: super::actions::PairedOffers,
+    /// Who started a Hug Slam that was joined in, until it is counted (game::watch_step).
+    pub hug_slams: Vec<u32>,
     /// Wrong plaza passwords, by visitor and plaza.
     pub tries: super::visits::PasswordTries,
     /// The Game Hall's parties.
@@ -640,6 +642,13 @@ impl World {
                 None => ch.furniture.remove(&id),
             };
         }
+    }
+
+    /// The owner of the plaza channel a player is in, if one of `these` pieces stands there.
+    pub fn plaza_with(&self, player_id: u32, these: fn(u32) -> bool) -> Option<u32> {
+        let key = self.location(player_id).filter(|k| k.0 == PLAZA)?;
+        let ch = self.channels.get(&key)?;
+        (ch.furniture.values().any(|&i| these(i))).then_some(key.1)
     }
 
     fn channel_of(&self, player_id: u32) -> Option<&Channel> {

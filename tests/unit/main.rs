@@ -40,6 +40,7 @@ mod rota;
 mod shop;
 mod store;
 mod visits;
+mod watch_step;
 mod weather;
 mod wishing;
 mod world;

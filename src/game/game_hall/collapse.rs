@@ -78,6 +78,16 @@ impl Collapse {
         self.ended.is_some()
     }
 
+    /// Whether the play runs and this player is still in it.
+    pub fn stands(&self, player: u32, elapsed_ms: i64) -> bool {
+        self.play_time(elapsed_ms).is_some() && !self.out.contains_key(&player)
+    }
+
+    /// Who fell and how far into the play (ms), and how long it lasted, once it is over.
+    pub fn falls(&self) -> Option<(&HashMap<u32, i64>, i64)> {
+        Some((&self.out, self.ended?))
+    }
+
     /// How long a player lasted (ms), once the play is over; the last one, to its end.
     fn lasted(&self, player: u32) -> i64 {
         (self.out.get(&player).copied())

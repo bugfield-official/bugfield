@@ -107,21 +107,17 @@ async fn ask<Q: MsgId, R: MsgId>(c: &mut Client, req: &Q) -> R {
     reply_named(c, R::NAME).await.msg()
 }
 
-/// The event quests that moved since the last call, as achievement -> (progress, status), the
+/// The event's quests that moved since the last call, as achievement -> (progress, status), the
 /// last state each was sent in.
 async fn moved(c: &mut Client) -> BTreeMap<u32, (u32, i32)> {
     c.send(&pb::PlayerVitalityReq {}).await;
     (until(c, "PlayerVitalityRsp").await.iter())
         .filter(|f| f.name == "QuestNotice")
         .flat_map(|f| f.msg::<pb::QuestNotice>().quests)
-        .filter(|q| q.activity_id != 0)
+        .filter(|q| q.activity_id == EVENT)
         .map(|q| {
             let c = &q.conditions[0];
-            assert_eq!(
-                (q.quest_id, q.activity_id),
-                (0, EVENT),
-                "questId 0, the event's activityId"
-            );
+            assert_eq!(q.quest_id, 0, "an event's quest is known by its activityId");
             assert_eq!(q.status, c.status, "the quest is its one condition");
             (c.condition_id, (c.progress, q.status))
         })
@@ -165,8 +161,10 @@ fn amounts(items: &[pb::ItemDetail]) -> Vec<(u32, i64)> {
 }
 
 fn event_state(n: &pb::ActivityQuestDataNotice) -> pb::PlayerActivityQuest {
-    assert_eq!(n.info.len(), 1, "the one running event");
-    n.info[0].clone()
+    // Watch Step's runs beside it for a while.
+    let its: Vec<_> = n.info.iter().filter(|i| i.activity_id == EVENT).collect();
+    assert_eq!(its.len(), 1, "the event once");
+    its[0].clone()
 }
 
 fn the_event() -> &'static bugfield::gamedata::activity_quests::EventQuests {

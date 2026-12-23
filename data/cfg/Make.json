@@ -27785,6 +27785,2248 @@
 "SuccessfulProbability": 1.0,
 "GetItemID": 5046024,
 "NewMakePageType": 4
+},
+{
+"ID": 5049001,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049001,
+"NeedFormulaItemID": 5049001,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049001,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220011,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220012,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220013,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220014,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049006,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049006,
+"NeedFormulaItemID": 5049006,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049006,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220061,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220062,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220063,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220064,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049007,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049007,
+"NeedFormulaItemID": 5049007,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049007,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220071,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220072,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220073,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220074,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049008,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049008,
+"NeedFormulaItemID": 5049008,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049008,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220081,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220082,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220083,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220084,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049009,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049009,
+"NeedFormulaItemID": 5049009,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049009,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220091,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220092,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220093,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220094,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049010,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049010,
+"NeedFormulaItemID": 5049010,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049010,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220101,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220102,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220103,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220104,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049011,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049011,
+"NeedFormulaItemID": 5049011,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049011,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220111,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220112,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220113,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220114,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049012,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049012,
+"NeedFormulaItemID": 5049012,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049012,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220121,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220122,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220123,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220124,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049013,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049013,
+"NeedFormulaItemID": 5049013,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049013,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220131,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220132,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220133,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220134,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049014,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049014,
+"NeedFormulaItemID": 5049014,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049014,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220141,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220142,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220143,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220144,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049015,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049015,
+"NeedFormulaItemID": 5049015,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049015,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220151,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220152,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220153,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220154,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049016,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049016,
+"NeedFormulaItemID": 5049016,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049016,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220161,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220162,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220163,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220164,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049017,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049017,
+"NeedFormulaItemID": 5049017,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049017,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220171,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220172,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220173,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220174,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049018,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049018,
+"NeedFormulaItemID": 5049018,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049018,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220181,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220182,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220183,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220184,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049019,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049019,
+"NeedFormulaItemID": 5049019,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049019,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220191,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220192,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220193,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220194,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049020,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049020,
+"NeedFormulaItemID": 5049020,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049020,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220201,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220202,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220203,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220204,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049021,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049021,
+"NeedFormulaItemID": 5049021,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049021,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220211,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220212,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220213,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220214,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049022,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049022,
+"NeedFormulaItemID": 5049022,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049022,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220221,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220222,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220223,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220224,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049023,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049023,
+"NeedFormulaItemID": 5049023,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049023,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220231,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220232,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220233,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220234,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049024,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049024,
+"NeedFormulaItemID": 5049024,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049024,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220241,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220242,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220243,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220244,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049025,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049025,
+"NeedFormulaItemID": 5049025,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049025,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220251,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220252,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220253,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220254,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049026,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049026,
+"NeedFormulaItemID": 5049026,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049026,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220261,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220262,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220263,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220264,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049027,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049027,
+"NeedFormulaItemID": 5049027,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049027,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220271,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220272,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220273,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220274,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049028,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049028,
+"NeedFormulaItemID": 5049028,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049028,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220281,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220282,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220283,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220284,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049029,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049029,
+"NeedFormulaItemID": 5049029,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049029,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220291,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220292,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220293,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220294,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049030,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049030,
+"NeedFormulaItemID": 5049030,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049030,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220301,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220302,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220303,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220304,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049031,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049031,
+"NeedFormulaItemID": 5049031,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049031,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220311,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220312,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220313,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220314,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049032,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049032,
+"NeedFormulaItemID": 5049032,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049032,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220321,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220322,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220323,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220324,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049033,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049033,
+"NeedFormulaItemID": 5049033,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049033,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220331,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220332,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220333,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220334,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049034,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049034,
+"NeedFormulaItemID": 5049034,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049034,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220341,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220342,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220343,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220344,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049035,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049035,
+"NeedFormulaItemID": 5049035,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049035,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220351,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220352,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220353,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220354,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049036,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049036,
+"NeedFormulaItemID": 5049036,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049036,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220361,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220362,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220363,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220364,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049037,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049037,
+"NeedFormulaItemID": 5049037,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049037,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220371,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220372,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220373,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220374,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049038,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049038,
+"NeedFormulaItemID": 5049038,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049038,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220381,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220382,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220383,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220384,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049039,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049039,
+"NeedFormulaItemID": 5049039,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049039,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220391,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220392,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220393,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220394,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049040,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049040,
+"NeedFormulaItemID": 5049040,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049040,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220401,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220402,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220403,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220404,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049041,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049041,
+"NeedFormulaItemID": 5049041,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049041,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220411,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220412,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220413,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220414,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049042,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049042,
+"NeedFormulaItemID": 5049042,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049042,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220421,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220422,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220423,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220424,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049043,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049043,
+"NeedFormulaItemID": 5049043,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049043,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220431,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220432,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220433,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220434,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049044,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049044,
+"NeedFormulaItemID": 5049044,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049044,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220441,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220442,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220443,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220444,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049045,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049045,
+"NeedFormulaItemID": 5049045,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049045,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220451,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220452,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220453,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220454,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049046,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049046,
+"NeedFormulaItemID": 5049046,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049046,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220461,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220462,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220463,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220464,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049047,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049047,
+"NeedFormulaItemID": 5049047,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049047,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220471,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220472,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220473,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220474,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049048,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049048,
+"NeedFormulaItemID": 5049048,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049048,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220481,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220482,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220483,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220484,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049049,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049049,
+"NeedFormulaItemID": 5049049,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049049,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220491,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220492,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220493,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220494,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049050,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049050,
+"NeedFormulaItemID": 5049050,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049050,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220501,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220502,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220503,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220504,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049051,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049051,
+"NeedFormulaItemID": 5049051,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049051,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220511,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220512,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220513,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220514,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049052,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049052,
+"NeedFormulaItemID": 5049052,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049052,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220521,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220522,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220523,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220524,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049053,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049053,
+"NeedFormulaItemID": 5049053,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049053,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220531,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220532,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220533,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220534,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049054,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049054,
+"NeedFormulaItemID": 5049054,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049054,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220541,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220542,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220543,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220544,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049055,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049055,
+"NeedFormulaItemID": 5049055,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049055,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220551,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220552,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220553,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220554,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049056,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049056,
+"NeedFormulaItemID": 5049056,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049056,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220561,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220562,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220563,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220564,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049057,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049057,
+"NeedFormulaItemID": 5049057,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049057,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220571,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220572,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220573,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220574,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049058,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049058,
+"NeedFormulaItemID": 5049058,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049058,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220581,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220582,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220583,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220584,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049059,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049059,
+"NeedFormulaItemID": 5049059,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049059,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220591,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220592,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220593,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220594,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049060,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049060,
+"NeedFormulaItemID": 5049060,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049060,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220601,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220602,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220603,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220604,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049061,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049061,
+"NeedFormulaItemID": 5049061,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049061,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220611,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220612,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220613,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220614,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049062,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049062,
+"NeedFormulaItemID": 5049062,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049062,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220621,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220622,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220623,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220624,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
+},
+{
+"ID": 5049063,
+"IsShow": true,
+"IsHandbookShow": true,
+"NeedShowbookItemID": 5049063,
+"NeedFormulaItemID": 5049063,
+"MakeLevel": 1,
+"NeedTime": 5,
+"NeedItemID": 11,
+"NeedItemCount": 50,
+"MakeItems": [
+{
+"ItemID": 20200002,
+"ItemCount": 5
+}
+],
+"SuccessfulProbability": 0.9,
+"GetItemID": 5049063,
+"MakeAchieveRewards": [
+{
+"AchieveConditionID": 80220631,
+"RewardID": 10210
+},
+{
+"AchieveConditionID": 80220632,
+"RewardID": 10220
+},
+{
+"AchieveConditionID": 80220633,
+"RewardID": 10230
+},
+{
+"AchieveConditionID": 80220634,
+"RewardID": 10240
+}
+],
+"NewMakePageType": 4
 }
 ]
 },

@@ -5,6 +5,7 @@ mod coins;
 mod collapse;
 mod parties;
 mod play;
+mod watch_step;
 
 use std::time::Duration;
 

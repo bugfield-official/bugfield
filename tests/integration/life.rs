@@ -310,6 +310,50 @@ async fn a_copy_opens_only_with_its_thing() {
     assert_eq!(r.status, Status::ItemNotEnough as i32);
 }
 
+/// A Crumble Block's recipe opens with the first one had, and its handbook prizes count those
+/// made: ten given are none.
+#[tokio::test]
+async fn a_crumble_blocks_prizes_count_only_the_made() {
+    const BLUE: u32 = 5_049_007;
+    const FIRST_PRIZE: u32 = 80_220_071;
+    let (srv, players) = server_with(&["has", "never"], |db, rows| {
+        for r in rows {
+            base(db, r.player_id, LifeType::Making, 1, 0);
+            give(db, r.player_id, COIN, 50 * 20);
+            give(db, r.player_id, 20_200_002, 5 * 20);
+        }
+        give(db, rows[0].player_id, BLUE, 10);
+    })
+    .await;
+    let make = pb::MakePropReq { make_id: BLUE };
+    let (mut never, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    never.send(&make).await;
+    let r: pb::MakePropRsp = (until(&mut never, "MakePropRsp").await.pop().unwrap()).msg();
+    assert_eq!(r.status, Status::ItemNotEnough as i32, "never had one");
+
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let claim = pb::GetLifeAchievementRewardReq {
+        achieve_id: FIRST_PRIZE,
+        life_type: LifeType::Making as i32,
+    };
+    let mut made = false;
+    for _ in 0..20 {
+        c.send(&claim).await;
+        let name = "GetLifeAchievementRewardRsp";
+        let r: pb::GetLifeAchievementRewardRsp = until(&mut c, name).await.pop().unwrap().msg();
+        if made {
+            assert_eq!(r.status, Status::Ok as i32);
+            return;
+        }
+        assert_eq!(r.status, Status::BadReq as i32, "ten given, none made");
+        c.send(&make).await;
+        let r: pb::MakePropRsp = until(&mut c, "MakePropRsp").await.pop().unwrap().msg();
+        assert_eq!(r.status, Status::Ok as i32);
+        made = r.life_common_result.unwrap().is_success;
+    }
+    panic!("20 tries at 0.9");
+}
+
 #[tokio::test]
 async fn making_then_the_handbook_reward_then_a_skill() {
     // In this order, from Making level 8 at 0 proficiency: MakePropReq{5042604} brings a notice of

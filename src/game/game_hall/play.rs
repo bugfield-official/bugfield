@@ -7,6 +7,7 @@ use super::{
     not_in_party, party_of, party_of_mut, refuse, sub_mode, tell, tell_party,
 };
 use crate::game::periods::{Period, PeriodCount};
+use crate::game::watch_step::{self, Round};
 use crate::game::{Game, game_coins, inventory};
 use crate::log::{unix_ms, unix_now};
 use crate::proto::Status;
@@ -84,7 +85,8 @@ pub fn start(ctx: &mut Ctx, _req: pb::MpGameStartReq) -> HandlerResult {
     let free = room::maps_left(&sub.maps, &maps_beside(ctx, team_id));
     let gameplay_id = free[rand::random_range(0..free.len())];
     let map = (ctx.data().game_hall.map(gameplay_id).cloned()).expect("checked at load");
-    let room = Room::new(map, sub.play_mode, players, unix_ms());
+    let mut room = Room::new(map, sub.play_mode, players, unix_ms());
+    room.started_by = me;
     let enter = pb::MpRoomEnterNotice {
         status: Status::Ok as i32,
         room_info: Some(room.info()),
@@ -440,6 +442,14 @@ fn results(game: &mut Game, team_id: u32, now: i64) {
     };
     let rank = room.rank();
     let stars = rank.star;
+    let round = room.falls().map(|(fell, ended)| Round {
+        map: room.map.gameplay_id,
+        stars: stars as u32,
+        leader: room.started_by,
+        players: room.players.clone(),
+        fell: fell.clone(),
+        ended,
+    });
     for &player in &room.players {
         let Some(sid) = game.session_of(player) else {
             continue;
@@ -447,6 +457,9 @@ fn results(game: &mut Game, team_id: u32, now: i64) {
         game.with_ctx(sid, None, |ctx| {
             ctx.request = "MPPlayRoomSettlement";
             let (rewards, extra_rewards) = pay(ctx, stars);
+            if let Some(r) = &round {
+                watch_step::round(ctx, r);
+            }
             ctx.notify(&pb::MpPlayRoomSettlementNotice {
                 status: Status::Ok as i32,
                 rank: Some(rank.clone()),
