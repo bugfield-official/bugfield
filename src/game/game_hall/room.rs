@@ -257,9 +257,13 @@ impl Room {
                     .collect();
             }
             Course::Collapse(c) => {
-                rank.collapse_object = (c.ranking(&self.players).into_iter())
-                    .map(|(player_id, count)| pb::MpPlayRoomRankCollapseObject { player_id, count })
-                    .collect();
+                // The client draws no ranking from collapse_object; the parkour's is one of times.
+                for (player_id, time) in c.ranking(&self.players) {
+                    let count = (time / 1000) as u32;
+                    (rank.collapse_object)
+                        .push(pb::MpPlayRoomRankCollapseObject { player_id, count });
+                    (rank.magic_platform).push(pb::MpPlayRoomRankMagicPlatform { player_id, time });
+                }
             }
         }
         rank

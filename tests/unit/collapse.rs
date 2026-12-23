@@ -87,7 +87,7 @@ fn a_fall_is_for_good() {
     assert!(!c.fell(&ALL, 1, 5_100) && !c.seen(&ALL, 1, FALLEN, 90_000));
     assert!(!c.over(&ALL, 100_000), "two are left");
     assert!(c.over(&ALL, END));
-    assert_eq!(c.ranking(&ALL), [(2, 120), (3, 120), (1, 2)]);
+    assert_eq!(c.ranking(&ALL), [(2, 120_000), (3, 120_000), (1, 2_000)]);
 }
 
 #[test]
@@ -100,7 +100,7 @@ fn the_match_ends_when_one_is_left() {
     assert!(c.over(&ALL, 33_600) && c.ended());
     assert!(!c.fell(&ALL, 2, 34_000), "the winner cannot fall any more");
     assert!(c.over(&ALL, 90_000), "it stays over");
-    assert_eq!(c.ranking(&ALL), [(2, 30), (1, 30), (3, 10)]);
+    assert_eq!(c.ranking(&ALL), [(2, 30_600), (1, 30_500), (3, 10_000)]);
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn everyone_can_fall_at_once() {
         assert!(c.fell(&ALL, p, 6_000));
     }
     assert!(c.over(&ALL, 6_000));
-    assert_eq!(c.ranking(&ALL), [(1, 3), (2, 3), (3, 3)]);
+    assert_eq!(c.ranking(&ALL), [(1, 3_000), (2, 3_000), (3, 3_000)]);
     assert_eq!(c.percent(&ALL), 2, "3 of 120 s");
 }
 
@@ -125,7 +125,7 @@ fn who_left_lowers_the_stars_and_can_end_the_match() {
     let mut c = floor(&all);
     assert!(!c.over(&[1, 2], 20_000));
     assert!(c.over(&[1], 63_000), "nobody else is there");
-    assert_eq!(c.ranking(&[1]), [(1, 60)]);
+    assert_eq!(c.ranking(&[1]), [(1, 60_000)]);
     assert_eq!(c.percent(&[1]), 12, "60 of 480 s");
 }
 
@@ -246,7 +246,24 @@ fn the_results_follow_the_last_fall_shortly() {
         .map(|o| (o.player_id, o.count))
         .collect();
     assert_eq!(rows, [(1, 27), (2, 27), (3, 27)]);
-    assert!(rank.destroy_object.is_empty() && rank.magic_platform.is_empty());
+    assert!(rank.destroy_object.is_empty());
+}
+
+/// The ranking the client draws: how long everyone still in the room lasted, the longest first.
+#[test]
+fn the_ranking_shown_has_the_times_on_the_floor() {
+    let mut r = playing(vec![1, 2, 3, 4]);
+    let start = COUNTDOWN_MS + SETUP_MS;
+    assert!(r.fell(2, start + 1_500) && r.fell(4, start + 8_250) && r.fell(3, start + 9_999));
+    r.players.retain(|p| *p != 4);
+    r.tick(&game_data().game_hall, start + 10_000);
+    let rank = r.rank();
+    let shown: Vec<(u32, i64)> = (rank.magic_platform.iter())
+        .map(|o| (o.player_id, o.time))
+        .collect();
+    assert_eq!(shown, [(1, 10_000), (3, 9_999), (2, 1_500)]);
+    let same: Vec<u32> = rank.collapse_object.iter().map(|o| o.player_id).collect();
+    assert_eq!(same, [1, 3, 2]);
 }
 
 #[test]

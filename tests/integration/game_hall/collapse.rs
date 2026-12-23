@@ -130,6 +130,9 @@ async fn a_match_from_start_to_results() {
         let rank = s[0].rank.clone().unwrap();
         let order: Vec<u32> = rank.collapse_object.iter().map(|r| r.player_id).collect();
         assert_eq!(order, [a, b, c]);
+        let shown: Vec<u32> = rank.magic_platform.iter().map(|r| r.player_id).collect();
+        assert_eq!(shown, order, "the ranking the client draws");
+        assert!(rank.magic_platform[0].time > rank.magic_platform[1].time);
         assert_eq!(rank.collapse_object[2].count, 0, "seconds");
         assert!((3..=4).contains(&rank.collapse_object[0].count));
         assert_eq!(rank.star, 0, "a few seconds of 120");

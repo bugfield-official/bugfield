@@ -106,12 +106,10 @@ impl Collapse {
             .unwrap_or(0) as u32
     }
 
-    /// `players` with the seconds they lasted, the longest first.
-    pub fn ranking(&self, players: &[u32]) -> Vec<(u32, u32)> {
+    /// `players` with how long they lasted (ms), the longest first.
+    pub fn ranking(&self, players: &[u32]) -> Vec<(u32, i64)> {
         let mut rows: Vec<_> = players.iter().map(|&id| (id, self.lasted(id))).collect();
         rows.sort_by_key(|&(id, ms)| (std::cmp::Reverse(ms), id));
-        (rows.into_iter())
-            .map(|(id, ms)| (id, (ms / 1000) as u32))
-            .collect()
+        rows
     }
 }
