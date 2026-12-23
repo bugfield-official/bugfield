@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use bugfield::auth::rules::new_token;
 use bugfield::config::Settings;
 use bugfield::game::periods::Period;
+use bugfield::game::watch_step::ACTIVITY;
 use bugfield::gamedata::GameData;
 use bugfield::gamedata::dungeons::Dungeon;
 use bugfield::log::{Log, unix_now};
@@ -41,6 +42,19 @@ pub fn shared_data() -> std::sync::Arc<GameData> {
         )
     })
     .clone()
+}
+
+/// The game data with Watch Step's event running whatever the date, all its days open; or over
+/// since yesterday.
+pub fn watch_step_data(runs: bool) -> std::sync::Arc<GameData> {
+    const DAY: i64 = 86_400;
+    let mut data = GameData::load(&data_dir().join("cfg"), 28800).unwrap();
+    let mut events = data.activity_quests.list.iter_mut();
+    let event = events.find(|e| e.activity == ACTIVITY).unwrap();
+    let now = unix_now();
+    event.opens = Some(now - 20 * DAY);
+    event.closes = Some(if runs { now + DAY } else { now - DAY });
+    std::sync::Arc::new(data)
 }
 
 /// The test servers' log: dropped, unless BUGFIELD_TEST_LOG names a file to append it to (to
