@@ -109,7 +109,7 @@ async fn a_round_moves_the_missions_of_all_three() {
     assert_eq!(of(kind::FIRST_TO_FALL), [0, 0, 1]);
     assert_eq!(of(kind::EARLY_FALLS), [0, 1, 1]);
     assert_eq!(of(kind::FALLS_TOGETHER), [0, 1, 1]);
-    assert_eq!(of(kind::LAST_TWO), [1, 1, 0]);
+    assert_eq!(of(kind::LAST_STANDING), [1, 1, 0]);
 
     // The leader claims what day 1 has ready: a block's color and a point for each.
     let claim = pb::ActivityQuestRewardReq {

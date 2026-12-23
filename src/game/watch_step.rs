@@ -1,14 +1,14 @@
 //! Watch Step's event (activity 2102): what its missions count.
 //!
 //! The missions are event quests (game::activity_quests) whose conditions have kinds of their own,
-//! FIRST_KIND to LAST_KIND, above the client's.  They are read from a player's tally (`count`), as
+//! FIRST_KIND to LAST_KIND, above the client's. They are read from a player's tally (`count`), as
 //! the conditions on what a player holds are: the tally only grows, so a mission that opens later
 //! has everything since the event began.
 //!
-//! A round counts with the results, for who is still in the room (`round`).  On the floor an
+//! A round counts with the results, for who is still in the room (`round`). On the floor an
 //! Interaction Action counts as it is made (`acted`), Hug Slam for both once the second joins in
-//! (`hugged`, `due`).  Falling through a Crumble Block is seen in the player's own movement
-//! (`moved`): they stood on it, and are lower a moment later.  The client drops the block and says
+//! (`joined`, `due`). Falling through a Crumble Block is seen in the player's own movement
+//! (`moved`): they stood on it, and are lower a moment later. The client drops the block and says
 //! nothing.
 //!
 //! Record: Activities, kind TALLY, id = the event.
@@ -26,14 +26,14 @@ pub const ACTIVITY: u32 = 2102;
 /// blocks (5040006 to 5040063) are 9000 above these.
 pub const BLOCK: u32 = 5_049_001;
 const COLORED: std::ops::RangeInclusive<u32> = 5_049_006..=5_049_063;
+/// Hug Slam's action.
+pub const HUG_SLAM: u32 = 10_043;
 
 pub fn is_block(item: u32) -> bool {
     item == BLOCK || COLORED.contains(&item)
 }
-/// Hug Slam's action.
-pub const HUG_SLAM: u32 = 10_043;
 
-/// The missions' condition kinds.  Those with a threshold have it as their first Param.
+/// The missions' condition kinds. Those with a threshold have it as their first Param.
 pub mod kind {
     pub const DAYS: u32 = 901;
     pub const ROUNDS: u32 = 902;
@@ -55,7 +55,7 @@ pub mod kind {
     pub const SAME_PARTY: u32 = 918;
     pub const MAP_AGAIN: u32 = 919;
     pub const BLOCKS_PLACED: u32 = 920;
-    pub const LAST_TWO: u32 = 921;
+    pub const LAST_STANDING: u32 = 921;
     pub const NOT_FIRST: u32 = 922;
     pub const STAR_ROUNDS: u32 = 923;
     pub const STAY_ROUNDS: u32 = 924;
@@ -113,8 +113,9 @@ pub struct Tally {
     pub early_falls: u32,
     #[prost(uint32, tag = "11")]
     pub falls_together: u32,
+    /// Rounds in which one other at most lasted longer.
     #[prost(uint32, tag = "12")]
-    pub last_two: u32,
+    pub last_standing: u32,
     #[prost(uint32, tag = "13")]
     pub led: u32,
     #[prost(uint32, tag = "14")]
@@ -192,14 +193,16 @@ impl Tally {
         if let Some(&at) = r.fell.get(&me) {
             self.falls += 1;
             self.early_falls += u32::from(at < EARLY_S * 1000);
-            let near = |&(_, &t): &(&u32, &i64)| (t - at).abs() <= TOGETHER_S * 1000;
-            self.falls_together += u32::from(others().any(|o| near(&o)));
+            let together = others().any(|(_, &t)| (t - at).abs() <= TOGETHER_S * 1000);
+            self.falls_together += u32::from(together);
             self.first_to_fall += u32::from(earliest == Some(at));
         }
         self.not_first += u32::from(earliest.is_some_and(|at| at < mine));
-        // One at most lasted longer.
-        let longer = (r.players.iter()).filter(|&&p| p != me && r.lasted(p) > mine);
-        self.last_two += u32::from(longer.count() <= 1);
+        let standing = r.players.iter().filter(|p| !r.fell.contains_key(p));
+        let longer = standing
+            .chain(r.fell.keys())
+            .filter(|&&p| r.lasted(p) > mine);
+        self.last_standing += u32::from(longer.count() <= 1);
         self.led += u32::from(r.leader == me);
         self.with_friend += u32::from(friend);
         self.color_changes += (r.ended / (COLORS_S * 1000)) as u32;
@@ -243,7 +246,7 @@ impl Tally {
             kind::CHARACTERS => n(self.characters.len()),
             kind::SAME_PARTY => self.longest_row,
             kind::MAP_AGAIN => rounds() - n(self.maps.len()),
-            kind::LAST_TWO => self.last_two,
+            kind::LAST_STANDING => self.last_standing,
             kind::NOT_FIRST => self.not_first,
             kind::STAR_ROUNDS => stars(over as usize).sum(),
             kind::STAY_ROUNDS => n(self.seconds.iter().filter(|&&s| s >= over).count()),
@@ -373,6 +376,9 @@ fn blocks_of(p: &PlayerState) -> impl Iterator<Item = Vec3> {
 
 /// The player moved.
 pub fn moved(ctx: &mut Ctx, at: Vec3) {
+    if !open(ctx.data()) {
+        return;
+    }
     let Some(owner) = ctx.world.plaza_with(ctx.player.id(), is_block) else {
         return;
     };

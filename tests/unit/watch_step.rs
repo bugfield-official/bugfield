@@ -81,7 +81,11 @@ fn a_fall_is_first_early_or_together_with_another() {
     assert_eq!(count(&first, kind::EARLY_FALLS, 15), 1);
     assert_eq!(count(&first, kind::FALLS_TOGETHER, 2), 0, "2.001 s apart");
     assert_eq!(count(&first, kind::OUTLASTED, 0), 0);
-    assert_eq!(count(&first, kind::LAST_TWO, 0), 0, "two lasted longer");
+    assert_eq!(
+        count(&first, kind::LAST_STANDING, 0),
+        0,
+        "two lasted longer"
+    );
 
     let second = after(&[round(1, &[(ME, 15_000), (B, 13_000)], 30_000)]);
     assert_eq!(count(&second, kind::FIRST_TO_FALL, 0), 0);
@@ -89,7 +93,7 @@ fn a_fall_is_first_early_or_together_with_another() {
     assert_eq!(count(&second, kind::EARLY_FALLS, 15), 0, "not within them");
     assert_eq!(count(&second, kind::FALLS_TOGETHER, 2), 1, "2 s apart");
     assert_eq!(count(&second, kind::OUTLASTED, 0), 1);
-    assert_eq!(count(&second, kind::LAST_TWO, 0), 1);
+    assert_eq!(count(&second, kind::LAST_STANDING, 0), 1);
 }
 
 #[test]
@@ -107,14 +111,14 @@ fn who_stays_to_the_end_outlasts_all_who_fell() {
     assert_eq!(count(&t, kind::FALLS, 0), 0);
     assert_eq!(count(&t, kind::OUTLASTED, 0), 1, "C fell as it ended");
     assert_eq!(count(&t, kind::NOT_FIRST, 0), 1);
-    assert_eq!(count(&t, kind::LAST_TWO, 0), 1);
+    assert_eq!(count(&t, kind::LAST_STANDING, 0), 1);
     let nobody = after(&[round(1, &[], 120_000)]);
     assert_eq!(
         count(&nobody, kind::NOT_FIRST, 0),
         0,
         "nobody was the first"
     );
-    assert_eq!(count(&nobody, kind::LAST_TWO, 0), 1, "they share it");
+    assert_eq!(count(&nobody, kind::LAST_STANDING, 0), 1, "they share it");
 }
 
 /// Someone who fell and left is no longer in the room, and still was outlasted.
@@ -125,6 +129,25 @@ fn who_left_after_falling_counts() {
     let t = after(&[r]);
     assert_eq!(count(&t, kind::OUTLASTED, 0), 1);
     assert_eq!(count(&t, kind::FALLS_TOGETHER, 2), 1);
+}
+
+/// Who lasted longer did so whether they stay for the results or not.
+#[test]
+fn who_left_after_lasting_longer_counts() {
+    let last_standing = |fell: &[(u32, i64)], players: &[u32]| {
+        let mut r = round(1, fell, 9_000);
+        r.players = players.to_vec();
+        count(&after(&[r]), kind::LAST_STANDING, 0)
+    };
+    let fell = [(ME, 5_000), (B, 8_000), (C, 9_000)];
+    assert_eq!(last_standing(&fell, &[ME, B, C]), 0, "both lasted longer");
+    assert_eq!(last_standing(&fell, &[ME]), 0, "and left");
+    assert_eq!(
+        last_standing(&fell[..2], &[ME, C]),
+        0,
+        "one left, one stands"
+    );
+    assert_eq!(last_standing(&fell[..2], &[ME]), 1, "one of the last two");
 }
 
 #[test]
