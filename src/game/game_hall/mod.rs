@@ -55,8 +55,8 @@
 //!     with a map picked at random}; the beacon gone (MPTeamBeaconNotice{team_id}, the channel
 //!     {leader: {}}).
 //!   MPPlayRoomReadyReq{ready} -> OK; once every player is (or after TeamPlayReadyTimeout) event
-//!     GameReady, and 5 s later GameStart{game_start_time}. In a party but not in its game:
-//!     MP_PLAYER_NOT_IN_ROOM.
+//!     GameReady{time: the map's limit in seconds}, and 5 s later GameStart{game_start_time}. In a
+//!     party but not in its game: MP_PLAYER_NOT_IN_ROOM.
 //!   MPPlayRoomEventReq{events}: never answered. Each event of the course goes to the room, the
 //!     sender included, with what it caused.
 //!     Platforms 1..n (n the goal): EnterPlatform, LeavePlatform (with who), EnterMagicArea,

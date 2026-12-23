@@ -88,7 +88,11 @@ impl Room {
                 self.phase = Phase::Counting {
                     start_ms: now + COUNTDOWN_MS,
                 };
-                (vec![event(Ev::MpPlayRoomEventGameReady, 0)], false)
+                let ready = pb::MpPlayRoomEvent {
+                    time: self.limit_s(hall),
+                    ..event(Ev::MpPlayRoomEventGameReady, 0)
+                };
+                (vec![ready], false)
             }
             Phase::Counting { start_ms } if now >= start_ms => {
                 self.phase = Phase::Playing { started_ms: now };
@@ -113,8 +117,7 @@ impl Room {
                         vec![]
                     }
                 };
-                let limit = self.map.time_limit_s.min(hall.max_game_s) * 1000;
-                if now - started_ms >= limit {
+                if now - started_ms >= self.limit_s(hall) * 1000 {
                     self.phase = Phase::Ending {
                         started_ms,
                         settle_ms: now,
@@ -125,6 +128,11 @@ impl Room {
             Phase::Ending { settle_ms, .. } => (vec![], now >= settle_ms),
             Phase::Counting { .. } => (vec![], false),
         }
+    }
+
+    /// How long the game may last (s): the clients' clock counts it down.
+    pub fn limit_s(&self, hall: &GameHall) -> i64 {
+        self.map.time_limit_s.min(hall.max_game_s)
     }
 
     /// What MPRoomEnterNotice shows of the course.

@@ -175,6 +175,30 @@ fn a_room_shows_nothing_of_the_floor_at_the_start() {
     assert!(room(vec![1, 2, 3]).collapsing());
 }
 
+/// The clients' clock counts down from what GameReady says: in every game of the hall.
+#[test]
+fn the_ready_event_says_how_long_every_map_lasts() {
+    let hall = &game_data().game_hall;
+    let mut seen = 0;
+    for (mode, sub_mode) in [(1001, 100_101), (1002, 100_201), (1006, 100_601)] {
+        let sub = hall.sub_mode(mode, sub_mode).unwrap();
+        for id in &sub.maps {
+            let map = hall.map(*id).unwrap();
+            let mut r = Room::new(map.clone(), sub.play_mode, vec![1, 2, 3], 0);
+            r.ready = r.players.iter().copied().collect();
+            let (events, _) = r.tick(hall, 0);
+            assert_eq!(
+                (events.len(), events[0].time),
+                (1, map.time_limit_s),
+                "{id}"
+            );
+            assert!(events[0].time >= 60, "{id}");
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 30, "ten maps each");
+}
+
 #[test]
 fn nobody_is_out_before_the_game_starts() {
     let mut r = room(vec![1, 2, 3]);
