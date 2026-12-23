@@ -644,11 +644,13 @@ impl World {
         }
     }
 
-    /// The owner of the plaza channel a player is in, if one of `these` pieces stands there.
+    /// The owner of the plaza channel a player is in, if one of `these` pieces stands there,
+    /// theirs or a visitor's.
     pub fn plaza_with(&self, player_id: u32, these: fn(u32) -> bool) -> Option<u32> {
         let key = self.location(player_id).filter(|k| k.0 == PLAZA)?;
-        let ch = self.channels.get(&key)?;
-        (ch.furniture.values().any(|&i| these(i))).then_some(key.1)
+        let own = self.channels.get(&key)?.furniture.values().copied();
+        let lent = self.lent_beside(player_id).map(|p| p.furniture_item_id);
+        own.chain(lent).any(these).then_some(key.1)
     }
 
     fn channel_of(&self, player_id: u32) -> Option<&Channel> {
@@ -680,6 +682,14 @@ impl World {
         (self.channel_of(player_id)?.lent.values())
             .find(|(p, _)| *p == player_id)
             .map(|(_, piece)| piece)
+    }
+
+    /// The pieces visitors put down in the plaza a player is in.
+    pub fn lent_beside(
+        &self,
+        player_id: u32,
+    ) -> impl Iterator<Item = &pb::FurnitureDetailsInfo> + '_ {
+        (self.channel_of(player_id).into_iter()).flat_map(|ch| ch.lent.values().map(|(_, p)| p))
     }
 
     /// A visitor puts a piece down in the plaza they are in; false if they are in no channel.

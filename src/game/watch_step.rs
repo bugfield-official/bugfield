@@ -19,6 +19,7 @@ use super::{Ctx, Game, PlayerState, friendship, garden, periods};
 use crate::gamedata::GameData;
 use crate::gamedata::quests::Condition;
 use crate::log::{unix_ms, unix_now};
+use crate::proto::pb;
 use crate::store::{System, Vec3};
 
 pub const ACTIVITY: u32 = 2102;
@@ -281,7 +282,7 @@ fn change(ctx: &mut Ctx, with: impl FnOnce(&mut Tally)) {
 /// Where the mission with this condition stands, if it is one of the event's.
 pub fn count(p: &PlayerState, c: &Condition) -> Option<u32> {
     match c.kind {
-        kind::BLOCKS_PLACED => Some(blocks_of(p).count() as u32),
+        kind::BLOCKS_PLACED => Some(blocks_of(p).len() as u32),
         FIRST_KIND..=LAST_KIND => tally(p).count(c),
         _ => None,
     }
@@ -365,13 +366,23 @@ impl Around {
     }
 }
 
-fn blocks_of(p: &PlayerState) -> impl Iterator<Item = Vec3> {
-    (garden::own_garden(p)
-        .garden_furniture_info_map
-        .into_values())
-    .filter(|f| is_block(f.furniture_item_id))
-    .map(|f| f.pos.unwrap_or_default())
-    .map(|v| (v.x, v.y, v.z))
+/// Where a piece of furniture stands, if it is a Crumble Block.
+fn block_at(piece: &pb::FurnitureDetailsInfo) -> Option<Vec3> {
+    let at = piece.pos.unwrap_or_default();
+    is_block(piece.furniture_item_id).then_some((at.x, at.y, at.z))
+}
+
+/// The Crumble Blocks in a player's own plaza.
+fn blocks_of(p: &PlayerState) -> Vec<Vec3> {
+    let pieces = garden::own_garden(p).garden_furniture_info_map;
+    pieces.values().filter_map(block_at).collect()
+}
+
+/// The player put a piece of furniture down: BLOCKS_PLACED may have moved, and the blocks around
+/// are looked up again at their next step.
+pub fn placed(ctx: &mut Ctx) {
+    ctx.player.crumble_blocks = Around::default();
+    ctx.quests.state_changed();
 }
 
 /// The player moved.
@@ -379,19 +390,19 @@ pub fn moved(ctx: &mut Ctx, at: Vec3) {
     if !open(ctx.data()) {
         return;
     }
-    let Some(owner) = ctx.world.plaza_with(ctx.player.id(), is_block) else {
+    let me = ctx.player.id();
+    let Some(owner) = ctx.world.plaza_with(me, is_block) else {
         return;
     };
     let now = unix_ms();
     let around = &ctx.player.crumble_blocks;
     if around.owner != owner || now - around.looked_ms > LOOK_MS {
-        let blocks = if owner == ctx.player.id() {
-            blocks_of(ctx.player).collect()
+        let mut blocks = if owner == me {
+            blocks_of(ctx.player)
         } else {
-            (ctx.others.get(&owner))
-                .map(|o| blocks_of(o).collect())
-                .unwrap_or_default()
+            ctx.others.get(&owner).map(blocks_of).unwrap_or_default()
         };
+        blocks.extend(ctx.world.lent_beside(me).filter_map(block_at));
         ctx.player.crumble_blocks.see(owner, blocks, now);
     }
     if ctx.player.crumble_blocks.moved(at, now) {

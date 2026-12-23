@@ -231,7 +231,7 @@ pub fn place(ctx: &mut Ctx, req: pb::PlaceFurnitureReq) -> HandlerResult {
         furniture_details_info: Some(piece),
     });
     quests::on(ctx, quests::Event::FurniturePlaced);
-    ctx.quests.state_changed(); // How many of a piece stand there (game::watch_step)
+    super::watch_step::placed(ctx);
     log!(
         ctx.shared.log,
         "furniture-placed",
