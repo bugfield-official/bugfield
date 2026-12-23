@@ -124,7 +124,7 @@ pub struct Map {
     pub gameplay_id: u32,
     pub time_limit_s: i64,
     /// What 1, 2 and 3 stars take: balloons burst, the percent of players who finish, or the
-    /// percent of the points a collapsing floor has for everyone.
+    /// percent of the longest play everyone lasts on a collapsing floor.
     pub stars: Vec<u32>,
     /// Its balloons (ids 0..n), platforms (ids 1..n, n the goal) or tiles.
     pub pieces: u32,

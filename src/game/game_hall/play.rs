@@ -248,7 +248,7 @@ pub fn collapse_fail(ctx: &mut Ctx, _req: pb::CollapseFailReq) -> HandlerResult 
     Ok(())
 }
 
-/// The player is at `at`: off a collapsing floor they are out of the round.
+/// The player is at `at`: off a collapsing floor they are out.
 pub fn moved(ctx: &mut Ctx, at: Vec3) {
     let me = ctx.player.id();
     if let Some(team_id) = in_room(ctx)
@@ -258,7 +258,7 @@ pub fn moved(ctx: &mut Ctx, at: Vec3) {
     }
 }
 
-/// CollapseFailNotice to the room: the player is out of the round.
+/// CollapseFailNotice to the room: the player is out.
 fn tell_out(ctx: &mut Ctx, team_id: u32, player: u32) {
     let players = room_mut(ctx, team_id).players.clone();
     tell(ctx, players, &out_notice(player));
@@ -371,7 +371,7 @@ pub(super) fn leave_game(ctx: &mut Ctx, team_id: u32, offline: bool) {
 
 /// Handles the rooms whose clock brought something due: GameReady after the wait for players,
 /// GameStart after the countdown, platforms going, players standing beside a collapsing floor as
-/// a round's play begins, the time limit, the results.
+/// the play begins, the time limit, the results.
 pub fn due(game: &mut Game) {
     let now = unix_ms();
     let data = game.shared.data.clone();

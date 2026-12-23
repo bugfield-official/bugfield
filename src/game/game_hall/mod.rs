@@ -70,14 +70,14 @@
 //!     Balloons 0..n-1: DestroyObject{id} (with who), each balloon once; the results follow
 //!     the last.
 //!     A collapsing floor (collapse.rs): CollapseFailReq -> OK, and whoever is off the floor
-//!     during a round's play, said so or seen there, is out of the round: CollapseFailNotice
-//!     {player_id} to the room. Outside a game on one MP_PLAYER_NOT_IN_ROOM.
+//!     during the play, said so or seen there, is out for good: CollapseFailNotice{player_id}
+//!     to the room; the results follow once one is left. Outside a game on one
+//!     MP_PLAYER_NOT_IN_ROOM.
 //!   The map's time limit ends a game anyway. MPPlayRoomSettlementNotice to each player still in
-//!     the room: rank{star, finish times, balloons or rounds per player}, gameplayId, rewards and
+//!     the room: rank{star, finish times, balloons or seconds per player}, gameplayId, rewards and
 //!     extraRewards (Game Points), total_consume_time; then its PackNotice. Stars: the map's
 //!     thresholds, of balloons burst, of the percent of players who finished or of the percent
-//!     of a collapsing floor's points. Game Points: 50
-//!     a star, at most GameCredits_WeekMax a week; the day's first game adds
+//!     of a collapsing floor's time everyone lasted. Game Points: 50 a star, at most GameCredits_WeekMax a week; the day's first game adds
 //!     GameCredits_DayBonus.
 //!   MPPlayRoomExitReq -> {team_id}: leaving the game leaves its party, forfeits the results and
 //!     keeps the player out of parties until the game ends (MP_TEAM_GAME_STARTED); going offline

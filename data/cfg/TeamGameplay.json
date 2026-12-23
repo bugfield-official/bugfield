@@ -188,11 +188,43 @@
 "SubModeItems": [
 {
 "Index": 10060101,
-"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/坍塌地块1.prefab"
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060101.prefab"
 },
 {
 "Index": 10060102,
-"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/坍塌地块1.prefab"
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060102.prefab"
+},
+{
+"Index": 10060103,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060103.prefab"
+},
+{
+"Index": 10060104,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060104.prefab"
+},
+{
+"Index": 10060105,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060105.prefab"
+},
+{
+"Index": 10060106,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060106.prefab"
+},
+{
+"Index": 10060107,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060107.prefab"
+},
+{
+"Index": 10060108,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060108.prefab"
+},
+{
+"Index": 10060109,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060109.prefab"
+},
+{
+"Index": 10060110,
+"AssetPath": "Assets/ResBundle/Level/MultiplayerChallenge/Collapse/Collapse_10060110.prefab"
 }
 ]
 }
