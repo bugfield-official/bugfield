@@ -101,6 +101,17 @@ impl Floor {
     pub fn holds(&self, (x, y, z): (i32, i32, i32)) -> bool {
         y >= self.lowest && (x - self.x).abs() <= self.reach && (z - self.z).abs() <= self.reach
     }
+
+    /// Whether furniture that stands at (x, y, z) may be in the way of the floor, of who plays on
+    /// it or of who falls: no table has a piece's size.
+    pub fn is_near(&self, (x, y, z): (i32, i32, i32)) -> bool {
+        const BESIDE: i32 = 300;
+        const BELOW: i32 = 600;
+        const ABOVE: i32 = 1100;
+        (self.lowest - BELOW..=self.lowest + ABOVE).contains(&y)
+            && (x - self.x).abs() <= self.reach + BESIDE
+            && (z - self.z).abs() <= self.reach + BESIDE
+    }
 }
 
 /// One sub mode of a mode: what a party plays.

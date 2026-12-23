@@ -4,7 +4,7 @@
 use bugfield::game::game_hall::room::{
     Balloons, COUNTDOWN_MS, Course, Phase, Platforms, Room, Shown,
 };
-use bugfield::gamedata::game_hall::{BALLOONS, Map, PLATFORMS};
+use bugfield::gamedata::game_hall::{BALLOONS, Floor, Map, PLATFORMS};
 use bugfield::proto::pb::{self, MpPlayRoomEventType as Ev};
 
 use crate::common::game_data;
@@ -400,4 +400,38 @@ fn a_party_gets_a_map_nobody_plays_on_beside_it() {
     );
     assert_eq!(maps_left(&maps, &[3, 1]), [2]);
     assert_eq!(maps_left(&maps, &[1, 2, 3]), maps, "all taken: any again");
+}
+
+#[test]
+fn a_party_gets_a_map_with_nothing_in_its_way() {
+    use bugfield::game::game_hall::room::clearest;
+    let pieces = |of: [usize; 4]| move |map: u32| of[map as usize];
+    let maps = || vec![1, 2, 3];
+    assert_eq!(clearest(maps(), pieces([9, 0, 0, 0])), [1, 2, 3]);
+    assert_eq!(clearest(maps(), pieces([9, 0, 5, 0])), [1, 3]);
+    assert_eq!(clearest(maps(), pieces([0, 4, 2, 2])), [2, 3], "the least");
+    assert!(clearest(vec![], pieces([0; 4])).is_empty());
+}
+
+/// Furniture counts from 3 m beside the floor's reach, 6 m below it (a tall piece) and 11 m above.
+#[test]
+fn furniture_is_near_a_floor() {
+    let floor = Floor {
+        x: 1_000,
+        z: -2_000,
+        lowest: 840,
+        reach: 1_200,
+    };
+    for (at, near) in [
+        ((1_000, 1_000, -2_000), true),
+        ((2_500, 840, -500), true),
+        ((2_501, 840, -2_000), false),
+        ((1_000, 840, -3_501), false),
+        ((1_000, 240, -2_000), true),
+        ((1_000, 239, -2_000), false),
+        ((1_000, 1_940, -2_000), true),
+        ((1_000, 1_941, -2_000), false),
+    ] {
+        assert_eq!(floor.is_near(at), near, "{at:?}");
+    }
 }

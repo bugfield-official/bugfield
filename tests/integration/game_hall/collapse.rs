@@ -7,7 +7,7 @@ use bugfield::gamedata::game_hall::Floor;
 use bugfield::log::unix_ms;
 use bugfield::proto::{Status, pb};
 
-use super::play::{amounts, playing, ready_to_start, started};
+use super::play::{amounts, call_in, playing, ready_to_start, started};
 use super::*;
 use crate::common::game_data;
 
@@ -284,4 +284,41 @@ async fn a_fall_without_a_floor() {
     let got = alone.act(0, &pb::CollapseFailReq::default()).await;
     let n: Vec<pb::PlayerNotInMpTeamNotice> = notices(&got);
     assert_eq!(n[0].msg_id, pb::CollapseFailReq::ID);
+}
+
+/// Furniture stands where nine of the ten floors would hang: the match is on the tenth.
+#[tokio::test]
+async fn a_match_keeps_clear_of_the_plazas_furniture() {
+    const STOOL: u32 = 5_040_007;
+    let hall = &game_data().game_hall;
+    let floors: Vec<(u32, Floor)> = (10_060_101..=10_060_110)
+        .map(|id| (id, hall.map(id).unwrap().floor.unwrap()))
+        .collect();
+    let (clear, taken) = floors.split_last().unwrap();
+    let mut h = hall_with(&["leader", "b", "c"], true, |db, rows| {
+        give(db, rows[0].player_id, STOOL, taken.len() as i64);
+    })
+    .await;
+    for (id, floor) in taken {
+        let item_id = STOOL;
+        let held: pb::HandingFurnitureRsp =
+            reply(&h.act(0, &pb::HandingFurnitureReq { item_id }).await);
+        let req = pb::PlaceFurnitureReq {
+            furniture_id: held.furniture_id,
+            furniture_item_id: item_id,
+            pos: Some(pb::Vector3 {
+                x: floor.x + floor.reach,
+                y: floor.lowest,
+                z: floor.z,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let r: pb::PlaceFurnitureRsp = reply(&h.act(0, &req).await);
+        assert_eq!(r.status, Status::Ok as i32, "at map {id}");
+    }
+    h.quiet().await;
+    call_in(&mut h, 3, COLLAPSE).await;
+    let enter = started(&mut h).await;
+    assert_eq!(enter[0].game_mode_info.unwrap().gameplay_id, clear.0);
 }

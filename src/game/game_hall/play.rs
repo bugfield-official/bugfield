@@ -83,6 +83,7 @@ pub fn start(ctx: &mut Ctx, _req: pb::MpGameStartReq) -> HandlerResult {
         inventory::flush(ctx); // The coin's PackNotice goes before the reply
     }
     let free = room::maps_left(&sub.maps, &maps_beside(ctx, team_id));
+    let free = room::clearest(free, |map| furniture_near(ctx, map));
     let gameplay_id = free[rand::random_range(0..free.len())];
     let map = (ctx.data().game_hall.map(gameplay_id).cloned()).expect("checked at load");
     let mut room = Room::new(map, sub.play_mode, players, unix_ms());
@@ -127,6 +128,13 @@ fn maps_beside(ctx: &Ctx, team_id: u32) -> Vec<u32> {
         .filter(|p| p.ids().iter().any(|&m| ctx.world.location(m) == here))
         .filter_map(|p| p.room.as_ref().map(|r| r.map.gameplay_id))
         .collect()
+}
+
+/// How many pieces of furniture in this plaza may be in the way of a map's floor.
+fn furniture_near(ctx: &Ctx, map: u32) -> usize {
+    let floor = ctx.data().game_hall.map(map).and_then(|m| m.floor);
+    let pieces = ctx.world.pieces_beside(ctx.player.id());
+    floor.map_or(0, |f| pieces.filter(|p| f.is_near(p.at)).count())
 }
 
 /// Whether the leader holds what starting costs (the call-in checks it: "Not enough {0} ({1}

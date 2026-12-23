@@ -278,6 +278,16 @@ pub fn maps_left(maps: &[u32], taken: &[u32]) -> Vec<u32> {
     if free.is_empty() { maps.to_vec() } else { free }
 }
 
+/// The maps with the least in their way: those with nothing, if there are any.
+pub fn clearest(maps: Vec<u32>, in_the_way: impl Fn(u32) -> usize) -> Vec<u32> {
+    let counted: Vec<(usize, u32)> = maps.into_iter().map(|m| (in_the_way(m), m)).collect();
+    let least = counted.iter().map(|(n, _)| *n).min();
+    (counted.into_iter())
+        .filter(|(n, _)| Some(*n) == least)
+        .map(|(_, m)| m)
+        .collect()
+}
+
 /// A room event the server makes.
 pub fn event(kind: Ev, id: i32) -> pb::MpPlayRoomEvent {
     pb::MpPlayRoomEvent {

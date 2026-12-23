@@ -313,6 +313,9 @@ async fn crumble_blocks_count_put_down_and_fallen_through() {
     assert_eq!(mission(&got, kind::BLOCKS_PLACED), None, "not in their own");
     assert_eq!(fall_at(&mut h, 1, 3_000).await, Some(2), "their own block");
     assert_eq!(fall_at(&mut h, 1, 4_000).await, None, "where none stands");
+    h.offline(0).await;
+    let without = fall_at(&mut h, 1, 2_000).await;
+    assert_eq!(without, Some(3), "in the plaza of someone offline");
 }
 
 /// Once the event is over nothing moves its missions.

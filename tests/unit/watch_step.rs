@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use bugfield::game::watch_step::{Around, BLOCK, HEIGHT, Round, Tally, is_block, kind};
+use bugfield::game::watch_step::{BLOCK, HEIGHT, Round, Stood, Tally, is_block, kind};
 use bugfield::gamedata::quests::Condition;
 
 const ME: u32 = 1;
@@ -203,32 +203,42 @@ fn every_color_is_a_crumble_block() {
 const FOOT: (i32, i32, i32) = (1000, 50, -300);
 const TOP: i32 = 50 + HEIGHT;
 
-fn beside_a_block() -> Around {
-    let mut a = Around::default();
-    a.see(1, vec![FOOT], 0);
-    a
+/// A player's steps over a block: whether they fell through it at each (place, ms).
+fn steps(over: &[((i32, i32, i32), i64)]) -> Vec<bool> {
+    let mut stood = Stood::default();
+    (over.iter())
+        .map(|&(at, now)| stood.moved(at, now, [(0, 0, 0), FOOT].into_iter()))
+        .collect()
 }
 
 #[test]
 fn falling_through_a_block_counts_once() {
-    let mut a = beside_a_block();
-    assert!(!a.moved((1020, TOP + 10, -310), 1_000), "on it");
-    assert!(!a.moved((1020, TOP - 20, -310), 1_700), "it gives way");
-    assert!(a.moved((1020, 60, -310), 2_000));
-    assert!(!a.moved((1020, 50, -310), 2_250), "lying there");
+    let fell = steps(&[
+        ((1020, TOP + 10, -310), 1_000), // on it
+        ((1020, TOP - 20, -310), 1_700), // it gives way
+        ((1020, 60, -310), 2_000),
+        ((1020, 50, -310), 2_250), // lying there
+    ]);
+    assert_eq!(fell, [false, false, true, false]);
 }
 
 #[test]
 fn stepping_down_beside_a_block_or_much_later_is_no_fall() {
-    let mut a = beside_a_block();
-    a.moved((1020, TOP, -310), 1_000);
-    assert!(!a.moved((1100, 50, -310), 1_400), "jumped off to the side");
-    let mut a = beside_a_block();
-    a.moved((1020, TOP, -310), 1_000);
-    assert!(
-        !a.moved((1020, 50, -310), 4_100),
-        "that was another way down"
-    );
-    let mut a = beside_a_block();
-    assert!(!a.moved((1020, 50, -310), 1_000), "never stood on it");
+    let on = ((1020, TOP, -310), 1_000);
+    for (then, why) in [
+        (((1100, 50, -310), 1_400), "jumped off to the side"),
+        (((1020, 50, -310), 4_100), "another way down"),
+    ] {
+        assert_eq!(steps(&[on, then]), [false, false], "{why}");
+    }
+    assert_eq!(steps(&[((1020, 50, -310), 1_000)]), [false], "never on it");
+}
+
+#[test]
+fn a_block_taken_away_under_the_player_is_forgotten() {
+    let mut stood = Stood::default();
+    assert!(!stood.moved((1020, TOP, -310), 1_000, [FOOT].into_iter()));
+    assert!(stood.moved((1020, 50, -310), 1_500, std::iter::empty()));
+    assert!(!stood.moved((1020, TOP, -310), 2_000, std::iter::empty()));
+    assert!(!stood.moved((1020, 50, -310), 2_500, std::iter::empty()));
 }

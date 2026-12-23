@@ -58,8 +58,8 @@ pub struct PlayerState {
     /// Learnable actions this player just used: action id -> until when (unix seconds) the
     /// players watching may learn it. Memory only: an offer lasts seconds.
     pub study_offers: HashMap<u32, i64>,
-    /// The Crumble Blocks around them (game::watch_step), as long as they are online.
-    pub crumble_blocks: super::watch_step::Around,
+    /// The Crumble Block they stood on last (game::watch_step), as long as they are online.
+    pub crumble_block: super::watch_step::Stood,
     /// The instrument held and the tune played (game::music). Memory only.
     pub instrument: Option<super::music::Instrument>,
     /// Per player who wrote while this one was away, their newest message (for the login notice).
@@ -126,7 +126,7 @@ impl PlayerState {
             archive: data.archive.into_iter().collect(),
             gacha_pity: data.gacha_pity.into_iter().map(|p| (p.grp, p)).collect(),
             study_offers: HashMap::new(),
-            crumble_blocks: Default::default(),
+            crumble_block: Default::default(),
             instrument: None,
             counters: data.counters.iter().cloned().collect(),
             plaza_inbox: data.plaza_inbox,

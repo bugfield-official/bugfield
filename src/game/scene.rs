@@ -373,7 +373,7 @@ pub fn scene_data_notice(
         ctx.world.set_placed(key, seats);
         let furniture = (data.scene_garden_data.iter())
             .flat_map(|g| g.garden_furniture_info_map.values())
-            .map(|f| (f.furniture_id, f.furniture_item_id));
+            .map(|f| (f.furniture_id, f.into()));
         ctx.world.set_furniture(key, furniture);
         furniture::show(ctx, key, data.scene_garden_data.get_or_insert_default());
     }

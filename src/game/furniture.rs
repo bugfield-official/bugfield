@@ -214,7 +214,7 @@ pub fn place(ctx: &mut Ctx, req: pb::PlaceFurnitureReq) -> HandlerResult {
             .insert(piece.furniture_id, piece);
         garden::save_garden(ctx, garden);
         ctx.world
-            .put_furniture(key, piece.furniture_id, Some(piece.furniture_item_id));
+            .put_furniture(key, piece.furniture_id, Some((&piece).into()));
     } else {
         ctx.world.lend(me, piece);
     }
@@ -231,7 +231,7 @@ pub fn place(ctx: &mut Ctx, req: pb::PlaceFurnitureReq) -> HandlerResult {
         furniture_details_info: Some(piece),
     });
     quests::on(ctx, quests::Event::FurniturePlaced);
-    super::watch_step::placed(ctx);
+    ctx.quests.state_changed(); // How many of a piece stand there (game::watch_step)
     log!(
         ctx.shared.log,
         "furniture-placed",
@@ -348,12 +348,8 @@ pub fn lay_out(ctx: &mut Ctx, pieces: HashMap<i64, pb::FurnitureDetailsInfo>) {
         .filter(|id| !pieces.contains_key(id))
         .copied()
         .collect();
-    ctx.world.set_furniture(
-        key,
-        pieces
-            .values()
-            .map(|p| (p.furniture_id, p.furniture_item_id)),
-    );
+    ctx.world
+        .set_furniture(key, pieces.values().map(|p| (p.furniture_id, p.into())));
     garden.garden_furniture_info_map = pieces;
     garden::save_garden(ctx, garden);
     for id in gone {
