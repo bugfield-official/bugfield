@@ -16,9 +16,9 @@ use super::{
     encounters, fallen, fishing, friend, friend_info, friendship, full_pick, furniture, gacha,
     game_coins, game_hall, gaps, garden, gathering, gear, generic, growth, handbook,
     investigations, items, kill_drops, life, likes, mail, missions, moons, music, new_player,
-    outfit, pets, photos, player, poster_book, poster_stars, presets, profile, quests, redeem,
-    regular_events, rota, scene, shop, sign_in, social, stamina, strengthen, supply_box, temp_pack,
-    tools, turntables, vehicles, visits, wishing, world_level,
+    outfit, pets, photos, player, poster_book, poster_stars, presets, profile, puzzles, quests,
+    redeem, regular_events, rota, scene, shop, sign_in, social, stamina, strengthen, supply_box,
+    temp_pack, tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -143,6 +143,7 @@ routes! {
     AreaLevelUpReq => AreaLevelUpRsp: areas::level_up,
     ChallengeFriendRankReq => ChallengeFriendRankRsp: challenge::friend_rank,
     ChallengeStateUpdateReq => ChallengeStateUpdateRsp: challenge::state_update,
+    RiddleStateUpdateReq => RiddleStateUpdateRsp: puzzles::state_update,
     TreasureBoxOpenReq => TreasureBoxOpenRsp: chests::open,
     TreasureBoxPickupReq => TreasureBoxPickupRsp: chests::pickup,
     TempPackItemDropReq => TempPackItemDropRsp: temp_pack::discard,

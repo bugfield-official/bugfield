@@ -28,16 +28,15 @@
 //! collection of that type holds (`found`), not counted. Counted (`count`, from the events
 //! quests count): field chests opened, scenic spots discovered, area terminals, encounters,
 //! event quests (side quests finished), aberrant fields (dungeons), monsters, gathering by
-//! tool, challenge runs finished (repeats too).
+//! tool, challenge runs finished and puzzles won (repeats too).
 //!
 //! The client asks for the list only at login. Whatever moves after that (a goal counted, a
 //! collectible found, a box condition met by a box bought) goes out as AchieveNotice{achieves},
 //! which updates the client's conditions, the Atlas and its red dot (ConditionSystem registers
 //! AchieveNotice; MoonStoneSystem.OnQuestUpdate re-checks the goals).
 //!
-//! Not built: world puzzles (RiddleStateUpdateReq is not answered); the client's
-//! MoonStone_UnlockPage_ItemCount steps (0/8/16/24/32 bought boxes) are not checked; a widened
-//! exploration bag shows in the client at the next login.
+//! Not built: the client's MoonStone_UnlockPage_ItemCount steps (0/8/16/24/32 bought boxes) are
+//! not checked; a widened exploration bag shows in the client at the next login.
 
 use std::collections::{HashMap, HashSet};
 
@@ -173,6 +172,7 @@ fn goal_kind(ev: Event) -> Option<Goal> {
         Event::Dungeon { .. } => Goal::Dungeon12,
         Event::Kill(_) => Goal::Monster12,
         Event::Challenge(_) => Goal::Challenge12,
+        Event::Puzzle => Goal::Riddle12,
         _ => return None,
     })
 }

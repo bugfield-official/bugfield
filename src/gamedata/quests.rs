@@ -119,6 +119,8 @@ pub mod kind {
     pub const FINISH_DUNGEON: u32 = 116;
     /// A resource dungeon cleared (EMissionType ResourceDungeon).
     pub const FINISH_RESOURCE_DUNGEON: u32 = 117;
+    /// Any world puzzle won.
+    pub const ANY_PUZZLE: u32 = 118;
     /// [star]: characters promoted to it or above (a state).
     pub const CHARACTER_STARS: u32 = 120;
     /// An armor piece put on.

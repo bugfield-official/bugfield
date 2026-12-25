@@ -27,7 +27,7 @@
 
 use prost::Message;
 
-use super::{Ctx, HandlerResult, challenge, inventory, quests, refuse, scene};
+use super::{Ctx, HandlerResult, challenge, inventory, puzzles, quests, refuse, scene};
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::gamedata::areas::Holds;
@@ -105,7 +105,7 @@ fn mission_count(ctx: &Ctx, d: &pb::SceneData, c: &Condition) -> u64 {
         }
         Holds::Scenic => (d.flags.iter()).any(|f| f.battle_id == *id && discovered(f)),
         Holds::Challenge => challenge::has(ctx.player, *id),
-        Holds::Riddle => d.riddles.iter().any(|r| r.riddle_id == *id && r.is_win),
+        Holds::Riddle => puzzles::has(ctx.player, *id),
     };
     (ids.iter().filter(|id| has(id)).count() as u64).min(u64::from(c.count))
 }

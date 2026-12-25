@@ -63,6 +63,8 @@ const LEVEL_30_TWICE: u32 = 80_100_401;
 const STAR_1_TWICE: u32 = 80_100_404;
 /// 153 [109] 1: a purchase paid with Feline Tokens.
 const FELINE_PURCHASE: u32 = 80_100_406;
+/// 118 1: a world puzzle won.
+const PUZZLE: u32 = 80_100_107;
 /// 155 3
 const POSTER_3: u32 = 80_100_501;
 /// 74 1: a chat expression.
@@ -996,4 +998,28 @@ async fn dismantling_counts() {
             (DISMANTLE_ARMOR_1, (1, COMPLETED))
         ])
     );
+}
+
+/// A world puzzle counts once it is won, not when it is given up.
+#[tokio::test]
+async fn a_won_puzzle_counts() {
+    let (srv, player) = fresh_with(|_, _| ()).await;
+    let (mut c, _) = login(srv.gate, &player.0, &player.1).await;
+    assert_eq!(made(&mut c).await[&PUZZLE], (0, IN_PROGRESS));
+    enter_field(&mut c).await;
+    let puzzle = |battle_state: pb::BattleState, is_win| pb::RiddleStateUpdateReq {
+        riddle_id: 100_002,
+        battle_state: battle_state as i32,
+        is_win,
+    };
+    let start = puzzle(pb::BattleState::Start, false);
+    for (end, want) in [
+        (puzzle(pb::BattleState::Fail, false), None),
+        (puzzle(pb::BattleState::Finish, true), Some((1, COMPLETED))),
+    ] {
+        let _: pb::RiddleStateUpdateRsp = ask(&mut c, &start).await;
+        let r: pb::RiddleStateUpdateRsp = ask(&mut c, &end).await;
+        assert_eq!(r.status, Status::Ok as i32);
+        assert_eq!(moved(&mut c).await.get(&PUZZLE).copied(), want);
+    }
 }

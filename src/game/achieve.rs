@@ -23,8 +23,7 @@
 //! Records of System::AchieveGroups: kind 0 a group's OneGroupAchieveInfo, 1 the groups and 2 the
 //! levels claimed.
 //!
-//! Not built: goals counting world puzzles; the treasure book's rewards (they need treasure
-//! digging).
+//! Not built: the treasure book's rewards (they need treasure digging).
 
 use std::collections::BTreeMap;
 

@@ -65,9 +65,9 @@ pub enum Holds {
     FieldDrop,
     /// A whole reward (reward pool id): a tutorial fight's GamePlayReward.
     Reward(u32),
-    /// A challenge's first finish: its reward.
+    /// A challenge's first finish or a puzzle's first win: its reward.
     FirstFinish,
-    /// The gold of the field's drop pool: a repeated challenge.
+    /// The gold of the field's drop pool: a repeated challenge or puzzle.
     FieldGold,
 }
 
@@ -82,8 +82,8 @@ impl Holds {
     }
 }
 
-/// A won fight or a finished challenge drops a chest; the reply carries it. A field drop or a
-/// challenge's chest takes a chest point (game::fatigue).
+/// A won fight, a finished challenge or a won puzzle drops a chest; the reply carries it. A field
+/// drop, a challenge's or a puzzle's chest takes a chest point (game::fatigue).
 pub fn drop_chest(ctx: &mut Ctx, holds: Holds) -> Result<pb::DynamicTreasureBoxBaseData, Refused> {
     if matches!(
         holds,

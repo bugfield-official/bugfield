@@ -141,6 +141,8 @@ pub enum Event {
     Chest(u32),
     /// A field challenge run finished (repeats too), in this scene.
     Challenge(u32),
+    /// A world puzzle won (repeats too).
+    Puzzle,
     /// A collectible found for the first time: its ECollectionType and itself (CollectingReq).
     Collect { kind: u32, item: u32 },
     /// Something gathered with this EGatherType's tool (GatherReq).
@@ -490,6 +492,7 @@ pub(super) fn step(c: &Condition, ev: Event) -> u32 {
         ) => true,
         (kind::EXPLORE_GATHER, Event::Gather { .. }) => true,
         (kind::ANY_ENCOUNTER, Event::Encounter { .. }) => true,
+        (kind::ANY_PUZZLE, Event::Puzzle) => true,
         // "Clear any stage" (the pass), "Find and clear a Challenge Instance" (the seven days).
         (kind::FINISH_DUNGEON, Event::Dungeon { .. }) => true,
         (kind::FINISH_RESOURCE_DUNGEON, Event::Dungeon { mission, .. }) => {

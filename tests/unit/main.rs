@@ -35,6 +35,7 @@ mod photo;
 mod pictures;
 mod plaza;
 mod proto;
+mod puzzles;
 mod request;
 mod rewards;
 mod rota;

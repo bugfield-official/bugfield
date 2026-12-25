@@ -80,6 +80,7 @@ mod poster_stars;
 mod potions;
 mod presets;
 mod profile;
+mod puzzles;
 mod quests;
 mod records;
 mod redeem;

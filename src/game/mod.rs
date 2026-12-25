@@ -85,6 +85,7 @@ pub mod poster_book;
 pub mod poster_stars;
 pub mod presets;
 pub mod profile;
+pub mod puzzles;
 pub mod quests;
 pub mod redeem;
 pub mod regular_events;

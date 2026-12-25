@@ -48,8 +48,11 @@ fn flag(kind: pb::EMissionType, battle_id: u32, state: pb::BattleState) -> pb::F
     }
 }
 
+/// Puzzles won: one of field 1's and one of field 2's, which field 1 does not count.
+const WON: [u32; 2] = [100_002, 602_001];
+
 /// A scene 1 (SceneDataNotice) whose SceneProcessListRsp says 85: 1 scenic spot, 1 collectible,
-/// 64 crystals, 3 data, 2 files, 4 tapes, 4 teleports, 5 areas unlocked, 1 puzzle won (2 not),
+/// 64 crystals, 3 data, 2 files, 4 tapes, 4 teleports, 5 areas unlocked, 1 puzzle won (`WON`),
 /// 3 speed challenges not finished, 8 field battles finished (scene 1 has no battle total).
 fn partly_explored_scene_1() -> pb::SceneData {
     use pb::{BattleState as B, EMissionType as M};
@@ -83,21 +86,6 @@ fn partly_explored_scene_1() -> pb::SceneData {
             .into_iter()
             .chain([1004, 1007, 1008].map(|a| area(a, false)))
             .collect(),
-        riddles: vec![
-            pb::RiddleData {
-                riddle_id: 100_002,
-                is_win: true,
-                ..Default::default()
-            },
-            pb::RiddleData {
-                riddle_id: 100_001,
-                ..Default::default()
-            },
-            pb::RiddleData {
-                riddle_id: 100_003,
-                ..Default::default()
-            },
-        ],
         challenges: (100_001..=100_003)
             .map(|challenge_id| pb::ChallengeData {
                 challenge_id,
@@ -117,7 +105,7 @@ fn a_scene_counts_each_kind_up_to_its_total() {
     let data = game_data();
     let partly = partly_explored_scene_1();
     assert_eq!(
-        explore::process(data, 1, &partly, &[]),
+        explore::process(data, 1, &partly, &[], &WON),
         85,
         "the partly explored scene 1"
     );
@@ -128,7 +116,7 @@ fn a_scene_counts_each_kind_up_to_its_total() {
     // More crystals than the scene has: capped at 266.
     let mut d = partly.clone();
     d.collections[1] = collection(CRYSTALS, CRYSTAL..CRYSTAL + 300);
-    assert_eq!(explore::process(data, 1, &d, &[]), 85 - 64 + 266);
+    assert_eq!(explore::process(data, 1, &d, &[], &WON), 85 - 64 + 266);
 
     // A challenge of the field with a best time counts; the scene data's own challenge runs, not
     // finished, do not, and neither does one of another field. A moon piece collection (type 10)
@@ -139,9 +127,9 @@ fn a_scene_counts_each_kind_up_to_its_total() {
     };
     let mut d = partly.clone();
     d.collections.push(collection(10, 11_000_001..11_000_005));
-    assert_eq!(explore::process(data, 1, &d, &[time(100_001)]), 86);
+    assert_eq!(explore::process(data, 1, &d, &[time(100_001)], &WON), 86);
     assert_eq!(
-        explore::process(data, 1, &d, &[time(100_001), time(102_001)]),
+        explore::process(data, 1, &d, &[time(100_001), time(102_001)], &WON),
         86,
         "102001 is field 2's"
     );
@@ -152,7 +140,7 @@ fn a_scene_counts_each_kind_up_to_its_total() {
         .map(time)
         .collect();
     assert_eq!(
-        explore::process(data, 1, &d, &every),
+        explore::process(data, 1, &d, &every, &WON),
         85 + 12,
         "field 1's 12 challenges, its total"
     );
@@ -164,11 +152,17 @@ fn a_scene_counts_each_kind_up_to_its_total() {
             f.state = pb::BattleState::Start as i32;
         }
     }
-    assert_eq!(explore::process(data, 1, &d, &[]), 84);
+    assert_eq!(explore::process(data, 1, &d, &[], &WON), 84);
 
     // Nothing found, or a scene that counts nothing (no SceneProgress: the music stage 1000).
-    assert_eq!(explore::process(data, 1, &pb::SceneData::default(), &[]), 0);
-    assert_eq!(explore::process(data, 1000, &partly, &[time(100_001)]), 0);
+    assert_eq!(
+        explore::process(data, 1, &pb::SceneData::default(), &[], &[]),
+        0
+    );
+    assert_eq!(
+        explore::process(data, 1000, &partly, &[time(100_001)], &WON),
+        0
+    );
 }
 
 async fn process_list(c: &mut Client) -> Vec<(u32, u32)> {

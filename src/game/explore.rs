@@ -11,13 +11,13 @@
 //!                           the items in that collection (ECollectionType)
 //!   areas                   areas unlocked (AreaData state Unlock)
 //!   speed challenges        the field's challenges with a best time (game::challenge)
-//!   puzzles                 won (RiddleData isWin)
+//!   puzzles                 the field's puzzles won (game::puzzles)
 //! A kind the scene has no total for counts nothing (scene 1's field battles).
 //!
 //! Story quest condition SceneExplore (kind 113, [scene], CountParam in ten-thousandths: 1000 is
 //! 10%) is the same share: ratio().
 
-use super::{PlayerState, challenge};
+use super::{PlayerState, challenge, puzzles};
 use crate::gamedata::GameData;
 use crate::gamedata::scene_progress::kind;
 use crate::proto::pb::{
@@ -55,12 +55,13 @@ fn mission_kind(t: i32) -> Option<u32> {
 }
 
 /// How many of one kind the player has done in the scene: its data shows it, the challenges'
-/// best times (`times`) for challenges.
+/// best times (`times`) for challenges and the won ones (`won`) for puzzles.
 fn done_of(
     data: &GameData,
     scene: u32,
     d: &pb::SceneData,
     times: &[pb::PlayerChallengeInfo],
+    won: &[u32],
     k: u32,
 ) -> usize {
     match k {
@@ -68,7 +69,7 @@ fn done_of(
             .filter(|a| a.area_state == AreaState::Unlock as i32)
             .count(),
         kind::CHALLENGE => challenge::in_field(data, times, scene),
-        kind::RIDDLE => d.riddles.iter().filter(|r| r.is_win).count(),
+        kind::RIDDLE => puzzles::in_field(data, won, scene),
         _ => {
             let items: usize = (d.collections.iter())
                 .filter(|c| collection_kind(c.r#type) == Some(k))
@@ -85,15 +86,16 @@ fn done_of(
 }
 
 /// The scene's `process`: over its kinds, what is done up to each kind's total. `times` are
-/// the player's challenge best times (game::challenge).
+/// the player's challenge best times (game::challenge), `won` their puzzles (game::puzzles).
 pub fn process(
     data: &GameData,
     scene: u32,
     d: &pb::SceneData,
     times: &[pb::PlayerChallengeInfo],
+    won: &[u32],
 ) -> u32 {
     (data.scene_progress.of(scene).iter())
-        .map(|&(k, total)| (done_of(data, scene, d, times, k) as u32).min(total))
+        .map(|&(k, total)| (done_of(data, scene, d, times, won, k) as u32).min(total))
         .sum()
 }
 
@@ -102,8 +104,8 @@ pub fn process(
 pub fn done(data: &GameData, p: &PlayerState, scene: u32) -> u32 {
     let Some(row) = p.scene(scene) else { return 0 };
     let d = prost::Message::decode(row.data.as_slice()).unwrap_or_default();
-    row.process
-        .max(process(data, scene, &d, &challenge::best_times(p)))
+    let (times, won) = (challenge::best_times(p), puzzles::won(p));
+    row.process.max(process(data, scene, &d, &times, &won))
 }
 
 /// The share of a scene explored, in ten-thousandths (SceneExplore's CountParam): 10000 is all.

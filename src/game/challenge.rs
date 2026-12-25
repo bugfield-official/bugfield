@@ -28,7 +28,9 @@
 use std::collections::BTreeMap;
 
 use super::periods::{Period, PeriodCount};
-use super::{Ctx, Game, HandlerResult, PlayerState, chests, friend, quests, refuse, scene};
+use super::{
+    Ctx, Game, HandlerResult, PlayerState, Refused, chests, friend, quests, refuse, scene,
+};
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::log;
@@ -150,6 +152,22 @@ pub fn state_update(ctx: &mut Ctx, req: pb::ChallengeStateUpdateReq) -> HandlerR
     finish(ctx, id, scene, req.use_time)
 }
 
+/// The chest a finished challenge or won puzzle drops: the first time its reward, on a repeat the
+/// field's gold, or none once the day's chests, which both share, are dropped.
+pub(super) fn chest(
+    ctx: &mut Ctx,
+    first: bool,
+) -> Result<Option<pb::DynamicTreasureBoxBaseData>, Refused> {
+    if first {
+        return chests::drop_chest(ctx, chests::Holds::FirstFinish).map(Some);
+    }
+    if CHESTS.get(ctx) >= ctx.data().challenges.chests_a_day {
+        return Ok(None);
+    }
+    CHESTS.add(ctx, 1);
+    chests::drop_chest(ctx, chests::Holds::FieldGold).map(Some)
+}
+
 /// A finished run: the best time kept, the chest dropped, and on a first finish what counts it
 /// moved.
 fn finish(ctx: &mut Ctx, id: u32, scene: u32, use_time: u32) -> HandlerResult {
@@ -162,14 +180,7 @@ fn finish(ctx: &mut Ctx, id: u32, scene: u32, use_time: u32) -> HandlerResult {
         ctx.player
             .put_record(System::Challenges, BEST, id.into(), &info, &mut ctx.uow);
     }
-    let chest = match before {
-        None => Some(chests::drop_chest(ctx, chests::Holds::FirstFinish)?),
-        Some(_) if CHESTS.get(ctx) < ctx.data().challenges.chests_a_day => {
-            CHESTS.add(ctx, 1);
-            Some(chests::drop_chest(ctx, chests::Holds::FieldGold)?)
-        }
-        Some(_) => None,
-    };
+    let chest = chest(ctx, before.is_none())?;
     ctx.reply(&pb::ChallengeStateUpdateRsp {
         status: Status::Ok as i32,
         challenge_data: Some(shown(ctx, id, BattleState::Finish)),

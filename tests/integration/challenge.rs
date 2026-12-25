@@ -59,7 +59,7 @@ async fn update(
 }
 
 /// A whole run: started, then finished in `ms`; the finish's reply.
-async fn run(c: &mut Client, challenge_id: u32, ms: u32) -> pb::ChallengeStateUpdateRsp {
+pub async fn run(c: &mut Client, challenge_id: u32, ms: u32) -> pb::ChallengeStateUpdateRsp {
     let r = update(c, challenge_id, BattleState::Start, 0).await;
     assert_eq!(r.status, Status::Ok as i32, "start {challenge_id}");
     let r = update(c, challenge_id, BattleState::Finish, ms).await;
@@ -112,7 +112,7 @@ fn best(db: &Db, player_id: u32, challenge_id: u32, use_time: u32) {
 }
 
 /// A scene's data stored for a player (in `server_with`'s prepare).
-fn scene(db: &Db, player_id: u32, data: pb::SceneData) {
+pub fn scene(db: &Db, player_id: u32, data: pb::SceneData) {
     let row = SceneRow {
         scene_id: data.scene_id,
         process: 0,
@@ -124,7 +124,7 @@ fn scene(db: &Db, player_id: u32, data: pb::SceneData) {
     db.put_scene(player_id, &row).unwrap();
 }
 
-async fn process(c: &mut Client, scene_id: u32) -> u32 {
+pub async fn process(c: &mut Client, scene_id: u32) -> u32 {
     c.send(&pb::SceneProcessListReq {}).await;
     let r = reply_named(c, "SceneProcessListRsp")
         .await
@@ -288,7 +288,7 @@ async fn run_frames(c: &mut Client, challenge_id: u32, ms: u32) -> Vec<Frame> {
 }
 
 /// The chest rate a PlayerTiredDropNotice among the frames told, if one did.
-fn rate_told(frames: &[Frame]) -> Option<u32> {
+pub fn rate_told(frames: &[Frame]) -> Option<u32> {
     (frames.iter().find(|f| f.name == "PlayerTiredDropNotice")).map(|f| {
         f.msg::<pb::PlayerTiredDropNotice>()
             .drop_rate_info
@@ -298,7 +298,7 @@ fn rate_told(frames: &[Frame]) -> Option<u32> {
 }
 
 /// A chest's contents as (item, count).
-fn contents(opened: &pb::TreasureBoxOpenRsp) -> Vec<(u32, i64)> {
+pub fn contents(opened: &pb::TreasureBoxOpenRsp) -> Vec<(u32, i64)> {
     (opened.items.iter())
         .filter_map(|d| d.main_item.as_ref())
         .filter_map(|i| match &i.item {
@@ -309,7 +309,7 @@ fn contents(opened: &pb::TreasureBoxOpenRsp) -> Vec<(u32, i64)> {
 }
 
 /// Settings whose game day refills no points, so a test sets them itself.
-fn no_refill() -> Settings {
+pub fn no_refill() -> Settings {
     Settings {
         fatigue: FatigueSettings {
             daily_chest_points: 0,

@@ -23,7 +23,8 @@ use prost::Message;
 use super::world::{ChannelKey, Join, Member};
 use super::{
     Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore, fallen,
-    fireworks, furniture, likes, music, quests, refuse, temp_pack, vehicles, visits, weather,
+    fireworks, furniture, likes, music, puzzles, quests, refuse, temp_pack, vehicles, visits,
+    weather,
 };
 use crate::gamedata::spawns::Spot;
 use crate::gamedata::{GameData, PLAZA, TUTORIAL};
@@ -403,6 +404,7 @@ pub fn scene_data_notice(
     chests::refresh(&mut data, unix_ms());
     quests::show_flags(ctx.player, ctx.data(), scene_id, &mut data.flag_ids);
     data.challenges = challenge::scene_list(ctx.player);
+    data.riddles = puzzles::scene_list(ctx.player);
     data.m_p_beacons = super::game_hall::beacons_in(ctx, scene_id, channel_id);
     data.players = std::iter::once(me).chain(others).collect();
     pb::SceneDataNotice {
@@ -818,7 +820,8 @@ pub fn update_data(ctx: &mut Ctx, scene_id: u32, f: impl FnOnce(&mut pb::SceneDa
     let mut data = pb::SceneData::decode(row.data.as_slice()).unwrap_or_default();
     f(&mut data);
     let times = challenge::best_times(ctx.player);
-    let now = explore::process(ctx.data(), scene_id, &data, &times);
+    let puzzles = puzzles::won(ctx.player);
+    let now = explore::process(ctx.data(), scene_id, &data, &times, &puzzles);
     let more = now > row.process;
     if more {
         row.process = now;

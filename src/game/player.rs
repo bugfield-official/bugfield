@@ -436,6 +436,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     super::quests::open_doors(ctx); // The fields' doors that past events' quests hold shut
     super::attachments::owed(ctx)?; // Weapon attachments quests finished before should have given
     super::challenge::owed(ctx); // Challenge times an imported account kept in its scenes
+    super::puzzles::owed(ctx); // Puzzles won there, likewise
     super::poster_book::owed(ctx); // Catalog entries of posters had before it was kept
     super::world_level::owed(ctx); // The world-level goals as they stand, untold
     super::stamina::refill_energy(ctx)?; // The game: energy fully recovers daily

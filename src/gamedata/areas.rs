@@ -95,6 +95,8 @@ pub struct AreaMissions {
     holds: HashMap<(u32, Holds), HashSet<u32>>,
     /// Collectible -> the area holding it.
     area_of_collectible: HashMap<u32, u32>,
+    /// Puzzle -> the area holding it.
+    area_of_puzzle: HashMap<u32, u32>,
     /// The missions' conditions.
     pub conditions: HashMap<u32, Condition>,
 }
@@ -130,10 +132,14 @@ impl AreaMissions {
                 }
             }
         }
-        let area_of_collectible = (holds.iter())
-            .filter(|((_, what), _)| matches!(what, Holds::Collection(_)))
-            .flat_map(|((area, _), ids)| ids.iter().map(|id| (*id, *area)))
-            .collect();
+        let area_of = |held: fn(&Holds) -> bool| -> HashMap<u32, u32> {
+            (holds.iter())
+                .filter(|((_, what), _)| held(what))
+                .flat_map(|((area, _), ids)| ids.iter().map(|id| (*id, *area)))
+                .collect()
+        };
+        let area_of_collectible = area_of(|what| matches!(what, Holds::Collection(_)));
+        let area_of_puzzle = area_of(|what| *what == Holds::Riddle);
         let used: HashSet<u32> = pools.values().flatten().copied().collect();
         let conditions = load_conditions(dir, &used)?;
         Ok(Self {
@@ -141,6 +147,7 @@ impl AreaMissions {
             pools,
             holds,
             area_of_collectible,
+            area_of_puzzle,
             conditions,
         })
     }
@@ -153,6 +160,11 @@ impl AreaMissions {
     /// The area holding a collectible (none for one outside every area, as the plaza's).
     pub fn area_of_collectible(&self, item_id: u32) -> Option<u32> {
         self.area_of_collectible.get(&item_id).copied()
+    }
+
+    /// The area holding a puzzle; every puzzle is in one.
+    pub fn area_of_puzzle(&self, id: u32) -> Option<u32> {
+        self.area_of_puzzle.get(&id).copied()
     }
 
     pub fn has_area(&self, area_id: u32) -> bool {
