@@ -1,9 +1,9 @@
 //! A field's areas and their terminals: opening an area, its missions and its levels.
 //!
 //!   AreaUnlockReq{areaId}      -> {area}: logging in at an area's terminal opens it (AreaState
-//!                                 Unlock) in the scene whose Area row lists it; an area already
-//!                                 open is answered as it is; no such area CFG_NOT_FOUND; the
-//!                                 player in another scene BAD_REQ, open or not.
+//!                                 Unlock) in the scene whose Area row lists it. Refused: no such
+//!                                 area CFG_NOT_FOUND; the player in another scene BAD_REQ, open
+//!                                 or not; an area already open AREA_ALREADY_UNLOCK.
 //!   AreaCloseReq{areaId}       -> {area as it is (closed, level 1, if not listed)}: the
 //!                                 client's approach to a closed area's terminal; no such area
 //!                                 or another scene's BAD_REQ.
@@ -136,8 +136,13 @@ pub fn unlock(ctx: &mut Ctx, req: pb::AreaUnlockReq) -> HandlerResult {
         Status::BadReq,
         "area {id} is in scene {scene_id}, the player in {here}"
     );
+    let open = |a: &pb::AreaData| a.area_id == id && a.area_state == AreaState::Unlock as i32;
+    ensure!(
+        !scene_data(ctx, scene_id).areas.iter().any(open),
+        Status::AreaAlreadyUnlock,
+        "area {id} is open"
+    );
     let mut area = pb::AreaData::default();
-    let mut opened = false;
     scene::update_data(ctx, scene_id, |d| {
         let i = match d.areas.iter().position(|a| a.area_id == id) {
             Some(i) => i,
@@ -150,23 +155,17 @@ pub fn unlock(ctx: &mut Ctx, req: pb::AreaUnlockReq) -> HandlerResult {
                 d.areas.len() - 1
             }
         };
-        let a = &mut d.areas[i];
-        if a.area_state != AreaState::Unlock as i32 {
-            a.area_state = AreaState::Unlock as i32;
-            opened = true;
-        }
-        area = a.clone();
+        d.areas[i].area_state = AreaState::Unlock as i32;
+        area = d.areas[i].clone();
     });
-    if opened {
-        log!(
-            ctx.shared.log,
-            "area-unlocked",
-            player = ctx.player.id(),
-            scene = scene_id,
-            area = id
-        );
-        quests::on(ctx, quests::Event::AreaUnlock(scene_id));
-    }
+    log!(
+        ctx.shared.log,
+        "area-unlocked",
+        player = ctx.player.id(),
+        scene = scene_id,
+        area = id
+    );
+    quests::on(ctx, quests::Event::AreaUnlock(scene_id));
     dress(ctx.data(), &mut area);
     ctx.reply(&pb::AreaUnlockRsp {
         status: Status::Ok as i32,

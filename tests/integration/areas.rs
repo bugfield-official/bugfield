@@ -118,6 +118,11 @@ async fn the_scene_data_lists_open_areas_only() {
         .await
         .msg::<pb::AreaUnlockRsp>();
     assert_eq!(r.status, Status::Ok as i32);
+    c.send(&pb::AreaUnlockReq { area_id: 1004 }).await;
+    let again = next_named(&mut c, "AreaUnlockRsp").await;
+    let again = again.msg::<pb::AreaUnlockRsp>();
+    let refused = Status::AreaAlreadyUnlock as i32;
+    assert_eq!((again.status, again.area), (refused, None), "open already");
     drop(c);
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
     assert_eq!(
@@ -429,7 +434,11 @@ async fn a_terminal_opens_its_area() {
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
     for (area, status, state) in [
         (101, Status::Ok, pb::area_data::AreaState::Unlock), // The tutorial field's
-        (101, Status::Ok, pb::area_data::AreaState::Unlock), // Again: as it is
+        (
+            101, // Again
+            Status::AreaAlreadyUnlock,
+            pb::area_data::AreaState::Unlock,
+        ),
         (AREA, Status::BadReq, pb::area_data::AreaState::Close), // Garden's, from the tutorial
         (
             999_999,

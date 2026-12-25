@@ -209,7 +209,7 @@ pub fn collection_reward(ctx: &mut Ctx, req: pb::CollectionRewardReq) -> Handler
     );
     ensure!(
         status != RewardStatus::Reward as i32,
-        Status::BadReq,
+        Status::CollectionAlreadyRewarded,
         "collection item {id}: reward already taken"
     );
     let items = match c.reward {

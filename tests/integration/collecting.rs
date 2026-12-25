@@ -159,7 +159,7 @@ async fn rewards_are_claimed_once_in_the_items_own_scene() {
         assert_eq!((d.item_id, d.status), (id, reward));
         assert_eq!(
             claim(&mut c, id).await.status,
-            Status::BadReq as i32,
+            Status::CollectionAlreadyRewarded as i32,
             "{id} once"
         );
     }
