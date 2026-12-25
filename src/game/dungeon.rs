@@ -3,7 +3,12 @@
 //!   DungeonEnterReq (team, dungeon, the field spot it is entered from) -> DungeonEnterRsp: the
 //!     team as others see it (SceneTeam, each member placed at the level's spawn point:
 //!     gamedata::spawns) and the player's record for the dungeon (DungeonData), updated: one
-//!     more entry, that team, the time, the field spot.
+//!     more entry, that team, the time, the field spot. A team larger than the dungeon takes is
+//!     DUNGEON_TEAM_FULL, one without a leader or with a character twice DUNGEON_TEAM_ERROR.
+//!   DungeonRepeatEnterReq (team: "Challenge Again", asked from within the dungeon) ->
+//!     DungeonRepeatEnterRsp: the same dungeon from its start, as entering it does; what the
+//!     run before still held is handed over as on leaving, the field spot stays. Outside a
+//!     dungeon PLAYER_NOT_IN_DUNGEON.
 //!   DungeonExitReq -> DungeonExitRsp (the field's scene id), then the field entry
 //!     (scene::enter) at the spot the dungeon was entered from.
 //! While in a dungeon the client's position updates are dungeon coordinates; they are not kept
@@ -248,33 +253,75 @@ pub fn new_events(ctx: &mut Ctx) {
     }
 }
 
+/// Where in the field a dungeon was entered from: position and rotation.
+type Spot = (Option<pb::Vector3>, Option<pb::Vector3>);
+
+/// What a run starts with, as both ways into a dungeon tell it.
+struct Started {
+    team: pb::SceneTeam,
+    data: pb::DungeonData,
+    chests: Vec<pb::TreasureBoxData>,
+}
+
 pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
     let team = [req.char1, req.char2, req.char3];
-    let Some(dungeon) = ctx.data().dungeons.get(&req.dungeon_id).cloned() else {
-        return refuse(
-            Status::CfgNotFound,
-            format!("no dungeon {}", req.dungeon_id),
-        );
+    let run = start(ctx, req.dungeon_id, team, Some((req.pos, req.rot)))?;
+    ctx.reply(&pb::DungeonEnterRsp {
+        status: Status::Ok as i32,
+        team: Some(run.team),
+        dungeon_data: Some(run.data),
+        treasure_boxes: run.chests,
+        ..Default::default()
+    });
+    Ok(())
+}
+
+pub fn enter_again(ctx: &mut Ctx, req: pb::DungeonRepeatEnterReq) -> HandlerResult {
+    let here = ctx.session.dungeon_id;
+    ensure!(here != 0, Status::PlayerNotInDungeon, "not in a dungeon");
+    let run = start(ctx, here, [req.char1, req.char2, req.char3], None)?;
+    ctx.reply(&pb::DungeonRepeatEnterRsp {
+        status: Status::Ok as i32,
+        team: Some(run.team),
+        dungeon_data: Some(run.data),
+        treasure_boxes: run.chests,
+        ..Default::default()
+    });
+    Ok(())
+}
+
+/// A new run of a dungeon, from the field (`from`) or from within the dungeon: the field spot
+/// kept then is the one the player first came from.
+fn start(
+    ctx: &mut Ctx,
+    dungeon_id: u32,
+    team: [u32; 3],
+    from: Option<Spot>,
+) -> Result<Started, super::Refused> {
+    let Some(dungeon) = ctx.data().dungeons.get(&dungeon_id).cloned() else {
+        return refuse(Status::CfgNotFound, format!("no dungeon {dungeon_id}"));
     };
     let (max_chars, level) = (dungeon.max_chars, dungeon.scene_id);
     check_unlocked(ctx, &dungeon)?;
-    character::check_team(ctx.player, team, max_chars)?;
-    hand_over_left(ctx)?; // A run left without DungeonExitReq
+    character::check_team(ctx.player, team, max_chars, Status::DungeonTeamError)?;
+    hand_over_left(ctx)?; // A run left without DungeonExitReq, or ended by this one
     start_over(ctx, &dungeon);
     // A multiplier asked for counts for this entry only, and only for its own stage.
     let asked = ctx.session.dungeon_times.take();
     ctx.session.dungeon_run.times = asked
-        .filter(|t| t.dungeon_id == req.dungeon_id)
+        .filter(|t| t.dungeon_id == dungeon_id)
         .map(|t| t.times);
     scene::save_position(ctx); // The field spot, before dungeon updates start
-    let mut d = ctx.player.dungeon(req.dungeon_id);
+    let mut d = ctx.player.dungeon(dungeon_id);
+    let again = from.is_none();
+    if let Some(spot) = from {
+        (d.pos, d.rot) = spot;
+    }
     d.enter_times += 1;
     (d.char1, d.char2, d.char3) = (team[0], team[1], team[2]);
     d.last_enter_time = unix_now();
-    d.pos = req.pos;
-    d.rot = req.rot;
     ctx.player.put_dungeon(d.clone(), &mut ctx.uow);
-    ctx.session.dungeon_id = req.dungeon_id;
+    ctx.session.dungeon_id = dungeon_id;
     ctx.session.snowmen = None;
     ctx.session.moves += 1;
     (ctx.session.run_started_ms, ctx.session.run_ms) = (None, None);
@@ -282,23 +329,20 @@ pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
     ctx.world.leave(ctx.player.id());
     let mut scene_team = character::scene_team(ctx.player, ctx.data(), &team, None, None);
     place_team(ctx.data(), &mut scene_team, level);
-    let rsp = pb::DungeonEnterRsp {
-        status: Status::Ok as i32,
-        team: Some(scene_team),
-        dungeon_data: Some(d.clone()),
-        treasure_boxes: chests_of(ctx, &dungeon),
-        ..Default::default()
-    };
-    ctx.reply(&rsp);
     log!(
         ctx.shared.log,
         "dungeon-enter",
         player = ctx.player.id(),
-        dungeon = req.dungeon_id,
+        dungeon = dungeon_id,
         team = team,
-        times = d.enter_times
+        times = d.enter_times,
+        again = again
     );
-    Ok(())
+    Ok(Started {
+        team: scene_team,
+        data: d,
+        chests: chests_of(ctx, &dungeon),
+    })
 }
 
 /// Each member of a team at its slot of the level's spawn point (gamedata::spawns), if known.

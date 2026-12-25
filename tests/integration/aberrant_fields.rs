@@ -503,3 +503,34 @@ async fn leaving_for_the_plaza_mails_the_leftovers_at_once() {
     assert!(left.iter().any(|f| f.name == "DungeonExitRsp"));
     assert_eq!(mailed(&left), [ids(&shown.items)], "chest 0 only");
 }
+
+/// "Challenge Again" in an Aberrant Field: its boss chest is back once the boss is beaten again,
+/// an opened chest stays open, and what one still showed is mailed home as on leaving.
+#[tokio::test]
+async fn a_field_challenged_again_brings_back_its_boss_chest_alone() {
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    enter(&mut c, FIELD).await;
+    open(&mut c, 0).await;
+    pick_up(&mut c, 0, -1).await;
+    finish(&mut c).await;
+    assert_eq!(open(&mut c, BOSS).await.status, Status::Ok as i32);
+    c.send(&pb::DungeonRepeatEnterReq {
+        char1: CHAR,
+        ..Default::default()
+    })
+    .await;
+    let r: pb::DungeonRepeatEnterRsp = reply_named(&mut c, "DungeonRepeatEnterRsp").await.msg();
+    assert_eq!(r.status, Status::Ok as i32);
+    let opened = pb::TreasureBoxState::Open as i32;
+    let open_ones: Vec<u32> = (r.treasure_boxes.iter())
+        .filter(|b| b.state == opened)
+        .map(|b| b.index)
+        .collect();
+    assert_eq!(open_ones, [0]);
+    let not_beaten = Status::DungeonCantReward as i32;
+    assert_eq!(open(&mut c, BOSS).await.status, not_beaten);
+    finish(&mut c).await;
+    assert_eq!(open(&mut c, BOSS).await.status, Status::Ok as i32);
+}

@@ -18,18 +18,24 @@ use crate::proto::Status;
 use crate::proto::pb::{self, EBagItemTag, SceneActionType, item_info::Item as Kind};
 use crate::store::Vec3;
 
-/// Why these character ids are not a team the player can field, if they are not.
-pub fn check_team(player: &PlayerState, team: [u32; 3], max_size: usize) -> HandlerResult {
+/// Why these character ids are not a team the player can field, if they are not. `wrong`: the
+/// status of a team without a leader, or with a character twice.
+pub fn check_team(
+    player: &PlayerState,
+    team: [u32; 3],
+    max_size: usize,
+    wrong: Status,
+) -> HandlerResult {
     let chosen: Vec<u32> = team.iter().copied().filter(|c| *c != 0).collect();
-    ensure!(team[0] != 0, Status::BadReq, "no leader");
+    ensure!(team[0] != 0, wrong, "no leader");
     ensure!(
         chosen.iter().collect::<HashSet<_>>().len() == chosen.len(),
-        Status::BadReq,
+        wrong,
         "a character twice"
     );
     ensure!(
         chosen.len() <= max_size,
-        Status::BadReq,
+        Status::DungeonTeamFull,
         "more than {max_size} characters"
     );
     let missing: Vec<u32> = chosen
@@ -56,7 +62,7 @@ pub fn gather_weapon_id(player: &PlayerState, data: &GameData, instance_id: u32)
 
 pub fn update_team(ctx: &mut Ctx, req: pb::UpdateTeamReq) -> HandlerResult {
     let team = [req.char1, req.char2, req.char3];
-    check_team(ctx.player, team, 3)?;
+    check_team(ctx.player, team, 3, Status::BadReq)?;
     // The client asks to recall a placed character before it leads ("placed in Rota Plaza").
     ensure!(
         !super::garden::is_placed(ctx.player, team[0]),

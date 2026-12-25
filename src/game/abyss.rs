@@ -178,7 +178,8 @@ pub fn update_team(ctx: &mut Ctx, req: pb::AbyssTeamUpdateReq) -> HandlerResult 
     );
     let team = req.abyss_team.unwrap_or_default();
     let max = ctx.data().dungeons.get(&dungeon).map_or(3, |d| d.max_chars);
-    character::check_team(ctx.player, [team.char1, team.char2, team.char3], max)?;
+    let chosen = [team.char1, team.char2, team.char3];
+    character::check_team(ctx.player, chosen, max, Status::DungeonTeamError)?;
     let tier = tier_of(req.bonus_type);
     let mut info = load(ctx);
     ensure!(

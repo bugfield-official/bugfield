@@ -1,6 +1,8 @@
 use bugfield::proto::{Status, pb};
 
-use crate::common::{CHAR, OUTFIT, SECOND, login, next_named, open_dungeon, server};
+use crate::common::{
+    CHAR, Client, OUTFIT, SECOND, login, next_named, open_dungeon, reply_named, server,
+};
 
 fn v(x: i32, y: i32, z: i32) -> Option<pb::Vector3> {
     Some(pb::Vector3 {
@@ -34,7 +36,9 @@ async fn a_dungeon_uses_the_chosen_team_and_returns_to_the_entry_spot() {
     for (req, want) in [
         (enter(12_345_678, CHAR, 0), Status::CfgNotFound),
         (enter(trio, CHAR, 999_999), Status::CharNotExist),
-        (enter(solo, CHAR, SECOND), Status::BadReq),
+        (enter(solo, CHAR, SECOND), Status::DungeonTeamFull),
+        (enter(trio, CHAR, CHAR), Status::DungeonTeamError), // The same one twice
+        (enter(trio, 0, CHAR), Status::DungeonTeamError),    // No leader
     ] {
         c.send(&req).await;
         assert_eq!(
@@ -235,4 +239,101 @@ async fn a_team_enters_at_the_levels_spawn_point() {
         assert_eq!(c.rot, v(0, 4520, 0), "{} faces the leader's way", c.char_id);
     }
     assert_eq!(team.char3, None, "a two-character team");
+}
+
+async fn again(c: &mut Client, team: [u32; 3]) -> pb::DungeonRepeatEnterRsp {
+    let [char1, char2, char3] = team;
+    c.send(&pb::DungeonRepeatEnterReq {
+        char1,
+        char2,
+        char3,
+    })
+    .await;
+    reply_named(c, "DungeonRepeatEnterRsp").await.msg()
+}
+
+/// "Challenge Again" from within a dungeon: the same dungeon from its start with the team now
+/// chosen, one more entry; leaving it leads back to the field spot of the first entry.
+#[tokio::test]
+async fn a_dungeon_is_challenged_again_from_within() {
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let trio = open_dungeon(|d| d.max_chars == 3).id;
+    let (mut c, _) = login(srv.gate, p, token).await;
+    c.send(&pb::ChangeSceneChannelReq {
+        scene_id: 1,
+        pos: v(10, 20, 30),
+        ..Default::default()
+    })
+    .await;
+    c.recv(4).await;
+    let outside = Status::PlayerNotInDungeon as i32;
+    assert_eq!(again(&mut c, [CHAR, 0, 0]).await.status, outside);
+    c.send(&pb::DungeonEnterReq {
+        dungeon_id: trio,
+        char1: CHAR,
+        pos: v(500, 60, 700),
+        rot: v(0, 9000, 0),
+        ..Default::default()
+    })
+    .await;
+    let first: pb::DungeonEnterRsp = reply_named(&mut c, "DungeonEnterRsp").await.msg();
+    assert_eq!(first.status, Status::Ok as i32);
+    let first = first.dungeon_data.unwrap();
+    // Refused: the run goes on, no entry counted.
+    for (team, want) in [
+        ([0, CHAR, 0], Status::DungeonTeamError),
+        ([CHAR, SECOND, CHAR], Status::DungeonTeamError),
+        ([CHAR, 999_999, 0], Status::CharNotExist),
+    ] {
+        assert_eq!(again(&mut c, team).await.status, want as i32, "{team:?}");
+    }
+    for entries in 2..=3 {
+        let r = again(&mut c, [SECOND, CHAR, 0]).await;
+        assert_eq!(r.status, Status::Ok as i32);
+        let team = r.team.unwrap();
+        assert_eq!(team.char1.unwrap().char_id, SECOND);
+        assert_eq!(team.char2.unwrap().char_id, CHAR);
+        assert!(team.char3.is_none());
+        let d = r.dungeon_data.unwrap();
+        assert_eq!((d.dungeon_id, d.enter_times), (trio, entries));
+        assert_eq!((d.char1, d.char2, d.char3), (SECOND, CHAR, 0));
+        assert_eq!((d.pos, d.rot), (first.pos, first.rot), "the field spot");
+    }
+    c.send(&pb::DungeonExitReq::default()).await;
+    let left: pb::DungeonExitRsp = reply_named(&mut c, "DungeonExitRsp").await.msg();
+    assert_eq!(left.scene_id, 1);
+    let scene: pb::SceneDataNotice = next_named(&mut c, "SceneDataNotice").await.msg();
+    let me = scene
+        .data
+        .unwrap()
+        .players
+        .remove(0)
+        .team
+        .unwrap()
+        .char1
+        .unwrap();
+    let at = me.pos.unwrap();
+    assert_eq!((at.x, at.z), (500, 700), "back where it was entered first");
+    assert_eq!(again(&mut c, [CHAR, 0, 0]).await.status, outside, "left");
+}
+
+/// A dungeon for one takes no second character when challenged again either.
+#[tokio::test]
+async fn a_dungeon_for_one_is_challenged_again_by_one() {
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let solo = open_dungeon(|d| d.max_chars == 1).id;
+    let (mut c, _) = login(srv.gate, p, token).await;
+    c.send(&pb::DungeonEnterReq {
+        dungeon_id: solo,
+        char1: CHAR,
+        ..Default::default()
+    })
+    .await;
+    reply_named(&mut c, "DungeonEnterRsp").await;
+    let full = again(&mut c, [CHAR, SECOND, 0]).await;
+    assert_eq!(full.status, Status::DungeonTeamFull as i32);
+    let r = again(&mut c, [SECOND, 0, 0]).await;
+    assert_eq!(r.status, Status::Ok as i32);
 }

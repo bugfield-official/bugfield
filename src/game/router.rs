@@ -101,6 +101,7 @@ routes! {
     PhotoShareCopyFashionDyeReq => PhotoShareCopyFashionDyeRsp: photos::copy_dye,
     ReportReq => ReportRsp: photos::report,
     DungeonEnterReq => DungeonEnterRsp: dungeon::enter,
+    DungeonRepeatEnterReq => DungeonRepeatEnterRsp: dungeon::enter_again,
     DungeonExitReq => DungeonExitRsp: dungeon::exit,
     SupplyBoxInfoReq => SupplyBoxInfoRsp: supply_box::info,
     SupplyBoxRewardReq => SupplyBoxRewardRsp: supply_box::reward,

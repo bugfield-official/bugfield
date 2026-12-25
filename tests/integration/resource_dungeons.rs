@@ -905,3 +905,57 @@ async fn times_asked_are_forgotten_with_the_session() {
     let (_, left) = clear_and_open(&mut c, DRILLS_1).await;
     assert_eq!(left, 200 - COST, "a new session's run counts once");
 }
+
+/// "Challenge Again": the new run's box waits for its own win and costs its own Stamina; what
+/// the paid box of the run before still showed goes into the bag, an unpaid one is gone.
+#[tokio::test]
+async fn a_stage_challenged_again_is_a_run_of_its_own() {
+    let (srv, players) = server_with(&["a"], |db, p| give(db, p[0].player_id, STAMINA, 500)).await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    let not_won = Status::DungeonCantReward as i32;
+    let again = pb::DungeonRepeatEnterReq {
+        char1: CHAR,
+        ..Default::default()
+    };
+    // Paid and left in the box.
+    clear(&mut c, DRILLS_1).await;
+    next_named(&mut c, "DungeonOpenFinalBoxNotice").await;
+    let books = num(&open_box(&mut c).await.items, EXP_BOOK);
+    assert!(books > 0);
+    next_named(&mut c, "PackNotice").await; // The cost
+    c.send(&again).await;
+    let mut boxes = vec![];
+    let mut bag = None;
+    while boxes.is_empty() || bag.is_none() {
+        let f = c.recv_one().await;
+        match f.name {
+            "DungeonRepeatEnterRsp" => {
+                let r: pb::DungeonRepeatEnterRsp = f.msg();
+                assert_eq!(r.status, Status::Ok as i32);
+                boxes = r.treasure_boxes;
+            }
+            "PackNotice" => bag = Some(f.msg::<pb::PackNotice>()),
+            _ => {}
+        }
+    }
+    assert_eq!(held_in(&bag.unwrap(), EXP_BOOK), books, "handed over");
+    let open = pb::TreasureBoxState::Open as i32;
+    assert!(boxes.iter().all(|b| b.state != open), "{boxes:?}");
+    assert_eq!(open_box(&mut c).await.status, not_won);
+    // Won, not paid, and challenged again: that box is gone. Asked for twice the rewards, the
+    // run started from within counts twice.
+    c.send(&pb::DungeonFinishReq::default()).await;
+    next_named(&mut c, "DungeonOpenFinalBoxNotice").await;
+    let asked = times(&mut c, &[i64::from(DRILLS_1), 2]).await;
+    assert_eq!(asked, Status::Ok as i32);
+    c.send(&again).await;
+    let r: pb::DungeonRepeatEnterRsp = reply_named(&mut c, "DungeonRepeatEnterRsp").await.msg();
+    assert_eq!(r.dungeon_data.unwrap().enter_times, 3);
+    assert_eq!(open_box(&mut c).await.status, not_won);
+    c.send(&pb::DungeonFinishReq::default()).await;
+    next_named(&mut c, "DungeonOpenFinalBoxNotice").await;
+    assert_eq!(open_box(&mut c).await.status, Status::Ok as i32);
+    let pack: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+    assert_eq!(held_in(&pack, STAMINA), 500 - COST - 2 * COST);
+}
