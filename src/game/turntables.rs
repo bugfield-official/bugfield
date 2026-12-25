@@ -4,14 +4,20 @@
 //!     turntables running now with the pieces each has left and whether the first-draw
 //!     discount is still there (singleDiscount).
 //!   ActivityTurntableDrawReq{activity_id, draw_times} -> {activity, rewardIndexes, rewards}:
-//!     each draw wins one piece still left (by weight), until every piece is won.  The first
-//!     draw of a turntable costs TurntableFirstOneNeed (6 rhombites), every other one a
-//!     gachapon coin (126; 60 rhombites in the shop), as the task says.  Then the turntable's
-//!     new state (ActivityTurntableDataNotice).  A turntable not running is Activity_Close; one
-//!     with fewer pieces left than the draws asked (none, or 3 left for a 10-draw) is
-//!     TURNTABLE_NO_REWARD_REMAIN ("The Rotary Plate has no remaining prizes"), nothing spent.
+//!     each draw wins one piece still left (by weight).  Then the turntable's new state
+//!     (ActivityTurntableDataNotice).  As the rules of each turntable say (StringActivityTurntable):
+//!       - a draw costs a gachapon coin (126; 60 rhombites in the shop); the first single draw
+//!         instead TurntableFirstOneNeed (6 rhombites), a 10-draw before it does not use it up
+//!       - once every themed piece (IsSpecial) is won, all that is left is given as a bonus and
+//!         the turntable is done; a 10-draw stops there, its other coins are not taken
+//!     `rewards` has one entry for each draw, in the order of rewardIndexes, then the bonus: the
+//!     client shows what follows the last themed piece as the bonus.
+//!     Refused, nothing spent: a turntable not running Activity_Close; one that is done, or has
+//!     fewer pieces left than the draws asked, TURNTABLE_NO_REWARD_REMAIN ("The Rotary
+//!     Plate has no remaining prizes"); without the coins of all the draws ITEM_NOT_ENOUGH.
 //!   ActivityTurntableRecordReq{activity_id, page} -> the player's draws there, newest first,
-//!     PAGE_SIZE a page from page 1.
+//!     PAGE_SIZE a page from page 1, their time in unix seconds (the client fails to show the
+//!     list on milliseconds).
 //!
 //! Records Turntables: kind 0 the state (PlayerActivityTurntable) by activity; kind 1 the draws
 //! (TurntableDrawRecord), id = activity * 1_000_000 + draw number.
@@ -22,14 +28,17 @@ use super::{Ctx, HandlerResult, PlayerState, inventory, refuse};
 use crate::ensure;
 use crate::gamedata::turntables::Turntable;
 use crate::log;
-use crate::log::{unix_ms, unix_now};
+use crate::log::unix_now;
 use crate::proto::{Status, pb};
 use crate::store::System;
 
 const STATE: i64 = 0;
 const DRAWS: i64 = 1;
-const PAGE_SIZE: usize = 10;
+/// The rows the client's record window has room for.
+const PAGE_SIZE: usize = 5;
 const DRAW_IDS: i64 = 1_000_000;
+
+type Items = BTreeMap<u32, pb::TurntableItem>;
 
 /// The player's state of a turntable (fresh: every piece left, the discount there).
 fn state(p: &PlayerState, t: &Turntable) -> pb::PlayerActivityTurntable {
@@ -87,7 +96,7 @@ fn running(ctx: &Ctx, activity: u32) -> Result<Turntable, super::Refused> {
 }
 
 /// One piece among those left, by weight.
-fn pick(items: &BTreeMap<u32, pb::TurntableItem>, t: &Turntable) -> Option<u32> {
+fn pick(items: &Items, t: &Turntable) -> Option<u32> {
     let left: Vec<(u32, u32)> = t
         .pieces
         .iter()
@@ -106,47 +115,68 @@ fn pick(items: &BTreeMap<u32, pb::TurntableItem>, t: &Turntable) -> Option<u32> 
     })
 }
 
+/// Whether every themed piece is won.
+fn themed_won(items: &Items) -> bool {
+    let mut themed = items.values().filter(|i| i.is_special).peekable();
+    themed.peek().is_some() && themed.all(|i| i.remain_count <= 0)
+}
+
+/// The bonus of a turntable whose themed pieces are all won: takes everything left out of it.
+fn take_bonus(items: &mut Items) -> Vec<(u32, i64)> {
+    if !themed_won(items) {
+        return vec![];
+    }
+    (items.values_mut())
+        .filter(|i| i.remain_count > 0)
+        .map(|i| {
+            let copies = std::mem::take(&mut i.remain_count);
+            (i.item_id, i64::from(copies) * i64::from(i.item_num))
+        })
+        .collect()
+}
+
 pub fn draw(ctx: &mut Ctx, req: pb::ActivityTurntableDrawReq) -> HandlerResult {
     let t = running(ctx, req.activity_id)?;
     let mut s = state(ctx.player, &t);
-    let mut items: BTreeMap<u32, pb::TurntableItem> = s.items.drain().collect();
+    let mut items: Items = s.items.drain().collect();
     let left: i64 = items
         .values()
         .map(|i| i64::from(i.remain_count.max(0)))
         .sum();
     let n = req.draw_times.max(1);
     ensure!(
-        left >= i64::from(n),
+        left >= i64::from(n) && !themed_won(&items),
         Status::TurntableNoRewardRemain,
         "{n} draws, {left} pieces left on turntable {}",
         t.activity
     );
-    let mut costs = vec![];
-    let mut paid_draws = i64::from(n);
-    if s.single_discount
-        && let Some(first) = ctx.data().turntables.first_cost
-    {
-        costs.push(first);
-        paid_draws -= 1;
-    }
-    if paid_draws > 0 {
-        costs.push((t.cost.0, t.cost.1 * paid_draws));
-    }
-    inventory::spend(ctx, &costs)?;
+    let discount = (ctx.data().turntables.first_cost).filter(|_| n == 1 && s.single_discount);
+    let (coin, price) = discount.unwrap_or(t.cost);
+    let held = ctx.player.count(coin);
+    ensure!(
+        held >= price * i64::from(n),
+        Status::ItemNotEnough,
+        "item {coin}: has {held}, needs {price} x{n}"
+    );
     // (piece index, item, count) of each draw.
     let mut drawn_now: Vec<(u32, u32, i64)> = vec![];
-    for _ in 0..n {
-        let Some(index) = pick(&items, &t) else { break };
-        let Some(i) = items.get_mut(&index) else {
+    while drawn_now.len() < n as usize && !themed_won(&items) {
+        let Some(i) = pick(&items, &t).and_then(|index| items.get_mut(&index)) else {
             break;
         };
         i.remain_count -= 1;
-        drawn_now.push((index, i.item_id, i64::from(i.item_num)));
+        drawn_now.push((i.index, i.item_id, i64::from(i.item_num)));
     }
-    let gains: Vec<(u32, i64)> = drawn_now.iter().map(|&(_, id, n)| (id, n)).collect();
-    let rewards = inventory::grant(ctx, &gains)?;
+    let cost = (coin, price * drawn_now.len() as i64);
+    inventory::spend(ctx, &[cost])?;
+    let mut rewards = vec![];
+    for &(_, item, num) in &drawn_now {
+        rewards.extend(inventory::grant(ctx, &[(item, num)])?);
+    }
+    let bonus = take_bonus(&mut items);
+    rewards.extend(inventory::grant(ctx, &bonus)?);
     let drawn = draw_ids(ctx.player, t.activity).len() as i64;
-    let now = unix_ms();
+    let now = unix_now();
     for (k, &(index, item_id, num)) in drawn_now.iter().enumerate() {
         let record = pb::TurntableDrawRecord {
             index,
@@ -158,7 +188,7 @@ pub fn draw(ctx: &mut Ctx, req: pb::ActivityTurntableDrawReq) -> HandlerResult {
         ctx.player
             .put_record(System::Turntables, DRAWS, id, &record, &mut ctx.uow);
     }
-    s.single_discount = false;
+    s.single_discount &= discount.is_none();
     s.items = items.into_iter().collect();
     ctx.player.put_record(
         System::Turntables,
@@ -183,10 +213,21 @@ pub fn draw(ctx: &mut Ctx, req: pb::ActivityTurntableDrawReq) -> HandlerResult {
         player = ctx.player.id(),
         activity = t.activity,
         n = n,
-        cost = costs,
-        got = gains
+        cost = cost,
+        got = drawn_now,
+        bonus = bonus
     );
     Ok(())
+}
+
+/// A draw's time in seconds; the draws recorded first have milliseconds.
+fn seconds(draw_time: i64) -> i64 {
+    const MILLISECONDS_FROM: i64 = 100_000_000_000; // As seconds, the year 5138
+    if draw_time >= MILLISECONDS_FROM {
+        draw_time / 1000
+    } else {
+        draw_time
+    }
 }
 
 /// The record ids of a player's draws on one turntable (activity * DRAW_IDS + draw number).
@@ -211,7 +252,10 @@ pub fn records(ctx: &mut Ctx, req: pb::ActivityTurntableRecordReq) -> HandlerRes
         .into_iter()
         .skip((page as usize - 1) * PAGE_SIZE)
         .take(PAGE_SIZE)
-        .map(|(_, r)| r)
+        .map(|(_, r)| pb::TurntableDrawRecord {
+            draw_time: seconds(r.draw_time),
+            ..r
+        })
         .collect();
     ctx.reply(&pb::ActivityTurntableRecordRsp {
         status: Status::Ok as i32,
