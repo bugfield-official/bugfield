@@ -37,3 +37,19 @@ async fn a_moon_is_picked_up_once_a_day() {
         .msg::<pb::GetCollectMoonInfoRsp>();
     assert_eq!(info.collected_moon_ids, [MOON]);
 }
+
+/// Only a moon of the game pays: not a made-up number, and not a pot.
+#[tokio::test]
+async fn an_unknown_moon_pays_nothing() {
+    let (srv, players) = server(&["a"]).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    enter_field(&mut c).await;
+    for id in [0, 1, 11_001_999, 11_101_001, 11_201_001, 1001] {
+        let r = collect(&mut c, id).await;
+        assert_eq!(r.status, Status::CfgNotFound as i32, "{id}");
+        assert!(r.rewards.is_empty(), "{id}");
+    }
+    c.send(&pb::GetCollectMoonInfoReq { scene_id: 1 }).await;
+    let info: pb::GetCollectMoonInfoRsp = next_named(&mut c, "GetCollectMoonInfoRsp").await.msg();
+    assert!(info.collected_moon_ids.is_empty(), "nothing was kept");
+}

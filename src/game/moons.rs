@@ -1,17 +1,16 @@
 //! Moons in the fields: each picked up once a day.
 //!
 //!   GetCollectMoonInfoReq{sceneId} -> the moons picked up today (the client places them)
-//!   CollectMoonReq{moonId}         -> {moonId, rewards}: 5 of currency 124; BadReq if picked
-//!                                     up today already
-//! The moonstones (item 301 and on) come from the moon goals (MoonStone StoneRewardQuestData:
-//! achievements on moons picked up), not from a pickup; those goals are not built. Emotion
-//! moons are not built.
+//!   CollectMoonReq{moonId}         -> {moonId, rewards}: 5 Wish Fragments. CFG_NOT_FOUND for a
+//!                                     moon the game does not have, BAD_REQ for one picked up
+//!                                     today already
 //!
 //! Records CollectedItems, kind DAY_KIND + the day number (days since 1970, server time), id =
 //! the moon.
 
 use super::{Ctx, HandlerResult, inventory, periods};
 use crate::ensure;
+use crate::proto::pb::ECollectionType;
 use crate::proto::{Status, pb};
 use crate::store::System;
 
@@ -43,6 +42,12 @@ pub fn info(ctx: &mut Ctx, req: pb::GetCollectMoonInfoReq) -> HandlerResult {
 pub fn collect(ctx: &mut Ctx, req: pb::CollectMoonReq) -> HandlerResult {
     let moon = req.moon_id;
     let kind = today_kind(ctx);
+    ensure!(
+        (ctx.data().collectables.get(&moon))
+            .is_some_and(|c| c.kind == ECollectionType::CollectMoonPiece as u32),
+        Status::CfgNotFound,
+        "no moon {moon}"
+    );
     ensure!(
         ctx.player
             .record::<()>(System::CollectedItems, kind, moon.into())
