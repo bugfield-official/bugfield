@@ -47,7 +47,7 @@ fn offerable(pool: &[PoolItem], level: u32, now: i64) -> impl Iterator<Item = &P
 
 /// The player's state for a grid now: the pool sold, the item on offer, purchases this period.
 /// None if nothing in the pool can be offered. `changed` is true when it differs from what is
-/// stored (a new pick, or a new period), so it should be kept.
+/// stored (a new pick, which may be the last period's offer again), so it should be kept.
 fn grid_state(ctx: &Ctx, shop: &Shop, grid: &Grid, now: i64) -> Option<(ShopGridRow, bool)> {
     let data = ctx.data();
     let stored = ctx.player.shop_grids.get(&(shop.id, grid.id)).copied();
@@ -88,7 +88,8 @@ fn grid_state(ctx: &Ctx, shop: &Shop, grid: &Grid, now: i64) -> Option<(ShopGrid
         bought_at: stored.map_or(0, |s| s.bought_at),
         picked_at,
     };
-    let changed = stored.is_none_or(|s| s.pool_id != row.pool_id || s.pool_index != row.pool_index);
+    let offer = |s: &ShopGridRow| (s.pool_id, s.pool_index, s.picked_at);
+    let changed = stored.is_none_or(|s| offer(&s) != offer(&row));
     Some((row, changed))
 }
 

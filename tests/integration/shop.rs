@@ -1,10 +1,14 @@
+use std::sync::Arc;
+
 use bugfield::game::periods::Period;
+use bugfield::gamedata::GameData;
 use bugfield::log::unix_now;
 use bugfield::proto::{Status, pb};
 use bugfield::store::{Db, ShopGridRow};
 
 use crate::common::{
-    Client, game_data, give, held, login, login_main, next_named, reply_named, server, server_with,
+    Client, data_dir, game_data, give, held, login, login_main, next_named, reply_named, server,
+    server_on_data, server_with, settings,
 };
 
 fn counts(p: &pb::PackNotice) -> Vec<(u32, i64)> {
@@ -680,6 +684,14 @@ fn job_picked(db: &Db, pid: u32, at: i64, sold: u32) {
     db.put_shop_grid(pid, &row).unwrap();
 }
 
+/// The offer JOB's grid lists, and its sales.
+async fn job_listed(c: &mut Client) -> (u32, u32) {
+    c.send(&pb::ShopInfoReq { shop_id: JOB.0 }).await;
+    let info: pb::ShopInfoRsp = reply_named(c, "ShopInfoRsp").await.msg();
+    let g = info.grids.iter().find(|g| g.grid_id == JOB.1).unwrap();
+    (g.pool_index, g.buy_times)
+}
+
 /// Selling in the part-time job tabs: each grid of theirs has an offer that pays gold or Feline
 /// Tokens. The first sale takes one, the next ones more and more (2, then 3), without a limit;
 /// too few are refused and nothing is taken.
@@ -741,10 +753,7 @@ async fn the_part_time_jobs_change_daily() {
         let (mut c, _) = login(srv.gate, row, token).await;
         let mut seen = Vec::new();
         for _ in 0..2 {
-            c.send(&pb::ShopInfoReq { shop_id: JOB.0 }).await;
-            let info: pb::ShopInfoRsp = reply_named(&mut c, "ShopInfoRsp").await.msg();
-            let g = info.grids.iter().find(|g| g.grid_id == JOB.1).unwrap();
-            seen.push((g.pool_index, g.buy_times));
+            seen.push(job_listed(&mut c).await);
         }
         assert_eq!(seen[0], seen[1], "kept for the day");
         drawn.push(seen[0]);
@@ -754,5 +763,38 @@ async fn the_part_time_jobs_change_daily() {
     assert!(
         drawn[1..].iter().any(|d| d.0 != JOB.3),
         "one of 24 each: four times the same is no draw"
+    );
+}
+
+/// The next day's draw may be the offer of the day before: it is kept for its day as well.
+#[tokio::test]
+async fn a_part_time_job_drawn_again_is_kept_for_the_day() {
+    let mut data = GameData::load(&data_dir().join("cfg"), TZ).unwrap();
+    // Two offers: every other player draws yesterday's again.
+    let offers = data.shops.pools.get_mut(&JOB.2).unwrap();
+    let other = offers.iter().find(|o| o.index != JOB.3).unwrap().index;
+    offers.retain(|o| [JOB.3, other].contains(&o.index));
+    let yesterday = Period::CalendarDay.start_at(unix_now(), TZ) - 1;
+    let names: Vec<String> = (0..20).map(|n| format!("p{n}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let db = Db::open_in_memory().unwrap();
+    let (srv, players) = server_on_data(db, &names, settings(), Arc::new(data), |db, ps| {
+        for p in ps {
+            job_picked(db, p.player_id, yesterday, 5);
+        }
+    })
+    .await;
+    let mut again = 0;
+    for (row, token) in &players {
+        let (mut c, _) = login(srv.gate, row, token).await;
+        let first = job_listed(&mut c).await;
+        for _ in 0..5 {
+            assert_eq!(job_listed(&mut c).await, first, "kept for the day");
+        }
+        again += u32::from(first == (JOB.3, 0));
+    }
+    assert!(
+        (1..20).contains(&again),
+        "{again} of 20 drew the same again"
     );
 }
