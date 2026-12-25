@@ -820,7 +820,8 @@ async fn an_ipv6_64_network_is_held_back_as_one_address() {
 async fn attempts_sent_together_cannot_pass_a_limit_together() {
     let a = accounts().await;
     a.register("kai", SECRET).await;
-    let s = direct(&a);
+    // Ten checks, two at a time: none waits so long that it is told the server is busy.
+    let s = Arc::new(service_on(&a, 3600).hashing(2, Duration::from_secs(60)));
     let mut sent = JoinSet::new();
     for _ in 0..30 {
         let s = s.clone();
