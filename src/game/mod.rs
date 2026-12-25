@@ -83,6 +83,7 @@ pub mod play_rewards;
 pub mod player;
 pub mod poster_book;
 pub mod poster_stars;
+pub mod pots;
 pub mod presets;
 pub mod profile;
 pub mod puzzles;
@@ -573,6 +574,7 @@ impl Game {
         }
         // The Monthly Pass's pay of the day, after the day's other notices.
         if ctx.session.main_data_sent {
+            pots::new_day(&mut ctx);
             month_card::pay_today(&mut ctx);
             daily_mails::settle(&mut ctx);
             // A level gained or a breakthrough battle cleared moves the world-level goals.

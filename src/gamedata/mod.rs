@@ -45,6 +45,7 @@ pub mod photos;
 pub mod plaza;
 pub mod posters;
 pub mod potions;
+pub mod pots;
 pub mod profile;
 pub mod quests;
 pub mod quick_obtain;
@@ -159,6 +160,8 @@ pub struct GameData {
     pub equipment: equipment::Equipment,
     /// Collection item id -> its collection type and reward.
     pub collectables: HashMap<u32, collections::Collectable>,
+    /// Each map's pots and leaves (game::pots).
+    pub pots: pots::Pots,
     /// Collection level/exp per type and scene (Level.json).
     pub collection_levels: collections::Levels,
     /// What each scene's exploration counts (Scene.json SceneProgress).
@@ -317,6 +320,7 @@ impl GameData {
         let side_jobs = side_jobs::SideJobs::load(&quests, &items)?;
         let attachments = attachments::Attachments::load(dir, &items, &quests, GOLD)?;
         let world_levels = world_levels::WorldLevels::load(dir, &quests)?;
+        let collectables = collections::load(dir)?;
         Ok(Self {
             actions: actions::Actions::load(dir, learn_window, paired_window)?,
             life: life::Life::load(dir, tz)?,
@@ -368,7 +372,8 @@ impl GameData {
             foods: buffs::Foods::load(dir)?,
             chests: chests::Chests::load(dir)?,
             equipment: equipment::Equipment::load(dir)?,
-            collectables: collections::load(dir)?,
+            pots: pots::load(&collectables),
+            collectables,
             collection_levels: collections::Levels::load(dir)?,
             scene_progress: scene_progress::load(dir)?,
             mails: mails::Mails::load(dir, &items)?,

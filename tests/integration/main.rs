@@ -78,6 +78,7 @@ mod play_rewards;
 mod poster_book;
 mod poster_stars;
 mod potions;
+mod pots;
 mod presets;
 mod profile;
 mod puzzles;

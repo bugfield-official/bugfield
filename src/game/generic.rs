@@ -12,7 +12,7 @@
 //!   GenericGameAReq{5, [outfit]} / {7, [outfit]} -> buy a dye slot / new random-dye numbers (dye/)
 //!   GenericGameAReq{2, [stage, times]} -> a resource stage's next run counts several times
 //!                         (dungeon::multiply)
-//!   GenericGameBReq     -> none built yet
+//!   GenericGameBReq{6}  -> the day's maps with pots and leaves (game::pots)
 //!
 //! CLIENT_SENDS lists every generic request the client's code sends (message and id) and
 //! ANSWERED the ones answered here: `bugfield-server --generic` / `--routes` print them for the
@@ -21,7 +21,9 @@
 
 use std::collections::HashMap;
 
-use super::{Ctx, HandlerResult, Refused, dungeon, dye, game_hall, refuse, scene, weather};
+use super::{
+    Ctx, HandlerResult, Refused, dungeon, dye, game_hall, periods, pots, refuse, scene, weather,
+};
 use crate::gamedata::PLAZA;
 use crate::log::unix_now;
 use crate::proto::pb::GenericMsgId as Id;
@@ -32,6 +34,7 @@ pub const DUNGEON_MULTI: u32 = Id::DungeonMulti as u32;
 const WEATHER_FORECAST: u32 = Id::WeatherForecast as u32;
 const GET_PREFER_CHANNEL: u32 = Id::GetPlayerPreferChannelType as u32;
 const SET_PREFER_CHANNEL: u32 = Id::SetPlayerPreferChannelType as u32;
+const POT_MAPS: u32 = Id::EmotionMoonScene as u32;
 
 /// The four generic request messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -69,7 +72,7 @@ pub const CLIENT_SENDS: &[Kind] = &[
     (Message::GameA, Id::ResetDyeParameter),
     (Message::GameA, Id::GetPlayerPreferChannelType),
     (Message::GameA, Id::SetPlayerPreferChannelType),
-    // At every login: the day's pots & leaves scenes (not built: bug "Pots & leaves").
+    // At every login: the day's maps with pots and leaves.
     (Message::GameB, Id::EmotionMoonScene),
 ];
 
@@ -85,6 +88,7 @@ pub const ANSWERED: &[Kind] = &[
     (Message::GameA, Id::ResetDyeParameter),
     (Message::GameA, Id::GetPlayerPreferChannelType),
     (Message::GameA, Id::SetPlayerPreferChannelType),
+    (Message::GameB, Id::EmotionMoonScene),
 ];
 
 /// A generic request as the route lists name it: `GenericGameAReq/DungeonMulti`.
@@ -161,13 +165,20 @@ fn set_prefer_channel(ctx: &mut Ctx, value: Option<i64>) -> Result<i64, Refused>
     Ok(v)
 }
 
-pub fn game_b(_ctx: &mut Ctx, req: pb::GenericGameBReq) -> HandlerResult {
-    not_built(
-        "GenericGameBReq",
-        req.generic_msg_id,
-        &req.params,
-        &req.param_map,
-    )
+/// GenericGameBReq's reply has no generic_msg_id either.
+pub fn game_b(ctx: &mut Ctx, req: pb::GenericGameBReq) -> HandlerResult {
+    let params = match req.generic_msg_id {
+        POT_MAPS => (pots::maps(periods::today(ctx)).iter())
+            .map(|&map| int(map.into()))
+            .collect(),
+        id => return not_built("GenericGameBReq", id, &req.params, &req.param_map),
+    };
+    ctx.reply(&pb::GenericGameBRsp {
+        status: Status::Ok as i32,
+        params,
+        ..Default::default()
+    });
+    Ok(())
 }
 
 /// An id without a handler: MODULE_CLOSE, naming what the request carried.

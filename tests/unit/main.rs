@@ -34,6 +34,7 @@ mod pets;
 mod photo;
 mod pictures;
 mod plaza;
+mod pots;
 mod proto;
 mod puzzles;
 mod request;

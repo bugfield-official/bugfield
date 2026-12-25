@@ -16,9 +16,9 @@ use super::{
     encounters, fallen, fishing, friend, friend_info, friendship, full_pick, furniture, gacha,
     game_coins, game_hall, gaps, garden, gathering, gear, generic, growth, handbook,
     investigations, items, kill_drops, life, likes, mail, missions, moons, music, new_player,
-    outfit, pets, photos, player, poster_book, poster_stars, presets, profile, puzzles, quests,
-    redeem, regular_events, rota, scene, shop, sign_in, social, stamina, strengthen, supply_box,
-    temp_pack, tools, turntables, vehicles, visits, wishing, world_level,
+    outfit, pets, photos, player, poster_book, poster_stars, pots, presets, profile, puzzles,
+    quests, redeem, regular_events, rota, scene, shop, sign_in, social, stamina, strengthen,
+    supply_box, temp_pack, tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -181,6 +181,7 @@ routes! {
     CollectionRewardReq => CollectionRewardRsp: collection::collection_reward,
     GetCollectMoonInfoReq => GetCollectMoonInfoRsp: moons::info,
     CollectMoonReq => CollectMoonRsp: moons::collect,
+    EmotionMoonInteractReq => EmotionMoonInteractRsp: pots::interact,
     DailyTaskExchangeReq => DailyTaskExchangeRsp: wishing::exchange,
     GetMailsReq => GetMailsRsp: mail::list,
     OperateMailsReq => OperateMailsRsp: mail::operate,

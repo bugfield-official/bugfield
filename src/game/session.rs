@@ -94,6 +94,8 @@ pub struct Session {
     pub challenge: Option<u32>,
     /// The world puzzle the player started and has not ended (game::puzzles).
     pub puzzle: Option<u32>,
+    /// The game day the moons and pots were last told for (game::pots).
+    pub moon_day: Option<i64>,
     /// The characters that died since the player entered the scene (game::fallen).
     pub fallen: std::collections::BTreeSet<u32>,
     /// When the next life skill study ends, unix s (game::life).
@@ -146,6 +148,7 @@ impl Session {
             fishing: None,
             challenge: None,
             puzzle: None,
+            moon_day: None,
             fallen: Default::default(),
             study_due: None,
             buff_due: None,

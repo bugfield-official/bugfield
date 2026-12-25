@@ -1,6 +1,7 @@
 //! Moons in the fields: each picked up once a day.
 //!
-//!   GetCollectMoonInfoReq{sceneId} -> the moons picked up today (the client places them)
+//!   GetCollectMoonInfoReq{sceneId} -> the moons picked up today (the client places them) and
+//!                                     the map's pots (game::pots)
 //!   CollectMoonReq{moonId}         -> {moonId, rewards}: 5 Wish Fragments. CFG_NOT_FOUND for a
 //!                                     moon the game does not have, BAD_REQ for one picked up
 //!                                     today already
@@ -8,7 +9,7 @@
 //! Records CollectedItems, kind DAY_KIND + the day number (days since 1970, server time), id =
 //! the moon.
 
-use super::{Ctx, HandlerResult, inventory, periods};
+use super::{Ctx, HandlerResult, inventory, periods, pots};
 use crate::ensure;
 use crate::proto::pb::ECollectionType;
 use crate::proto::{Status, pb};
@@ -34,7 +35,7 @@ pub fn info(ctx: &mut Ctx, req: pb::GetCollectMoonInfoReq) -> HandlerResult {
         status: Status::Ok as i32,
         scene_id: req.scene_id,
         collected_moon_ids,
-        emotion_moons: vec![],
+        emotion_moons: pots::listed(ctx, req.scene_id),
     });
     Ok(())
 }

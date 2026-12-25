@@ -93,10 +93,10 @@ async fn generic_game_ids_not_built_are_closed() {
         "A: emotion moon scene"
     );
     c.send(&pb::GenericGameBReq {
-        generic_msg_id: 6,
+        generic_msg_id: 4,
         ..Default::default()
     })
     .await;
     let b = next_named(&mut c, "GenericGameBRsp").await;
-    assert_eq!(b.msg::<pb::GenericGameBRsp>().status, closed, "B");
+    assert_eq!(b.msg::<pb::GenericGameBRsp>().status, closed, "B: weather");
 }
