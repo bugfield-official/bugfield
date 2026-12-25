@@ -16,7 +16,7 @@
 //! Chat stickers (Chat ChatEmotion) are unlocked the same way: a sticker's achievement is "own
 //! the item"; one without an achievement is anyone's.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
@@ -58,6 +58,8 @@ pub struct Actions {
     pub by_item: HashMap<u32, u32>,
     /// Item -> the chat sticker getting it unlocks.
     pub stickers: HashMap<u32, u32>,
+    /// The chat stickers everyone has.
+    pub free_stickers: HashSet<u32>,
     /// Seconds a paired action waits for a partner (MultiplayerExpressionTimeout).
     pub paired_window_s: i64,
 }
@@ -191,13 +193,19 @@ impl Actions {
                 );
             }
         }
-        let stickers = rows::<StickerRow>(dir, "Chat.json", "ChatEmotion")?
-            .into_iter()
-            .filter_map(|s| Some((*items_of.get(&s.achieve_condition_id?)?, s.id)))
-            .collect();
+        let (mut stickers, mut free_stickers) = (HashMap::new(), HashSet::new());
+        for s in rows::<StickerRow>(dir, "Chat.json", "ChatEmotion")? {
+            match s.achieve_condition_id {
+                None => {
+                    free_stickers.insert(s.id);
+                }
+                Some(c) => stickers.extend(items_of.get(&c).map(|item| (*item, s.id))),
+            }
+        }
         Ok(Self {
             rules,
             stickers,
+            free_stickers,
             learn_window_s: learn_window_s.unwrap_or(LEARN_WINDOW_S),
             paired,
             by_item,

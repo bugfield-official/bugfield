@@ -14,9 +14,10 @@
 //!
 //! At login, after the scene: ChangeChatChannelRsp (the world chat room, login_room), the
 //! channel's record, the room's record. Not built: the word filter (masking some words with
-//! **), sticker ownership checks, chat in teams, guilds and the horn.
+//! **), chat in teams, guilds and the horn.
 //!
-//! Refused: a message with neither text nor sticker BAD_REQ; text longer than
+//! Refused: a message with neither text nor sticker BAD_REQ; a sticker the player has not
+//! unlocked ACTION_NOT_UNLOCK (game::actions; the client offers none of them); text longer than
 //! Chat_Text_MaxCount characters ILLEGAL_LEN; sooner after the last message of its channel type
 //! than Chat.json's IntervalSeconds, or a text sent RepeatedTimes in RepeatedTime already, IGNORE
 //! (the client checks the same before sending and shows its own "too fast" / "repeated" tips,
@@ -30,7 +31,9 @@ use std::collections::{HashMap, VecDeque};
 use prost::Message;
 
 use super::world::ChannelKey;
-use super::{Ctx, Game, HandlerResult, PlayerState, Refused, friend, friendship, quests, refuse};
+use super::{
+    Ctx, Game, HandlerResult, PlayerState, Refused, actions, friend, friendship, quests, refuse,
+};
 use crate::ensure;
 use crate::gamedata::chat::Pace;
 use crate::log::unix_ms;
@@ -213,6 +216,12 @@ pub fn send(ctx: &mut Ctx, req: pb::SendChatMsgReq) -> HandlerResult {
         n <= max,
         Status::IllegalLen,
         "a message of {n} characters (at most {max})"
+    );
+    ensure!(
+        req.expression == 0 || actions::may_send(ctx.player, ctx.data(), req.expression),
+        Status::ActionNotUnlock,
+        "sticker {} is not unlocked",
+        req.expression
     );
     if let Some(pace) = ctx.data().chat.pace(req.r#type) {
         let pacing = ctx

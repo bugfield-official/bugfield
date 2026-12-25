@@ -6,7 +6,7 @@ use std::time::Duration;
 use bugfield::proto::{Status, pb};
 
 use crate::common::{
-    CHAR, Client, SECOND, auto_join, enter_field, login, next_named, server, server_with,
+    CHAR, Client, SECOND, auto_join, enter_field, give, login, next_named, server, server_with,
     wear_badge,
 };
 
@@ -521,4 +521,53 @@ async fn a_player_back_within_half_an_hour_returns_to_their_room() {
     assert_eq!(login_room(&frames), 77, "29 minutes away: their room");
     let (_away, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
     assert_eq!(login_room(&frames), 39, "31 minutes away: the fullest room");
+}
+
+/// A sticker everyone has, one an item unlocks, and that item's own number.
+const FREE: u32 = 102;
+const LOCKED: u32 = 641_051;
+
+async fn stick(c: &mut Client, r#type: i32, player_id: u32, expression: u32) -> i32 {
+    c.send(&pb::SendChatMsgReq {
+        r#type,
+        player_id,
+        expression,
+        ..Default::default()
+    })
+    .await;
+    let r: pb::SendChatMsgRsp = next_named(c, "SendChatMsgRsp").await.msg();
+    r.status
+}
+
+/// A sticker the sender has not unlocked is refused in every kind of chat, reaches nobody and
+/// keeps no pace; one that is unlocked, or everyone's, goes through.
+#[tokio::test]
+async fn only_unlocked_stickers_are_sent() {
+    let (srv, players) = server_with(&["a", "b", "owner"], |db, rows| {
+        give(db, rows[2].player_id, LOCKED, 1)
+    })
+    .await;
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (mut b, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    let (mut owner, _) = login(srv.gate, &players[2].0, &players[2].1).await;
+    for c in [&mut a, &mut b, &mut owner] {
+        enter_field(c).await;
+    }
+    let (ok, locked) = (Status::Ok as i32, Status::ActionNotUnlock as i32);
+    let to = players[1].0.player_id;
+    // Locked, unknown to the game, and an action's number.
+    for sticker in [LOCKED, 999_999, 3010] {
+        for (kind, player) in [(DEFAULT, 0), (ROOM, 0), (PRIVATE, to)] {
+            let got = stick(&mut a, kind, player, sticker).await;
+            assert_eq!(got, locked, "sticker {sticker}, chat {kind}");
+        }
+    }
+    assert!(heard(&mut b).await.is_none(), "nobody saw them");
+
+    assert_eq!(stick(&mut a, DEFAULT, 0, FREE).await, ok, "at once after");
+    let seen = heard(&mut b).await.expect("everyone's sticker");
+    assert_eq!(seen.msg.unwrap().expression, FREE);
+    assert_eq!(stick(&mut owner, DEFAULT, 0, LOCKED).await, ok);
+    let seen = heard(&mut b).await.expect("the owner's sticker");
+    assert_eq!(seen.msg.unwrap().expression, LOCKED);
 }

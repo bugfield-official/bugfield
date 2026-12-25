@@ -85,6 +85,11 @@ pub fn may_use(p: &PlayerState, data: &GameData, action_id: u32) -> bool {
         || unlocked(p, Unlock::Learned, action_id)
 }
 
+/// Whether the player may send a chat sticker.
+pub fn may_send(p: &PlayerState, data: &GameData, sticker: u32) -> bool {
+    data.actions.free_stickers.contains(&sticker) || unlocked(p, Unlock::Sticker, sticker)
+}
+
 pub fn send_action(ctx: &mut Ctx, req: pb::SendActionReq) -> HandlerResult {
     let action = req.action_id;
     ensure!(

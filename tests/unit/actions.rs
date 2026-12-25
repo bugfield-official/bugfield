@@ -16,7 +16,10 @@ fn a_sticker_belongs_to_its_item() {
     }
     let unlocked: HashSet<u32> = stickers.values().copied().collect();
     assert_eq!(unlocked.len(), stickers.len(), "an item for each");
-    assert!(!unlocked.contains(&101), "101 is anyone's");
+    // The rest are anyone's.
+    let free = &data.actions.free_stickers;
+    assert_eq!(free.len(), 63);
+    assert!(free.contains(&101) && free.is_disjoint(&unlocked));
     // No item unlocks a sticker and an action alike.
     assert!(
         stickers
