@@ -510,9 +510,12 @@ pub fn spend_runs(ctx: &mut Ctx, costs: &[(u32, i64)], runs: u32) -> HandlerResu
     Ok(())
 }
 
-/// Level and EXP after gaining `n` EXP: level up through the PlayerLevel table; at the top
-/// level EXP stops at that level's need.
+/// Level and EXP after gaining `n` EXP: level up through the PlayerLevel table. What is left on
+/// reaching the top level stays, up to that level's need; EXP gained there is lost.
 pub fn level_up(items: &crate::gamedata::items::Items, level: u32, exp: u32, n: i64) -> (u32, u32) {
+    if items.exp_to_next(level.max(1)).is_none() {
+        return (level, exp);
+    }
     let (mut level, mut exp) = (level.max(1), u64::from(exp) + n.max(0) as u64);
     while let Some(need) = items.exp_to_next(level) {
         if exp < u64::from(need) {

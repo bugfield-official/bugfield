@@ -24,9 +24,14 @@ fn player_exp_levels_up_through_the_level_table() {
     assert_eq!(inventory::level_up(items, 1, 300, 100), (2, 25));
     // 375 + 500 + 625 to reach level 4, and 10 over.
     assert_eq!(inventory::level_up(items, 1, 0, 1510), (4, 10));
-    // At the top level EXP stops at that level's need (19200).
-    assert_eq!(inventory::level_up(items, 50, 85, 100), (50, 185));
-    assert_eq!(inventory::level_up(items, 50, 85, 1_000_000), (50, 19200));
+    // The top level: what is left on reaching it stays, more is lost.
+    let need = items.exp_to_next(49).unwrap();
+    assert_eq!(inventory::level_up(items, 49, need - 15, 100), (50, 85));
+    assert_eq!(inventory::level_up(items, 49, 0, 1_000_000), (50, 19200));
+    for exp in [0, 85, 19200] {
+        assert_eq!(inventory::level_up(items, 50, exp, 100), (50, exp));
+        assert_eq!(inventory::level_up(items, 50, exp, 1_000_000), (50, exp));
+    }
 }
 
 /// Level.json PlayerLevel: stamina 120 below 20, then +10 every 10 levels to 150 at 40;
