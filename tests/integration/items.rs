@@ -266,6 +266,91 @@ async fn armor_without_random_properties_is_mended_once() {
     assert!(again[5].random_property.is_empty(), "once");
 }
 
+/// Weapons likewise: those of the qualities that were made without random properties get theirs
+/// once and keep the rest; low ones, the lowest quality and tools get none, one that has some
+/// keeps them.
+#[tokio::test]
+async fn weapons_without_random_properties_are_mended_once() {
+    let weapon = |weapon_id, instance_id, level| pb::WeaponInstance {
+        weapon_id,
+        instance_id,
+        attack: 11,
+        damage_balance: 22,
+        critical_ratio: 33,
+        level,
+        star: 2,
+        strength_level: 4,
+        property_index: 1,
+        durability: if weapon_id == 1_001_001 { 60 } else { 0 },
+        ..Default::default()
+    };
+    let own = vec![pb::RandomProperty {
+        property_type: pb::EPropertyType::CriticalRatio as i32,
+        value: 9,
+    }];
+    let mut bag: Vec<pb::WeaponInstance> = vec![
+        weapon(1_101_301, 9_001, 100), // Quality 2: one or two
+        weapon(1_101_301, 9_002, 9),   // Below level 10
+        weapon(1_000_001, 9_003, 100), // The lowest quality
+        weapon(1_001_001, 9_004, 100), // A tool
+        pb::WeaponInstance {
+            random_property: own.clone(),
+            ..weapon(1_101_501, 9_005, 100)
+        },
+    ];
+    // Quality 1: three in four get one. Of so many, some do and some do not.
+    bag.extend((0..60).map(|n| weapon(1_101_201, 9_100 + n, 100)));
+    let info = |w: &pb::WeaponInstance| pb::ItemInfo {
+        item_id: w.weapon_id,
+        item_tag: pb::EBagItemTag::Weapon as i32,
+        item: Some(pb::item_info::Item::Weapon(w.clone())),
+        ..Default::default()
+    };
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        for w in &bag {
+            item(db, ps[0].player_id, info(w), w.instance_id);
+        }
+    })
+    .await;
+    let pid = players[0].0.player_id;
+    let stored = async || {
+        let items = (srv.store)
+            .call(move |db| Ok(db.load_player_data(pid)?.items))
+            .await
+            .unwrap();
+        let mut all: Vec<pb::WeaponInstance> = (items.into_iter())
+            .filter_map(|i| pb::ItemInfo::decode(i.data.as_slice()).unwrap().item)
+            .filter_map(|i| match i {
+                pb::item_info::Item::Weapon(w) if w.instance_id > 9_000 => Some(w),
+                _ => None,
+            })
+            .collect();
+        all.sort_by_key(|w| w.instance_id);
+        all
+    };
+
+    drop(login(srv.gate, &players[0].0, &players[0].1).await);
+    let mended = stored().await;
+    let counts: Vec<usize> = mended.iter().map(|w| w.random_property.len()).collect();
+    assert!((1..=2).contains(&counts[0]), "{counts:?}");
+    assert_eq!(counts[1..5], [0, 0, 0, 1]);
+    assert_eq!(mended[4].random_property, own);
+    let with_one = counts[5..].iter().filter(|&&n| n == 1).count();
+    assert!((25..60).contains(&with_one), "about 45 of 60: {with_one}");
+    assert!(counts[5..].iter().all(|&n| n <= 1));
+    for (now, before) in mended.iter().zip(&bag) {
+        let but_random = |w: &pb::WeaponInstance| pb::WeaponInstance {
+            random_property: vec![],
+            ..w.clone()
+        };
+        assert_eq!(but_random(now), but_random(before), "the rest stays");
+    }
+
+    // Those left without one are not drawn again.
+    drop(login(srv.gate, &players[0].0, &players[0].1).await);
+    assert_eq!(stored().await, mended, "once");
+}
+
 /// Tools made before durability was set (0, shown locked in the client's gathering menu) get
 /// their table durability at login, kept from then on: one tool of each kind.
 #[tokio::test]

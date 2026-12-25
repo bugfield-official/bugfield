@@ -274,7 +274,7 @@ pub fn player_login(ctx: &mut Ctx, _req: pb::PlayerLoginReq) -> HandlerResult {
         new_player::start(ctx)?;
     }
     super::equipment::mend_tools(ctx);
-    super::equipment::mend_armor(ctx);
+    super::equipment::mend_gear(ctx);
     super::tools::mend_slots(ctx);
     super::ability::pay_crystals(ctx)?;
     let left_in = ctx.player.row.scene_id;
