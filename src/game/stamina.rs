@@ -17,7 +17,7 @@
 //!   PlayerVitalityBuyReq -> {vitalityBuyNum, items}; VITALITY_FULL at or above the cap,
 //!                           VITALITY_BUY_NUM_LIMIT after the day's last price
 //!   PlayerEnergyInfoReq  -> {energyBuyNum, energyItem: the energy held}
-//!   PlayerEnergyBuyReq   -> {energyBuyNum, items}; VITALITY_BUY_NUM_LIMIT likewise
+//!   PlayerEnergyBuyReq   -> {energyBuyNum, items}; EnergyBuyTimesLimit likewise
 //!
 //! Counters: vitality_at (last recovery tick, unix s), vitality_day / vitality_buys,
 //! energy_day / energy_buys, energy_refilled (the start of the day energy was last refilled).
@@ -106,13 +106,11 @@ fn buy(
     key: &str,
     item: u32,
     buys: &PeriodCount,
+    no_more: Status,
 ) -> Result<(u32, Vec<pb::ItemDetail>), super::Refused> {
     let n = buys.get(ctx);
     let Some((currency, cost, gain)) = price(ctx, key, n) else {
-        return refuse(
-            Status::VitalityBuyNumLimit,
-            format!("{key}: {n} buys today"),
-        );
+        return refuse(no_more, format!("{key}: {n} buys today"));
     };
     inventory::spend(ctx, &[(currency, cost)])?;
     let items = inventory::grant(ctx, &[(item, gain)])?;
@@ -139,7 +137,8 @@ pub fn buy_vitality(ctx: &mut Ctx, _req: pb::PlayerVitalityBuyReq) -> HandlerRes
         Status::VitalityFull,
         "vitality is full"
     );
-    let (n, items) = buy(ctx, "Player_Vitality_Buy_Times", VITALITY, &VITALITY_BUYS)?;
+    let (key, limit) = ("Player_Vitality_Buy_Times", Status::VitalityBuyNumLimit);
+    let (n, items) = buy(ctx, key, VITALITY, &VITALITY_BUYS, limit)?;
     ctx.reply(&pb::PlayerVitalityBuyRsp {
         status: Status::Ok as i32,
         vitality_buy_num: n,
@@ -162,7 +161,8 @@ pub fn energy_info(ctx: &mut Ctx, _req: pb::PlayerEnergyInfoReq) -> HandlerResul
 }
 
 pub fn buy_energy(ctx: &mut Ctx, _req: pb::PlayerEnergyBuyReq) -> HandlerResult {
-    let (n, items) = buy(ctx, "Player_Energy_Buy_Times", ENERGY, &ENERGY_BUYS)?;
+    let (key, limit) = ("Player_Energy_Buy_Times", Status::EnergyBuyTimesLimit);
+    let (n, items) = buy(ctx, key, ENERGY, &ENERGY_BUYS, limit)?;
     ctx.reply(&pb::PlayerEnergyBuyRsp {
         status: Status::Ok as i32,
         energy_buy_num: n,

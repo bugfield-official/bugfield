@@ -112,7 +112,7 @@ fn way(data: &GameData, item_id: u32) -> Result<(i32, Way), Refused> {
         Ok(Tag::Inscription) if data.attachments.get(item_id).is_some() => Way::Attachment,
         Ok(Tag::Card | Tag::Pet | Tag::Inscription) => {
             return refuse(
-                Status::CfgNotFound,
+                Status::ItemGetFail,
                 format!("not built: granting item {item_id} (bag tag {tag})"),
             );
         }
@@ -461,7 +461,8 @@ pub fn payment(ctx: &Ctx, currency: u32, cost: i64) -> Vec<(u32, i64)> {
     pay
 }
 
-/// Take items from the bag; refused (ITEM_NOT_ENOUGH) unless the player has them all. Stamina
+/// Take items from the bag; refused (ITEM_NOT_ENOUGH, for energy EnergyNotEnough) unless the
+/// player has them all. Stamina
 /// spent may give Wish Fragments (game::play_rewards).
 pub fn spend(ctx: &mut Ctx, costs: &[(u32, i64)]) -> HandlerResult {
     spend_runs(ctx, costs, 1)
@@ -478,10 +479,11 @@ pub fn spend_runs(ctx: &mut Ctx, costs: &[(u32, i64)], runs: u32) -> HandlerResu
         let (_, way) = way(ctx.data(), item_id)?;
         let have = ctx.player.count(item_id);
         if way != Way::Stack || have < n {
-            return refuse(
-                Status::ItemNotEnough,
-                format!("item {item_id}: has {have}, needs {n}"),
-            );
+            let short = match item_id {
+                super::stamina::ENERGY => Status::EnergyNotEnough,
+                _ => Status::ItemNotEnough,
+            };
+            return refuse(short, format!("item {item_id}: has {have}, needs {n}"));
         }
     }
     for &(item_id, n) in &costs {

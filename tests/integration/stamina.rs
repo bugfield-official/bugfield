@@ -7,7 +7,7 @@ use bugfield::proto::pb::MailOperateType;
 use bugfield::proto::{Status, pb};
 use bugfield::store::OutboxMail;
 
-use crate::common::{Client, game_data, give, login, next_named, server_with, settings};
+use crate::common::{Client, game_data, give, held, login, next_named, server_with, settings};
 
 fn total(items: &[pb::ItemDetail], item_id: u32) -> i64 {
     items
@@ -76,7 +76,7 @@ async fn energy_is_bought_six_times_a_day() {
         } else {
             assert_eq!(
                 r.status,
-                Status::VitalityBuyNumLimit as i32,
+                Status::EnergyBuyTimesLimit as i32,
                 "the day's prices are used up"
             );
         }
@@ -289,5 +289,37 @@ async fn vitality_is_bought_only_below_the_levels_cap() {
             .await
             .msg::<pb::PlayerVitalityBuyRsp>();
         assert_eq!(i64::from(r.status), case.4, "{}", case.0);
+    }
+}
+
+/// Without the energy it takes nothing is made and nothing spent, and the refusal says energy;
+/// without the materials it says items.
+#[tokio::test]
+async fn making_something_without_energy_says_so() {
+    const FIBER: u32 = 5_031_001; // Three for one sewing of 5032001, with 1 energy
+    let (srv, players) = server_with(&["tired", "without fiber"], |db, rows| {
+        let today = Period::Day.start_at(unix_now(), settings().time_zone.into());
+        for (row, energy, fiber) in [(&rows[0], 0, 3), (&rows[1], 5, 2)] {
+            give(db, row.player_id, 11, energy);
+            give(db, row.player_id, FIBER, fiber);
+            let counter = "energy_refilled";
+            db.put_counter(row.player_id, counter, today).unwrap();
+        }
+    })
+    .await;
+    for ((player, token), want) in
+        (players.iter()).zip([Status::EnergyNotEnough, Status::ItemNotEnough])
+    {
+        let (mut c, frames) = login(srv.gate, player, token).await;
+        let before = (held(&frames, 11), held(&frames, FIBER));
+        c.send(&pb::SewingReq {
+            sewing_id: 5_032_001,
+        })
+        .await;
+        let r: pb::SewingRsp = next_named(&mut c, "SewingRsp").await.msg();
+        assert_eq!(r.status, want as i32);
+        drop(c);
+        let (_, frames) = login(srv.gate, player, token).await;
+        assert_eq!((held(&frames, 11), held(&frames, FIBER)), before);
     }
 }

@@ -416,7 +416,7 @@ async fn a_mail_with_a_pet_is_not_claimed_in_part() {
     let (mut c, before) = login(srv.gate, p, token).await;
     let mail = mail_titled(&mut c, "Pet").await;
     let r = operate(&mut c, Op::Claim, mail.mail_id).await;
-    assert_eq!(r.status, Status::CfgNotFound as i32);
+    assert_eq!(r.status, Status::ItemGetFail as i32);
     let mail = mail_titled(&mut c, "Pet").await;
     assert_ne!(mail.mail_state, MailState::Claimed as i32);
     drop(c);
@@ -569,7 +569,7 @@ async fn claim_all_pays_what_it_can() {
     assert_eq!((paid.status, ids), (Status::Ok as i32, vec![3, 4]));
     assert_eq!(paid.claim_result.len(), 2);
     let again = operate(&mut c, Op::ClaimAll, 0).await;
-    assert_eq!(again.status, Status::CfgNotFound as i32, "the pet's");
+    assert_eq!(again.status, Status::ItemGetFail as i32, "the pet's");
     assert!(again.mails.is_empty() && again.claim_result.is_empty());
     assert_eq!(listed(&mut c).await, [2, 3, 4]);
     drop(c);
