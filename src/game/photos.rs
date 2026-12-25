@@ -126,7 +126,7 @@ fn check_texts(ctx: &Ctx, title: &str, tags: &[&str]) -> HandlerResult {
 
 /// Runs `ask` on the database in one transaction, then `then` with its answer; an error of the
 /// database answers `req` with FAIL. `refusal` is its answer with nothing but a status.
-fn stored<T: Send + 'static, R: MsgId + 'static>(
+pub fn stored<T: Send + 'static, R: MsgId + 'static>(
     ctx: &mut Ctx,
     req: &'static str,
     refusal: fn(i32) -> R,
@@ -652,11 +652,6 @@ pub fn copy_dye(ctx: &mut Ctx, req: pb::PhotoShareCopyFashionDyeReq) -> HandlerR
 }
 
 pub fn report(ctx: &mut Ctx, req: pb::ReportReq) -> HandlerResult {
-    ensure!(
-        req.code != 0,
-        Status::ModuleClose,
-        "only photos can be reported"
-    );
     ensure!(
         pb::ReportStatus::try_from(req.report_status).is_ok(),
         Status::BadReq,

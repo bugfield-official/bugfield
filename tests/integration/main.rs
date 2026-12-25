@@ -67,6 +67,7 @@ mod likes;
 mod login;
 mod lost_items;
 mod mail;
+mod moderation;
 mod month_card;
 mod moons;
 mod multiplayer;

@@ -27,10 +27,10 @@
 
 use std::collections::HashSet;
 
-use super::{Ctx, Game, HandlerResult, PlayerState, Refused, others, quests};
+use super::{Ctx, Game, HandlerResult, PlayerState, Refused, moderation, others, quests};
 use crate::proto::pb::{self, FriendHandleType, FriendListType};
 use crate::proto::{Message, MsgId, Status};
-use crate::store::{RecordRow, System, UnitOfWork};
+use crate::store::{PenaltyKind, RecordRow, System, UnitOfWork};
 use crate::{ensure, log};
 
 /// GlobalConfig's limits, if it lacks them: the shipped ones.
@@ -270,6 +270,7 @@ fn befriend() -> (Side, Side) {
 }
 
 pub fn add(ctx: &mut Ctx, req: pb::FriendAddReq) -> HandlerResult {
+    moderation::allowed(ctx, PenaltyKind::FriendAdd, Status::FriendAddFail)?;
     let me = ctx.player.id();
     let limits = limits(ctx);
     change(

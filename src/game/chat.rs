@@ -16,15 +16,15 @@
 //! At login, after the scene: ChangeChatChannelRsp (the world chat room, login_room), the
 //! channel's record, the room's record. Not built: chat in teams, guilds and the horn.
 //!
-//! Refused: a message with neither text nor sticker BAD_REQ; a sticker the player has not
-//! unlocked ACTION_NOT_UNLOCK (game::actions; the client offers none of them); text longer than
-//! Chat_Text_MaxCount characters ILLEGAL_LEN; sooner after the last message of its channel type
-//! than Chat.json's IntervalSeconds, or a text sent RepeatedTimes in RepeatedTime already, IGNORE
-//! (the client checks the same before sending and shows its own "too fast" / "repeated" tips,
-//! so only a changed client gets this; the game has no status code for it); to a player who
-//! blocked the sender FRIEND_BLACK; to no player PLAYER_NOT_FOUND; a channel type the protocol
-//! lacks BAD_REQ; System, Notice, Team, Guild and Horn MODULE_CLOSE. Records are kept however
-//! long a channel or room is quiet.
+//! Refused: a muted player's MUTED_PLAYER_CHAT_FAIL (game::moderation); a message with neither text
+//! nor sticker BAD_REQ; a sticker the player has not unlocked ACTION_NOT_UNLOCK (game::actions; the
+//! client offers none of them); text longer than Chat_Text_MaxCount characters ILLEGAL_LEN; sooner
+//! after the last message of its channel type than Chat.json's IntervalSeconds, or a text sent
+//! RepeatedTimes in RepeatedTime already, IGNORE (the client checks the same before sending and
+//! shows its own "too fast" / "repeated" tips, so only a changed client gets this; the game has no
+//! status code for it); to a player who blocked the sender FRIEND_BLACK; to no player
+//! PLAYER_NOT_FOUND; a channel type the protocol lacks BAD_REQ; System, Notice, Team, Guild and
+//! Horn MODULE_CLOSE. Records are kept however long a channel or room is quiet.
 
 use std::collections::{HashMap, VecDeque};
 
@@ -32,13 +32,15 @@ use prost::Message;
 
 use super::world::ChannelKey;
 use super::{
-    Ctx, Game, HandlerResult, PlayerState, Refused, actions, friend, friendship, quests, refuse,
+    Ctx, Game, HandlerResult, PlayerState, Refused, actions, friend, friendship, moderation,
+    quests, refuse,
 };
 use crate::ensure;
 use crate::gamedata::chat::Pace;
 use crate::log::unix_ms;
 use crate::proto::Status;
 use crate::proto::pb::{self, ChatChannelType as Kind};
+use crate::store::PenaltyKind;
 
 /// The records kept and sent: a scene channel's and a conversation's newest
 /// 101 (GlobalConfig ChatMsgRecordLimit 100, and one more), a chat room's 301.
@@ -201,6 +203,7 @@ pub fn record(kind: Kind, msg: Vec<pb::ChatMsgData>) -> pb::ChatMsgRecordInitNot
 }
 
 pub fn send(ctx: &mut Ctx, req: pb::SendChatMsgReq) -> HandlerResult {
+    moderation::allowed(ctx, PenaltyKind::Mute, Status::MutedPlayerChatFail)?;
     ensure!(
         !req.text.trim().is_empty() || req.expression != 0,
         Status::BadReq,

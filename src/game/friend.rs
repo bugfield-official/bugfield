@@ -12,12 +12,13 @@
 //!                                someone who is no Bugfield player: PLAYER_NOT_FOUND
 //!   FriendSearchReq{name}     -> the player of that exact name (the search box asks for a name)
 //!                                and how they stand to the searcher; an empty search or a name
-//!                                no player has: PLAYER_NOT_FOUND
+//!                                no player has: PLAYER_NOT_FOUND; kept from it by an operator:
+//!                                FRIEND_SEARCH_FAIL (game::moderation)
 //!   WishListByFriendIdReq     -> no wishes
 
-use super::{Ctx, Game, HandlerResult, Refused, friendship, refuse};
+use super::{Ctx, Game, HandlerResult, Refused, friendship, moderation, refuse};
 use crate::proto::{Message, Status, pb};
-use crate::store::{PlayerRow, System};
+use crate::store::{PenaltyKind, PlayerRow, System};
 
 /// An online player's card, from their state.
 pub fn brief(p: &super::state::PlayerState) -> pb::PlayerBriefInfo {
@@ -234,6 +235,7 @@ pub fn other_player(ctx: &mut Ctx, req: pb::OtherPlayerInfoReq) -> HandlerResult
 }
 
 pub fn search(ctx: &mut Ctx, req: pb::FriendSearchReq) -> HandlerResult {
+    moderation::allowed(ctx, PenaltyKind::FriendSearch, Status::FriendSearchFail)?;
     let name = req.search_args.trim();
     let Some(id) = (ctx.world.by_name(name))
         .filter(|_| !name.is_empty())

@@ -282,6 +282,8 @@ pub struct World {
     pub gaps: super::gaps::Gaps,
     /// The operator's list of words nobody is to read.
     pub words: super::words::List,
+    /// What players may not do.
+    pub penalties: super::moderation::Penalties,
     /// The last campfire id given.
     last_fire: u32,
 }

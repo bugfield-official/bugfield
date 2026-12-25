@@ -72,6 +72,7 @@ pub mod life;
 pub mod likes;
 pub mod mail;
 pub mod missions;
+pub mod moderation;
 pub mod month_card;
 pub mod moons;
 pub mod music;
@@ -376,6 +377,14 @@ impl Game {
         log!(self.shared.log, "game-stopped", sessions = n);
     }
 
+    /// Tells one player, if they are online.
+    pub fn tell<T: MsgId>(&mut self, player_id: u32, msg: &T) {
+        let sid = self.online.get(&player_id);
+        if let Some(s) = sid.and_then(|sid| self.sessions.get_mut(sid)) {
+            s.notify(msg);
+        }
+    }
+
     /// A notice for every player online (game::notice). Returns how many got it.
     pub fn tell_online<T: MsgId>(&mut self, msg: &T) -> usize {
         let sids: Vec<SessionId> = self.online.values().copied().collect();
@@ -473,6 +482,7 @@ impl Game {
         // Before the first message, then as often as the operator's other work.
         if self.rounds == 1 || self.rounds.is_multiple_of(mail_rounds) {
             words::refresh(self);
+            moderation::refresh(self);
         }
         if self.rounds == 1 || self.rounds.is_multiple_of(prune_rounds) {
             notice::prune(self);
@@ -677,11 +687,29 @@ impl Game {
         else {
             return false;
         };
+        self.end(sid, pb::PlayerOfflineReason::AnotherLogin, why);
+        true
+    }
+
+    /// Sends a player away, told why; false when they are not online.
+    pub fn send_away(
+        &mut self,
+        player_id: u32,
+        reason: pb::PlayerOfflineReason,
+        why: &str,
+    ) -> bool {
+        let Some(sid) = self.session_of(player_id) else {
+            return false;
+        };
+        self.end(sid, reason, why);
+        true
+    }
+
+    fn end(&mut self, sid: SessionId, reason: pb::PlayerOfflineReason, why: &str) {
         if let Some(s) = self.sessions.get_mut(&sid) {
-            player::tell_offline(s, pb::PlayerOfflineReason::AnotherLogin);
+            player::tell_offline(s, reason);
         }
         self.disconnect(sid, why);
-        true
     }
 
     /// The session a player is online with.

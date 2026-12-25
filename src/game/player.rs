@@ -11,12 +11,12 @@
 //! (both shaped as LOGOUT's).
 //! Under maintenance (config::Settings::maintenance) a login is refused with
 //! SERVERUNDERMAINTENANCE, is_server_open false and the maintenance text; players already
-//! online stay.
+//! online stay. A banned player's is refused with ACCOUNT_BANNED (game::moderation).
 
 use super::world::Known;
 use super::{
     Ctx, Game, HandlerResult, PlayerState, SessionId, actions, bag, chat, gathering, items, life,
-    likes, new_player, quests, regular_events, scene, sign_in, turntables,
+    likes, moderation, new_player, quests, regular_events, scene, sign_in, turntables,
 };
 use crate::auth::rules::new_token;
 use crate::gamedata::TUTORIAL;
@@ -25,7 +25,7 @@ use crate::log::unix_ms;
 use crate::proto::Status;
 use crate::proto::pb;
 use crate::proto::pb::ChatChannelType as ChatKind;
-use crate::store::{PlayerData, PlayerRow};
+use crate::store::{Penalty, PenaltyKind, PlayerData, PlayerRow};
 
 pub fn ping(game: &mut Game, sid: SessionId, req: pb::PlayerPingReq, pkt: Option<u32>) {
     if let Some(s) = game.sessions.get_mut(&sid) {
@@ -43,6 +43,7 @@ pub fn ping(game: &mut Game, sid: SessionId, req: pb::PlayerPingReq, pkt: Option
 enum Login {
     Ok(Box<(PlayerRow, PlayerData)>),
     BadToken,
+    Banned(Penalty),
 }
 
 /// Refused logins after which a connection is closed (the client shows each refusal, so the
@@ -140,6 +141,11 @@ pub fn verify_login_token(game: &mut Game, sid: SessionId, req: pb::VerifyLoginT
                             db.transaction(|db| db.create_player(uid, start_scene, start_team))?
                         }
                     };
+                    if let Some(ban) =
+                        db.penalty(row.player_id, PenaltyKind::Ban, log::unix_now())?
+                    {
+                        return Ok(Login::Banned(ban));
+                    }
                     let data = db.load_player_data(row.player_id)?;
                     Ok(Login::Ok(Box::new((row, data))))
                 })
@@ -154,6 +160,15 @@ pub fn verify_login_token(game: &mut Game, sid: SessionId, req: pb::VerifyLoginT
                 refused(Status::InvalidToken),
                 "no such login token for this account",
             ),
+            Ok(Login::Banned(ban)) => {
+                let (ban_end_time, ban_reason) = moderation::shown(&ban);
+                let rsp = pb::VerifyLoginTokenRsp {
+                    ban_end_time,
+                    ban_reason,
+                    ..refused(Status::AccountBanned)
+                };
+                refuse_login(game, sid, &req, rsp, "banned")
+            }
             Err(e) => refuse_login(game, sid, &req, refused(Status::Fail), &e.to_string()),
         },
     );
@@ -362,6 +377,7 @@ pub fn main_data(ctx: &Ctx) -> pb::PlayerMainDataRsp {
 
 /// The notices after the bag, in order. Those built from nothing carry the status only.
 fn login_notices(ctx: &mut Ctx) {
+    moderation::login_notices(ctx);
     ctx.notify(&pb::ShopInitNotice {
         status: Status::Ok as i32,
         ..Default::default()

@@ -15,10 +15,10 @@ use super::{
     character_achievements, chat, chests, collection, crafting, dice, dismantle, dungeon, dye,
     encounters, fallen, fishing, friend, friend_info, friendship, full_pick, furniture, gacha,
     game_coins, game_hall, gaps, garden, gathering, gear, gear_lock, generic, growth, handbook,
-    investigations, items, kill_drops, life, likes, mail, missions, moons, music, new_player,
-    outfit, pets, photos, player, poster_book, poster_stars, pots, presets, profile, puzzles,
-    quests, redeem, regular_events, rota, scene, shop, sign_in, social, stamina, strengthen,
-    supply_box, temp_pack, tools, turntables, vehicles, visits, wishing, world_level,
+    investigations, items, kill_drops, life, likes, mail, missions, moderation, moons, music,
+    new_player, outfit, pets, photos, player, poster_book, poster_stars, pots, presets, profile,
+    puzzles, quests, redeem, regular_events, rota, scene, shop, sign_in, social, stamina,
+    strengthen, supply_box, temp_pack, tools, turntables, vehicles, visits, wishing, world_level,
 };
 use crate::log;
 use crate::proto::pb;
@@ -99,7 +99,7 @@ routes! {
     OperatePhotoShareReq => OperatePhotoShareRsp: photos::operate,
     ChangePhotoShareTitleReq => ChangePhotoShareTitleRsp: photos::rename,
     PhotoShareCopyFashionDyeReq => PhotoShareCopyFashionDyeRsp: photos::copy_dye,
-    ReportReq => ReportRsp: photos::report,
+    ReportReq => ReportRsp: moderation::report,
     DungeonEnterReq => DungeonEnterRsp: dungeon::enter,
     DungeonRepeatEnterReq => DungeonRepeatEnterRsp: dungeon::enter_again,
     DungeonExitReq => DungeonExitRsp: dungeon::exit,

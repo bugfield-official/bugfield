@@ -1045,12 +1045,8 @@ async fn photos_can_be_reported() {
 
     let long = upload(&mut ann, "one more").await;
     for (code, why, reason, status) in [
-        (
-            0,
-            Why::ChatViolation as i32,
-            "a player",
-            Status::ModuleClose,
-        ),
+        // Without a photo it is about the player (game::moderation), and not kept as a photo's.
+        (0, Why::ChatViolation as i32, "a player", Status::Ok),
         (1, Why::Other as i32, "", Status::PsNotExist),
         (long, 99, "", Status::BadReq),
         (long, -1, "", Status::BadReq),
