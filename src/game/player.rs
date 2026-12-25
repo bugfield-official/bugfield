@@ -326,6 +326,7 @@ pub fn main_data(ctx: &Ctx) -> pb::PlayerMainDataRsp {
         .iter()
         .map(|c| c.character_id)
         .collect();
+    rsp.furniture_item_info = super::furniture::down(ctx.player);
     rsp.create_time = p.created as u32;
     rsp.player_drop_rate_info = Some(super::fatigue::rates(ctx));
     rsp.un_save_outfit_dye_scheme = super::dye::unsaved(ctx);

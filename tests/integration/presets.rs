@@ -96,6 +96,8 @@ async fn a_saved_layout_comes_back_after_everything_is_taken_away() {
     assert_eq!(r.status, Status::Ok as i32, "the notice, then the reply");
     let info: pb::GetGardenInfoRsp = ask(&mut c, &pb::GetGardenInfoReq {}).await;
     assert_eq!(info.garden_info.unwrap().furniture_num, 0);
+    let main: pb::PlayerMainDataRsp = ask(&mut c, &pb::PlayerMainDataReq {}).await;
+    assert_eq!(main.furniture_item_info, [], "nothing stands there");
 
     c.send(&pb::GardenFurnitureApplySchemeReq { scheme_id: 1 })
         .await;
@@ -113,6 +115,9 @@ async fn a_saved_layout_comes_back_after_everything_is_taken_away() {
     assert_eq!(r.status, Status::Ok as i32);
     let info: pb::GetGardenInfoRsp = ask(&mut c, &pb::GetGardenInfoReq {}).await;
     assert_eq!(info.garden_info.unwrap().furniture_num, 192);
+    let main: pb::PlayerMainDataRsp = ask(&mut c, &pb::PlayerMainDataReq {}).await;
+    let standing: i64 = main.furniture_item_info.iter().map(|i| i.num).sum();
+    assert_eq!(standing, 2, "both are back");
 
     let list: pb::GardenFurnitureSchemeRsp = ask(&mut c, &pb::GardenFurnitureSchemeReq {}).await;
     assert_eq!(list.schemes[&1], "Garden party");

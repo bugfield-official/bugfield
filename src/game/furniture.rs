@@ -18,9 +18,11 @@
 //! one piece at a time, until they leave the channel, kept by the channel (game::world).
 //! Furniture stays in the bag while placed (bag counts are what is owned, never below what is
 //! placed; no PackNotice on any step): a piece can be taken while the bag holds more of its item
-//! than are placed or held. A piece's id is the player id above a count of 31 bits, so no two
-//! players' pieces share one. Taking a piece away stands up whoever sits on it and recalls
-//! characters placed on it (game::garden).
+//! than are placed or held. Main data says how many of each stand in the own plaza
+//! (furnitureItemInfo): the client counts on from there and shows what is left of each. A
+//! piece's id is the player id above a count of 31 bits, so no two players' pieces share one.
+//! Taking a piece away stands up whoever sits on it and recalls characters placed on it
+//! (game::garden).
 //!
 //! Refused: outside a plaza channel, or no piece / item asked BAD_REQ; not furniture
 //! CFG_NOT_FOUND; none of the item left ITEM_NOT_ENOUGH; holding one already CANT_HANDING_MORE;
@@ -37,7 +39,7 @@
 //! checked; a sitter whose chair goes is stood up as if they stood (SceneSitChairRsp{isSit
 //! false}); room decor's furniture need not be down.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use super::world::ChannelKey;
 use super::{Ctx, HandlerResult, PlayerState, garden, life, quests, refuse};
@@ -108,6 +110,17 @@ fn plaza(ctx: &Ctx) -> Result<(ChannelKey, bool), super::Refused> {
         Some(key @ (PLAZA, owner)) => Ok((key, owner == me)),
         _ => refuse(Status::BadReq, "not in a plaza channel"),
     }
+}
+
+/// How many of each item stand in the player's own plaza, by item.
+pub fn down(player: &PlayerState) -> Vec<pb::BaseItem> {
+    let mut down = BTreeMap::<u32, i64>::new();
+    for f in (garden::own_garden(player).garden_furniture_info_map).values() {
+        *down.entry(f.furniture_item_id).or_default() += 1;
+    }
+    (down.into_iter())
+        .map(|(item_id, num)| pb::BaseItem { item_id, num })
+        .collect()
 }
 
 /// How many of an item the player may still take into their hands: what the bag holds less

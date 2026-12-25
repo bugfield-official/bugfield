@@ -306,6 +306,74 @@ async fn a_visitor_puts_down_one_piece_until_they_leave() {
     assert!(garden.other_player_furniture_info_map.is_empty());
 }
 
+/// What main data says stands in the player's own plaza: each item and how many, by item.
+async fn standing(c: &mut Client) -> Vec<(u32, i64)> {
+    let main: pb::PlayerMainDataRsp = ask(c, &pb::PlayerMainDataReq {}).await;
+    (main.furniture_item_info.iter())
+        .map(|i| (i.item_id, i.num))
+        .collect()
+}
+
+/// The client counts on from main data's numbers, so the list of furniture shows what is left.
+#[tokio::test]
+async fn main_data_says_how_many_of_each_stand_in_the_own_plaza() {
+    let (srv, players) = server_with(&["owner", "friend"], |db, rows| {
+        for row in rows {
+            give(db, row.player_id, STOOL, 5);
+            give(db, row.player_id, MID, 1);
+        }
+        // An old number kept with the profile is not what stands there.
+        let old = pb::PlayerMainDataRsp {
+            furniture_item_info: vec![pb::BaseItem {
+                item_id: BIG,
+                num: 7,
+            }],
+            ..Default::default()
+        };
+        db.set_profile(rows[0].player_id, &old.encode_to_vec())
+            .unwrap();
+    })
+    .await;
+    let (owner_row, token) = &players[0];
+    let (mut owner, _) = login(srv.gate, owner_row, token).await;
+    assert_eq!(standing(&mut owner).await, [], "nothing put down yet");
+
+    let first = put(&mut owner, STOOL).await;
+    put(&mut owner, MID).await;
+    let second = put(&mut owner, STOOL).await;
+    assert_eq!(standing(&mut owner).await, [(STOOL, 2), (MID, 1)]);
+
+    // Taken up and back into the bag.
+    assert_eq!(take_up(&mut owner, first).await, Status::Ok as i32);
+    assert_eq!(put_back(&mut owner, first).await, Status::Ok as i32);
+    assert_eq!(standing(&mut owner).await, [(STOOL, 1), (MID, 1)]);
+    // In the hands at a new login: it is back in the bag, and can be taken again.
+    let third = put(&mut owner, STOOL).await;
+    assert_eq!(take_up(&mut owner, third).await, Status::Ok as i32);
+    assert_eq!(standing(&mut owner).await, [(STOOL, 1), (MID, 1)]);
+    // Straight into the bag.
+    let away = pb::TakeOutFurnitureReq {
+        furniture_id: second,
+        is_put_in_package: true,
+    };
+    let r: pb::TakeOutFurnitureRsp = ask(&mut owner, &away).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    assert_eq!(standing(&mut owner).await, [(MID, 1)], "no stool is left");
+
+    // A piece in another's plaza counts for neither of them.
+    let (mut friend, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    visit(&mut friend, owner_row).await;
+    put(&mut friend, STOOL).await;
+    assert_eq!(standing(&mut owner).await, [(MID, 1)], "a friend's stool");
+    assert_eq!(standing(&mut friend).await, [], "their own plaza is empty");
+
+    // The same at the next login.
+    put(&mut owner, STOOL).await;
+    drop(owner);
+    let (mut owner, _) = login(srv.gate, owner_row, token).await;
+    assert_eq!(standing(&mut owner).await, [(STOOL, 1), (MID, 1)]);
+}
+
 /// Taking furniture away stands up whoever sits on it and recalls the characters placed on it.
 #[tokio::test]
 async fn taking_furniture_away_clears_its_seats() {
