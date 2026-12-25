@@ -18,6 +18,8 @@
 //!   GetCharacterAchievementUnlockPaymentReq{characterId} -> {updateItem: the Rhombites left,
 //!       isUnlock, characterId}: the paid set bought at the character's shop price. Bought
 //!       already HasUnlocked; too few Rhombites ITEM_NOT_ENOUGH.
+//!   ShopBuyReq at the character's shop (game::shop) -> the same set bought, as the client's
+//!       button does; CharacterBpBuyNotice{characterId} opens it there.
 //! Not owned, for any of them: CharNotExist.
 //!
 //! Counts: a character's level, stars and level caps lifted (CharacterLv, CharacterStar,
@@ -280,6 +282,38 @@ fn price(data: &GameData, track: &Track) -> Option<(u32, i64)> {
     Some((item.currency?, i64::from(item.price)))
 }
 
+/// The character whose paid set this shop sells; refused if the player lacks the character or has
+/// bought the set.
+pub fn sold_by(ctx: &Ctx, shop: u32) -> Result<Option<u32>, Refused> {
+    let Some(id) = ctx.data().character_achievements.sold_by(shop) else {
+        return Ok(None);
+    };
+    track_of(ctx, id)?;
+    ensure!(
+        !paid(ctx.player, id),
+        Status::HasUnlocked,
+        "character {id}: the paid set was bought"
+    );
+    Ok(Some(id))
+}
+
+/// The paid set, once it is paid for.
+pub fn open_paid_set(ctx: &mut Ctx, id: u32) {
+    ctx.player.put_record(
+        System::CharacterAchievements,
+        PAID,
+        id.into(),
+        &pb::Achieve::default(),
+        &mut ctx.uow,
+    );
+    log!(
+        ctx.shared.log,
+        "character-paid-set",
+        player = ctx.player.id(),
+        character = id
+    );
+}
+
 pub fn buy_paid_set(
     ctx: &mut Ctx,
     req: pb::GetCharacterAchievementUnlockPaymentReq,
@@ -299,20 +333,7 @@ pub fn buy_paid_set(
     };
     let pay = inventory::payment(ctx, currency, cost);
     inventory::spend(ctx, &pay)?;
-    ctx.player.put_record(
-        System::CharacterAchievements,
-        PAID,
-        id.into(),
-        &pb::Achieve::default(),
-        &mut ctx.uow,
-    );
-    log!(
-        ctx.shared.log,
-        "character-paid-set",
-        player = ctx.player.id(),
-        character = id,
-        cost = (currency, cost)
-    );
+    open_paid_set(ctx, id);
     let left = inventory::count(ctx, currency);
     let tag = ctx.data().items.tag(currency).unwrap_or_default();
     ctx.reply(&pb::GetCharacterAchievementUnlockPaymentRsp {

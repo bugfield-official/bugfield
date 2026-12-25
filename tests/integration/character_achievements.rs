@@ -7,7 +7,8 @@ use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::Db;
 
 use crate::common::{
-    CHAR, Client, SECOND, enter_field, game_data, give, login, reply_named, server_with,
+    CHAR, Client, SECOND, enter_field, game_data, give, held, login, next_named, reply_named,
+    server_with,
 };
 
 const MEDALLION: u32 = 51_101;
@@ -260,6 +261,89 @@ async fn rewards_and_the_paid_set() {
     assert_eq!(r.rewarded_index_lst, [1, 2, 3, 9, 10, 11]);
     let r = reward(&mut c, CHAR, 12).await;
     assert_eq!(r.status, Status::Fail as i32, "needs 4");
+}
+
+/// Every character's shop sells their paid set and nothing else.
+#[test]
+fn each_characters_shop_sells_their_paid_set() {
+    let data = game_data();
+    let tracks = &data.character_achievements.tracks;
+    assert!(!tracks.is_empty());
+    for (&id, track) in tracks {
+        assert_eq!(data.character_achievements.sold_by(track.shop), Some(id));
+        let [grid] = &data.shops.shops[&track.shop].grids[..] else {
+            panic!("character {id}: one offer");
+        };
+        let [offer] = &data.shops.pools[&grid.pool_id][..] else {
+            panic!("character {id}: one item");
+        };
+        assert_eq!(
+            (offer.item_id, offer.currency, offer.price, grid.max),
+            (0, Some(RHOMBITE), 500, Some(1)),
+            "character {id}"
+        );
+    }
+    assert_eq!(data.character_achievements.sold_by(600), None);
+}
+
+/// What the client's button sends: a purchase at the character's shop, without an item.
+async fn buy_at_shop(c: &mut Client, character_id: u32) -> pb::ShopBuyRsp {
+    let shop_id = game_data().character_achievements.tracks[&character_id].shop;
+    let buy = pb::ShopBuyReq {
+        shop_id,
+        grid_id: 1,
+        buy_times: 1,
+        item_id: 0,
+    };
+    ask(c, &buy).await
+}
+
+/// The paid set bought at the character's shop: 500 Rhombites, no item, CharacterBpBuyNotice;
+/// once, and only for a character the player has.
+#[tokio::test]
+async fn the_paid_set_is_bought_at_the_characters_shop() {
+    let (srv, players) = server_with(&["poor", "a"], |db, rows| {
+        give(db, rows[0].player_id, RHOMBITE, 499);
+        give(db, rows[1].player_id, RHOMBITE, 1100);
+        give(db, rows[1].player_id, MEDALLION, 1);
+    })
+    .await;
+    let (mut poor, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let r = buy_at_shop(&mut poor, CHAR).await;
+    assert_eq!(r.status, Status::ItemNotEnough as i32, "499 of 500");
+    assert!(!list(&mut poor, CHAR).await.is_unlocked_payment);
+
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    let r = buy_at_shop(&mut c, 101_002).await;
+    assert_eq!(r.status, Status::CharNotExist as i32, "not owned");
+    let r = buy_at_shop(&mut c, CHAR).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    assert!(r.items.is_empty(), "{:?}", r.items);
+    assert_eq!(r.grids.unwrap().buy_times, 1);
+    let opened: pb::CharacterBpBuyNotice = next_named(&mut c, "CharacterBpBuyNotice").await.msg();
+    assert_eq!(
+        (opened.status, opened.character_id),
+        (Status::Ok as i32, CHAR)
+    );
+    let r = reward(&mut c, CHAR, 9).await;
+    assert_eq!(r.status, Status::Ok as i32, "open at once");
+    let again = buy_at_shop(&mut c, CHAR).await;
+    assert_eq!(again.status, Status::ShopGridBuyNumLimit as i32);
+    drop(c);
+
+    let (mut c, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(held(&frames, RHOMBITE), 600);
+    assert!(list(&mut c, CHAR).await.is_unlocked_payment);
+    assert!(!list(&mut c, SECOND).await.is_unlocked_payment);
+
+    // Bought by the other request, the shop does not sell it again.
+    let other = pb::GetCharacterAchievementUnlockPaymentReq {
+        character_id: SECOND,
+    };
+    let r: pb::GetCharacterAchievementUnlockPaymentRsp = ask(&mut c, &other).await;
+    assert_eq!(r.status, Status::Ok as i32);
+    let r = buy_at_shop(&mut c, SECOND).await;
+    assert_eq!(r.status, Status::HasUnlocked as i32);
 }
 
 /// A won field encounter counts for each team member's "Battle together" and the captain's

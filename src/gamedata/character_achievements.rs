@@ -110,6 +110,13 @@ pub struct CharacterAchievements {
 }
 
 impl CharacterAchievements {
+    /// The character whose paid set this shop sells.
+    pub fn sold_by(&self, shop: u32) -> Option<u32> {
+        (self.tracks.iter())
+            .find(|(_, t)| t.shop == shop)
+            .map(|(&id, _)| id)
+    }
+
     pub fn load(dir: &Path) -> Result<Self> {
         let achieves: HashMap<u32, Vec<AchieveItem>> =
             rows::<AchieveRow>(dir, "Character.json", "CharacterAchieve")?
