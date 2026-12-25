@@ -19,6 +19,7 @@ const NO_KEY: i32 = Status::DungeonUnlock as i32;
 
 const SPRING: u32 = 711;
 const AUTUMN: u32 = 712;
+const SUMMER: u32 = 713;
 const CAKE: u32 = 715;
 /// Serene Nursery, its level, and the field the game does not have.
 const NURSERY: u32 = 9_710_301;
@@ -179,7 +180,7 @@ async fn a_key_buys_one_visit_to_a_resource_field_only() {
 /// back in the plaza it is in the bag.
 #[tokio::test]
 async fn gathering_inside_takes_any_number_of_slots() {
-    let (srv, row, token) = with_keys(&[SPRING, SPRING + 2], |db, p| {
+    let (srv, row, token) = with_keys(&[SPRING], |db, p| {
         db.set_temp_pack_max(p.player_id, 0).unwrap();
     })
     .await;
@@ -202,12 +203,10 @@ async fn gathering_inside_takes_any_number_of_slots() {
     until_quiet(&mut c).await;
 
     assert_eq!(enter(&mut c, NURSERY, SPRING).await.status, OK);
-    let mut got = 0;
     for n in 1..=3 {
         let r = gather(&mut c, &node(n, STONE, false)).await;
         assert_eq!((r.status, r.index), (OK, n));
         assert_eq!(r.items[0].pack_type, PackType::TempPack as i32);
-        got += 1;
         let here = r.scene_gather_limit.unwrap();
         assert_eq!(here.scene_id, LEVEL);
         assert_eq!(here.gather_limits[0].gather_limit_num, n);
@@ -223,15 +222,14 @@ async fn gathering_inside_takes_any_number_of_slots() {
         .map(|i| held(&frames, i))
         .iter()
         .sum();
-    assert_eq!(stones, got);
+    assert_eq!(stones, 3);
 }
 
 /// 200 gathers of a type a day, none lucky, told on entering; another field has its own.
 #[tokio::test]
 async fn a_resource_field_has_its_own_days_allowance() {
     let allowed = game_data().gathering.allowance(LEVEL).unwrap()[STONE_TYPE as usize].0;
-    let summer = SPRING + 2;
-    let (srv, row, token) = with_keys(&[SPRING, summer], |db, p| {
+    let (srv, row, token) = with_keys(&[SPRING, SUMMER], |db, p| {
         let id = i64::from(LEVEL * 10 + STONE_TYPE);
         let used = pb::GatherLimit {
             gather_type: STONE_TYPE,
@@ -259,7 +257,7 @@ async fn a_resource_field_has_its_own_days_allowance() {
     let more = gather(&mut c, &node(2, STONE, false)).await;
     assert_eq!(more.status, spent, "the day's are used up");
     exit(&mut c).await;
-    let other = enter(&mut c, SEASONS[2], summer).await;
+    let other = enter(&mut c, SEASONS[2], SUMMER).await;
     assert_eq!((other.status, other.gather_limits.len()), (OK, 0));
     assert_eq!(gather(&mut c, &node(1, STONE, false)).await.status, OK);
 }

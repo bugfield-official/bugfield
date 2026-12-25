@@ -292,6 +292,42 @@ async fn vitality_is_bought_only_below_the_levels_cap() {
     }
 }
 
+/// Six buys a day, from below the cap: the seventh is refused and spends nothing; the next day
+/// they start again.
+#[tokio::test]
+async fn vitality_is_bought_six_times_a_day() {
+    let today = Period::Day.start_at(unix_now(), 28_800);
+    let cases = [
+        ("five", 5, today, Status::Ok, 6),
+        ("six", 6, today, Status::VitalityBuyNumLimit, 0),
+        ("six yesterday", 6, today - 1, Status::Ok, 1),
+    ];
+    let names = cases.map(|c| c.0);
+    let (srv, players) = server_with(&names, |db, rows| {
+        for (row, &(_, bought, day, _, _)) in rows.iter().zip(&cases) {
+            give(db, row.player_id, 102, 1000);
+            db.put_counter(row.player_id, "vitality_buys", bought)
+                .unwrap();
+            db.put_counter(row.player_id, "vitality_day", day).unwrap();
+        }
+    })
+    .await;
+    for ((row, token), (name, _, _, status, bought)) in players.iter().zip(cases) {
+        let (mut c, _) = login(srv.gate, row, token).await;
+        c.send(&pb::PlayerVitalityBuyReq {}).await;
+        let r: pb::PlayerVitalityBuyRsp = next_named(&mut c, "PlayerVitalityBuyRsp").await.msg();
+        assert_eq!(
+            (r.status, r.vitality_buy_num),
+            (status as i32, bought),
+            "{name}"
+        );
+        drop(c);
+        let (_c, frames) = login(srv.gate, row, token).await;
+        let paid = held(&frames, 102) < 1000;
+        assert_eq!(paid, status == Status::Ok, "{name}: Starstones");
+    }
+}
+
 /// Without the energy it takes nothing is made and nothing spent, and the refusal says energy;
 /// without the materials it says items.
 #[tokio::test]

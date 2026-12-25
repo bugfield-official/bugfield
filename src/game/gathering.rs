@@ -2,11 +2,12 @@
 //!
 //!   GatherReq{gatherItem{index, reward, isLucky}} -> one of the reward's entries (GatherReward;
 //!       a lucky gather, which the client rolled, one of its Lucky entries: 3 instead of 1),
-//!       nothing spent (the PackNotice lists only the gathered item).  In a field it waits in
-//!       the exploration bag (game::temp_pack), in the plaza it goes straight into the bag.  In a
-//!       Resource Field (game::field_keys) it counts for that field, which has an allowance of its
-//!       own, and the exploration bag takes any number of slots.  The reply: {index, items,
-//!       groupGatherLimit{gatherLimit}, sceneGatherLimit{sceneId, [the type's limit]}}; the bag's PackNotice follows.
+//!       nothing spent (the PackNotice lists only the gathered item). In a field it waits in
+//!       the exploration bag (game::temp_pack), in the plaza it goes straight into the bag. In a
+//!       Resource Field (game::field_keys) it counts for that field, which has an allowance of
+//!       its own, and the exploration bag takes any number of slots. The reply: {index, items,
+//!       groupGatherLimit{gatherLimit}, sceneGatherLimit{sceneId, [the type's limit]}}; the
+//!       bag's PackNotice follows.
 //!   Each scene allows a number of gathers a day per gather type, and of those a number of lucky
 //!   ones (gamedata::gathering). GatherLimit: gatherType; gatherNum = every gather of that type
 //!   ever made there (it grows past the day's allowance); gatherLimitNum / luckyGatherLimitNum =

@@ -39,6 +39,9 @@ pub fn mend_tools(ctx: &mut Ctx) {
     }
 }
 
+/// Counter: whether the player's gear was given its random properties (`mend_gear`).
+const GEAR_MENDED: &str = "gear_mended";
+
 /// Give the weapons and armor made without the random properties of their quality those they
 /// should have had, once; at login, before the bag is sent. What waits in the exploration bag
 /// too; everything else of a piece stays as it is.
@@ -78,9 +81,6 @@ pub fn mend_gear(ctx: &mut Ctx) {
         );
     }
 }
-
-/// Counter: whether the player's gear was given its random properties (`mend_gear`).
-const GEAR_MENDED: &str = "gear_mended";
 
 fn roll() -> u32 {
     rand::random_range(1..=100)

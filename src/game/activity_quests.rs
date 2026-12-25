@@ -28,7 +28,8 @@
 //! After a claim the notice comes again with the new state. A day's claim reply carries
 //! rewardId 0.
 //! Kinds the server can't count yet stay in progress (their requests are not built): posters'
-//! collection rewards (161), the Ecosystem Simulation and Phantom Moon trials (166). "Take photos" (126 [1041]) counts SendActionReq{1041}.
+//! collection rewards (161), the Ecosystem Simulation and Phantom Moon trials (166). "Take photos"
+//! (126 [1041]) counts SendActionReq{1041}.
 //! Records: Activities, kind SEVEN_DAY_QUEST, id = the event, data = PlayerActivityQuest
 //! (progressReward, rewardAchieve; the times and openDay added when sent).
 

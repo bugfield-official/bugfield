@@ -281,13 +281,12 @@ pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
         key: req.cost_item_id,
     };
     let run = start(ctx, req.dungeon_id, team, from)?;
-    let gather_limits = run.gather_limits;
     ctx.reply(&pb::DungeonEnterRsp {
         status: Status::Ok as i32,
         team: Some(run.team),
         dungeon_data: Some(run.data),
         treasure_boxes: run.chests,
-        gather_limits,
+        gather_limits: run.gather_limits,
         ..Default::default()
     });
     Ok(())

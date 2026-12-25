@@ -2,17 +2,17 @@
 //!
 //!   MonsterDeadReq{monsterId} in a field -> MonsterDeadRsp{dropItem {index, items}} for a kill
 //!     that drops: [battle] kill_drop_percent times in 100, scaled by the kill drop rate
-//!     (game::fatigue), for a monster of the Monster table.  Each kind of monster has its drop
-//!     list (`pool`, a world-level pool) for the player (game::rolls).  A normal one drops one
-//!     draw of a random group of its list: a weapon, an armor piece or materials.  An elite or a
+//!     (game::fatigue), for a monster of the Monster table. Each kind of monster has its drop
+//!     list (`pool`, a world-level pool) for the player (game::rolls). A normal one drops one
+//!     draw of a random group of its list: a weapon, an armor piece or materials. An elite or a
 //!     boss drops one of every group: a weapon, two armor pieces, better materials and a Crescent
-//!     Stone; three weapons, four armor pieces and a skill manual.  The items are shown whole
-//!     (TempStorageArea, not yet in the bag); a drop that draws nothing is no drop.  Each group
+//!     Stone; three weapons, four armor pieces and a skill manual. The items are shown whole
+//!     (TempStorageArea, not yet in the bag); a drop that draws nothing is no drop. Each group
 //!     drawn from spends a Combat Drop Point, and the drop takes the next index of the player's
-//!     drops (kept across sessions).  In a dungeon a kill drops nothing.
+//!     drops (kept across sessions). In a dungeon a kill drops nothing.
 //!   PickupReq{dropItemIndex, pickIndex} -> PickupRsp{items}: the drop's items (pickIndex -1: all,
 //!     else that one) picked up as a chest's are (currency into the bag, the rest into the
-//!     exploration bag: TEMP_PACK_IS_FULL without room); what is left stays on the ground.  A
+//!     exploration bag: TEMP_PACK_IS_FULL without room); what is left stays on the ground. A
 //!     drop that isn't there, or an item it doesn't hold, BAD_REQ.
 //!
 //! Drops not picked up are mailed, one mail each, once the player is back home or leaves the

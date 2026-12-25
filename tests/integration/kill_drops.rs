@@ -1,8 +1,8 @@
 //! Monster kill drops.
 //!
 //! A kill in a field drops one draw of its list, an elite's or a boss's one of every group
-//! ([battle] kill_drop_percent, scaled by the kill drop rate), for a Combat Drop Point each. PickupReq puts a drop into the
-//! exploration bag, and drops left on the ground come home by mail.
+//! ([battle] kill_drop_percent, scaled by the kill drop rate), for a Combat Drop Point each.
+//! PickupReq puts a drop into the exploration bag, and drops left on the ground come home by mail.
 
 use std::collections::HashSet;
 
@@ -11,12 +11,12 @@ use bugfield::game::kill_drops::pool;
 use bugfield::gamedata::PLAZA;
 use bugfield::proto::pb::{self, EMonsterTag, item_detail::PackType};
 use bugfield::proto::{Message, Status};
-use bugfield::store::{Db, System};
+use bugfield::store::{Db, PlayerRow, System};
 
 use crate::aberrant_fields::{FIELD, enter, exit};
 use crate::common::{
-    Client, Frame, enter_field, game_data, give, held_in, login, login_main, login_pack,
-    next_named, reply_named, server_on_settings, settings, until_quiet,
+    Client, Frame, TestServer, enter_field, game_data, give, held_in, login, login_main,
+    login_pack, next_named, reply_named, server_on_settings, settings, until_quiet,
 };
 
 const KILL_POINTS: u32 = 116;
@@ -88,11 +88,7 @@ fn told(frames: &[Frame]) -> Option<u32> {
 }
 
 /// The Combat Drop Points a player holds, read at a fresh login.
-async fn points(
-    srv_gate: std::net::SocketAddr,
-    row: &bugfield::store::PlayerRow,
-    token: &str,
-) -> i64 {
+async fn points(srv_gate: std::net::SocketAddr, row: &PlayerRow, token: &str) -> i64 {
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     let (_, frames) = login(srv_gate, row, token).await;
     held_in(&login_pack(&frames), KILL_POINTS)
@@ -163,14 +159,7 @@ async fn every_kill_drops_one_draw_of_the_kill_pool() {
 }
 
 /// A server at 100% and a player in a field with this many points.
-async fn in_a_field(
-    points: i64,
-) -> (
-    crate::common::TestServer,
-    bugfield::store::PlayerRow,
-    String,
-    Client,
-) {
+async fn in_a_field(points: i64) -> (TestServer, PlayerRow, String, Client) {
     let db = Db::open_in_memory().unwrap();
     let (srv, mut players) = server_on_settings(db, &["a"], drops(100), |db, rows| {
         give(db, rows[0].player_id, KILL_POINTS, points);

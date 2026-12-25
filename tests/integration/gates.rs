@@ -2,14 +2,15 @@
 //! entrances of dungeons the story leads to; the world levels' breakthrough battles.
 
 use bugfield::game::scene::LAST_LOGOUT;
+use bugfield::log::unix_now;
 use bugfield::proto::pb::QuestStatus::{self, Completed, Finish, InProgress, Locked};
 use bugfield::proto::{Status, pb};
-use bugfield::store::PlayerRow;
+use bugfield::store::{Db, PlayerRow};
 
 use crate::aberrant_fields::{enter, exit, finish};
 use crate::common::{
     Client, Frame, TestServer, before_the_story, game_data, in_progress, login, next_named,
-    quest_at, reply_named, server_with, shut, until_quiet,
+    quest_at, reply_named, server_on_settings, server_with, settings, shut, until_quiet,
 };
 
 const OK: i32 = Status::Ok as i32;
@@ -79,6 +80,12 @@ async fn find(c: &mut Client, flag_id: u32) -> i32 {
     r.status
 }
 
+/// The scene a login's frames put the player in.
+fn first_scene(frames: &[Frame]) -> Option<u32> {
+    let f = frames.iter().find(|f| f.name == "SceneDataNotice")?;
+    Some(f.msg::<pb::SceneDataNotice>().data?.scene_id)
+}
+
 fn removed(frames: &[Frame]) -> Vec<u32> {
     (frames.iter())
         .filter(|f| f.name == "FlagUnLockRemoveNotice")
@@ -109,6 +116,33 @@ async fn a_field_the_game_lacks_stays_shut() {
         assert_eq!(go_to(&mut c, field).await, SHUT, "{field}");
     }
     assert_eq!(go_to(&mut c, 1000).await, OK, "the stage goes by its hours");
+}
+
+/// The stage is open from 19:00 to 24:00, every day: else the map does not lead there, and a player
+/// who left the game there comes back in the plaza.
+#[tokio::test]
+async fn the_stage_opens_by_its_hours() {
+    const STAGE: u32 = 1000;
+    let now = unix_now();
+    for (hour, open) in [(18, false), (19, true), (23, true), (0, false)] {
+        // A time zone in which it is half past this hour.
+        let zone = (hour * 3600 + 1800 - now.rem_euclid(86_400)) as i32;
+        let mut hours = settings();
+        hours.time_zone = zone;
+        hours.world.stage_always_open = false;
+        let db = Db::open_in_memory().unwrap();
+        let (srv, players) = server_on_settings(db, &["goes", "left"], hours, |db, p| {
+            let id = p[1].player_id;
+            db.set_location(id, STAGE, id).unwrap();
+            db.put_counter(id, LAST_LOGOUT, now).unwrap();
+        })
+        .await;
+        let (_c, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+        let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+        let (status, scene) = if open { (OK, STAGE) } else { (SHUT, PLAZA) };
+        assert_eq!(first_scene(&frames), Some(scene), "{hour}: the login");
+        assert_eq!(go_to(&mut c, STAGE).await, status, "{hour}: by the map");
+    }
 }
 
 /// A refused change leaves the player where they were.
@@ -148,7 +182,7 @@ async fn a_friend_in_a_shut_field_cannot_be_joined() {
 /// A player saved in a field: back there soon after leaving if it is open, else in the plaza.
 #[tokio::test]
 async fn a_login_never_ends_in_a_shut_field() {
-    let now = bugfield::log::unix_now();
+    let now = unix_now();
     let (srv, players) = server_with(&["open", "shut"], |db, p| {
         for row in p {
             db.set_location(row.player_id, 2, row.player_id).unwrap();
@@ -159,10 +193,7 @@ async fn a_login_never_ends_in_a_shut_field() {
     .await;
     for ((row, token), want) in players.iter().zip([2, PLAZA]) {
         let (_c, frames) = login(srv.gate, row, token).await;
-        let scene = (frames.iter())
-            .find(|f| f.name == "SceneDataNotice")
-            .map(|f| f.msg::<pb::SceneDataNotice>().data.unwrap().scene_id);
-        assert_eq!(scene, Some(want), "{}", row.name);
+        assert_eq!(first_scene(&frames), Some(want), "{}", row.name);
     }
 }
 

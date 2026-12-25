@@ -30,8 +30,6 @@
 //! be worn while it waits here, and stays here until the plaza. It can't be thrown away then, and
 //! nothing here can be strengthened, given stars or attachments, or dismantled ("Cannot enhance
 //! items in the exploration bag").
-//!
-//! Not built: gathering's pickups (GatherReq).
 
 use super::{
     Ctx, HandlerResult, PlayerState, Refused, chests, field_keys, inventory, kill_drops, mail,

@@ -56,8 +56,7 @@
 //!
 //! The Side Jobs (DailyQuest) are game::side_jobs'.
 //!
-//! Not built: condition kinds not in `COUNTED`, the other flags not tied to quests (scene 1's
-//! 15001-15015, 15101-15106, 15301 and 25101).
+//! Not built: condition kinds not in `COUNTED`.
 
 use std::collections::BTreeSet;
 

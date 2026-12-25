@@ -462,8 +462,7 @@ pub fn payment(ctx: &Ctx, currency: u32, cost: i64) -> Vec<(u32, i64)> {
 }
 
 /// Take items from the bag; refused (ITEM_NOT_ENOUGH, for energy EnergyNotEnough) unless the
-/// player has them all. Stamina
-/// spent may give Wish Fragments (game::play_rewards).
+/// player has them all. Stamina spent may give Wish Fragments (game::play_rewards).
 pub fn spend(ctx: &mut Ctx, costs: &[(u32, i64)]) -> HandlerResult {
     spend_runs(ctx, costs, 1)
 }

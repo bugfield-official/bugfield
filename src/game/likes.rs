@@ -18,10 +18,10 @@
 //! the plaza's owner (GardenLikeRecordInfo{owner, likeNum}).
 //!
 //! Each like counts for the owner once (game::others::once). Online: towards the Wish Fragments
-//! that every 5 likes may give (game::play_rewards). Offline: the like goes in their plaza inbox, with every visit
-//! (game::visits). At their next login the inbox becomes the "visits and Likes" mail (Mail 11,
-//! content "<visits>_<likes>", e.g. 43_183, kept 30 days, sent first thing after logging in), if
-//! anything happened.
+//! that every 5 likes may give (game::play_rewards). Offline: the like goes in their plaza inbox,
+//! with every visit (game::visits). At their next login the inbox becomes the "visits and Likes"
+//! mail (Mail 11, content "<visits>_<likes>", e.g. 43_183, kept 30 days, sent first thing after
+//! logging in), if anything happened.
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;

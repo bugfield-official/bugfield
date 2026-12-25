@@ -1,5 +1,5 @@
-//! Quick obtaining (QuickObtaining table): materials bought with vitality or Starstones instead of farmed,
-//! the price by the player's level.
+//! Quick obtaining (QuickObtaining table): materials bought with vitality or Starstones instead of
+//! farmed, the price by the player's level.
 
 use std::collections::HashMap;
 use std::path::Path;

@@ -72,7 +72,8 @@ fn a_place_is_its_entrance_in_its_field_paying_the_found_reward() {
     assert_eq!(h.place(10001), None, "a scenic spot's flag is no place");
 }
 
-/// Every place is an entrance of its own field, and every entrance of a field with handbook places is one of them.
+/// Every place is an entrance of its own field, and every entrance of a field with handbook places
+/// is one of them.
 #[test]
 fn places_and_entrances_agree() {
     let data = game_data();

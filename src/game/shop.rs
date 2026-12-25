@@ -15,11 +15,11 @@
 //! the price is CurrencyID x Price x Discount. The part-time job tabs (shops 2000001 to 2300001)
 //! are such shops too: they pay gold or Feline Tokens for a fish, dish or material, another one
 //! each day.
-//! Bugfield takes no payments: the top-up shop's rhombites (shop 100, with a
-//! starstone bonus) are free whenever the game asks, as the task allows; every other real-money
-//! product costs rhombites at the top-up rate (gamedata::shop); the daily gift pack, without a
-//! currency, is free. A starstone price the player can't fully pay is made up with rhombites
-//! (inventory::payment).
+//!
+//! Bugfield takes no payments: the top-up shop's rhombites (shop 100, with a starstone bonus) are
+//! free whenever the game asks; every other real-money product costs rhombites at the top-up rate
+//! (gamedata::shop); the daily gift pack, without a currency, is free. A starstone price the
+//! player can't fully pay is made up with rhombites (inventory::payment).
 
 use super::periods::Period;
 use super::{Ctx, HandlerResult, inventory, items, quests, refuse};

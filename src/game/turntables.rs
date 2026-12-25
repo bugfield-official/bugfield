@@ -4,8 +4,9 @@
 //!     turntables running now with the pieces each has left and whether the first-draw
 //!     discount is still there (singleDiscount).
 //!   ActivityTurntableDrawReq{activity_id, draw_times} -> {activity, rewardIndexes, rewards}:
-//!     each draw wins one piece still left (by weight).  Then the turntable's new state
-//!     (ActivityTurntableDataNotice).  As the rules of each turntable say (StringActivityTurntable):
+//!     each draw wins one piece still left (by weight). Then the turntable's new state
+//!     (ActivityTurntableDataNotice). As the rules of each turntable say
+//!     (StringActivityTurntable):
 //!       - a draw costs a gachapon coin (126; 60 rhombites in the shop); the first single draw
 //!         instead TurntableFirstOneNeed (6 rhombites), a 10-draw before it does not use it up
 //!       - once every themed piece (IsSpecial) is won, all that is left is given as a bonus and

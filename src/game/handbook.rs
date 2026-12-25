@@ -6,8 +6,9 @@
 //!     complete (game::aberrant), 0 for a resource field}.
 //!   ManualFlagUnlockReq{flagId} -> the place is found: {flag, NotReward}.  The client sends it
 //!     on walking into an entrance's trigger (ManualSystem.CheckFlag), which it builds from the
-//!     scene's flagIds (game::quests::show_flags).  Refused: no handbook place, the player not in
-//!     its field, or its entrance not shown yet (game::gates), BAD_REQ; found before MANUAL_ALREADY_UNLOCK.
+//!     scene's flagIds (game::quests::show_flags). Refused: no handbook place, the player not in
+//!     its field, or its entrance not shown yet (game::gates), BAD_REQ; found before
+//!     MANUAL_ALREADY_UNLOCK.
 //!   ManualFlagRewardReq{flagId} -> the reward for finding it (its reward pool) paid:
 //!     {flag, now Reward, items}.  From anywhere.  Refused: no handbook place BAD_REQ; not found
 //!     MANUAL_NOT_UNLOCK; paid before MANUAL_REWARDED.
