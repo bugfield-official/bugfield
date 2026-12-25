@@ -27,8 +27,8 @@
 use std::collections::HashMap;
 
 use super::{
-    Ctx, HandlerResult, Refused, dungeon, fatigue, inventory, pets, quests, refuse, rolls, scene,
-    temp_pack,
+    Ctx, HandlerResult, Refused, dungeon, fatigue, inventory, pets, play_rewards, quests, refuse,
+    rolls, scene, temp_pack,
 };
 use crate::gamedata::GOLD;
 use crate::gamedata::challenges::{FIRST_CHEST_BOX, FIRST_REWARD, REPEAT_CHEST_BOX};
@@ -262,7 +262,11 @@ pub fn open(ctx: &mut Ctx, req: pb::TreasureBoxOpenReq) -> HandlerResult {
         let (scene_id, holds, held) = (drop.scene_id, drop.holds, drop.contents.clone());
         let items = match held {
             Some(c) => c,
-            None => roll_drop(ctx, holds, scene_id)?,
+            None => {
+                let items = roll_drop(ctx, holds, scene_id)?;
+                play_rewards::chest(ctx);
+                items
+            }
         };
         if let Some(d) = ctx.session.drops.chests.get_mut(&index) {
             d.contents = Some(items.clone());
@@ -301,6 +305,7 @@ pub fn open(ctx: &mut Ctx, req: pb::TreasureBoxOpenReq) -> HandlerResult {
     if first_open {
         fatigue::chest_appeared(ctx)?;
         quests::on(ctx, quests::Event::Chest(ctx.player.row.scene_id));
+        play_rewards::chest(ctx);
     }
     ctx.reply(&pb::TreasureBoxOpenRsp {
         status: Status::Ok as i32,

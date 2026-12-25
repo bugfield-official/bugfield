@@ -17,9 +17,8 @@
 //! in their own). Records: the likes a player gave, Gardens kind LIKES_DAY + the game day, id =
 //! the plaza's owner (GardenLikeRecordInfo{owner, likeNum}).
 //!
-//! The owner gets something for each like, once (game::others::once). Online: 5 Wish Fragments
-//! per like, with no limit (game::play_rewards), shown alone; the new total goes with the
-//! owner's next own PackNotice. Offline: the like goes in their plaza inbox, with every visit
+//! Each like counts for the owner once (game::others::once). Online: towards the Wish Fragments
+//! that every 5 likes may give (game::play_rewards). Offline: the like goes in their plaza inbox, with every visit
 //! (game::visits). At their next login the inbox becomes the "visits and Likes" mail (Mail 11,
 //! content "<visits>_<likes>", e.g. 43_183, kept 30 days, sent first thing after logging in), if
 //! anything happened.
@@ -30,8 +29,8 @@ use std::collections::BTreeMap;
 use prost::Message;
 
 use super::{
-    Ctx, Game, HandlerResult, friend, inventory, life, mail, others, periods, play_rewards, quests,
-    refuse, scene,
+    Ctx, Game, HandlerResult, friend, life, mail, others, periods, play_rewards, quests, refuse,
+    scene,
 };
 use crate::gamedata::PLAZA;
 use crate::log::unix_now;
@@ -137,9 +136,13 @@ pub fn like(ctx: &mut Ctx, _req: pb::DoLikesReq) -> HandlerResult {
         owner = owner,
         likes = likes
     );
-    others::once(ctx, owner, "plaza-like-reward", pay, move |db| {
-        db.add_to_plaza_inbox(owner, 0, 1)
-    });
+    others::once(
+        ctx,
+        owner,
+        "plaza-like-reward",
+        play_rewards::liked,
+        move |db| db.add_to_plaza_inbox(owner, 0, 1),
+    );
     others::change(
         ctx,
         owner,
@@ -226,13 +229,6 @@ fn show_records(ctx: &mut Ctx, top: Vec<(u32, u32)>) {
             record,
         });
     });
-}
-
-/// An online owner's reward for a like (game::play_rewards), shown alone.
-fn pay(ctx: &mut Ctx) {
-    if play_rewards::liked(ctx) {
-        inventory::show_later(ctx);
-    }
 }
 
 /// At login, after PlayerLoginRsp: what happened in the player's plaza while they

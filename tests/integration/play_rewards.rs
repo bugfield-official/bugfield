@@ -1,7 +1,7 @@
-//! Wish Fragments for play (game::play_rewards), tested with the client's own requests: a
-//! Stamina spend (quick obtaining, a resource stage's final box or sweep) and a fishing cast,
-//! each told by MoonQuestGamePlayRewardNotice. [fragments] sets the chances (common::settings:
-//! off).
+//! Wish Fragments for play (game::play_rewards), tested with the client's own requests: Stamina
+//! spent (quick obtaining, a resource stage's final box or sweep), fish caught, monsters beaten,
+//! chests opened, recruitment and furniture, each told by MoonQuestGamePlayRewardNotice.
+//! [fragments] sets the chances (common::settings: off).
 
 use bugfield::config::{FragmentSettings, Settings};
 use bugfield::game::life::BASE;
@@ -12,11 +12,14 @@ use bugfield::proto::{Message, Status, pb};
 use bugfield::store::{Db, System};
 
 use crate::common::{
-    CHAR, Client, Frame, give, give_weapon, held_in, login, login_pack, next_named, reply_named,
-    server_on_settings, settings, try_named,
+    CHAR, Client, Frame, enter_field, field_chests, give, give_weapon, held_in, login, login_pack,
+    next_named, reply_named, server_on_settings, settings, try_named,
 };
 
 const FRAGMENT: u32 = 124;
+/// Recruit Ticket, and the regular banner it pays.
+const TICKET: u32 = 104;
+const REGULAR: u32 = 2000;
 const STAMINA: u32 = 10;
 const ENERGY: u32 = 11;
 const STAMINA_PLAY: u32 = 1103;
@@ -35,7 +38,16 @@ fn with(stamina_percent: u32, fishing_percent: u32) -> Settings {
         fragments: FragmentSettings {
             stamina_percent,
             fishing_percent,
+            ..FragmentSettings::NONE
         },
+        ..settings()
+    }
+}
+
+/// Settings with these chances.
+fn paying(fragments: FragmentSettings) -> Settings {
+    Settings {
+        fragments,
         ..settings()
     }
 }
@@ -97,12 +109,12 @@ fn rewards(frames: &[Frame]) -> Vec<(u32, i64)> {
 }
 
 #[tokio::test]
-async fn a_stamina_spend_pays_20_before_the_reply() {
+async fn thirty_stamina_pay_20_before_the_reply() {
     let (_srv, mut c, frames) = stamina_server(with(100, 0), 100).await;
     let before = held_in(&login_pack(&frames), FRAGMENT);
-    let (status, got) = quick_obtain(&mut c, 30).await;
+    let (status, got) = quick_obtain(&mut c, 60).await;
     assert_eq!(status, Status::Ok as i32);
-    assert_eq!(rewards(&got), vec![(STAMINA_PLAY, 20)], "15 Stamina spent");
+    assert_eq!(rewards(&got), vec![(STAMINA_PLAY, 20)], "30 Stamina spent");
     let names: Vec<&str> = got.iter().map(|f| f.name).collect();
     assert_eq!(
         &names[names.len() - 2..],
@@ -114,29 +126,43 @@ async fn a_stamina_spend_pays_20_before_the_reply() {
         .msg::<pb::PackNotice>();
     assert_eq!(
         (held_in(&pack, STAMINA), held_in(&pack, FRAGMENT)),
-        (85, before + 20),
+        (70, before + 20),
         "the bag's notice carries both"
     );
 }
 
+/// Stamina adds up to 30, pays once, and starts again from 0 whatever was over.
 #[tokio::test]
-async fn one_reward_per_spend_however_small_or_large() {
-    let (_srv, mut c, _) = stamina_server(with(100, 0), 200).await;
-    // 180 books = 90 Stamina: still one reward.
-    let (status, got) = quick_obtain(&mut c, 180).await;
-    assert_eq!(status, Status::Ok as i32);
-    assert_eq!(rewards(&got), vec![(STAMINA_PLAY, 20)]);
-    // 2 books = 1 Stamina: the same reward.
-    let (status, got) = quick_obtain(&mut c, 2).await;
-    assert_eq!(status, Status::Ok as i32);
-    assert_eq!(rewards(&got), vec![(STAMINA_PLAY, 20)], "1 Stamina spent");
-    // And each spend its own.
-    for _ in 0..3 {
-        assert_eq!(
-            rewards(&quick_obtain(&mut c, 30).await.1),
-            vec![(STAMINA_PLAY, 20)]
-        );
+async fn stamina_adds_up_and_starts_again() {
+    let (srv, players) = server_on_settings(
+        Db::open_in_memory().unwrap(),
+        &["a"],
+        with(100, 0),
+        |db, p| give(db, p[0].player_id, STAMINA, 400),
+    )
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let paid = vec![(STAMINA_PLAY, 20)];
+    // (books, 2 a Stamina; whether it pays)
+    for (books, pays) in [
+        (30, false), // 15
+        (30, true),  // 30
+        (24, false), // 12
+        (30, false), // 27
+        (4, false),  // 29
+        (2, true),   // 30
+        (180, true), // 90 at once: one reward, nothing kept
+        (58, false), // 29
+    ] {
+        let (status, got) = quick_obtain(&mut c, books).await;
+        assert_eq!(status, Status::Ok as i32);
+        let due = if pays { paid.clone() } else { vec![] };
+        assert_eq!(rewards(&got), due, "{books} books");
     }
+    // The count is kept over a login.
+    drop(c);
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(rewards(&quick_obtain(&mut c, 2).await.1), paid, "29 and 1");
 }
 
 #[tokio::test]
@@ -156,8 +182,8 @@ async fn a_refused_spend_or_none_set_pays_nothing() {
 
     // [fragments] stamina_percent 0: spends pay nothing.
     let (_srv, mut c, _) = stamina_server(with(0, 0), 100).await;
-    for _ in 0..5 {
-        let (status, got) = quick_obtain(&mut c, 30).await;
+    for _ in 0..3 {
+        let (status, got) = quick_obtain(&mut c, 60).await;
         assert_eq!(status, Status::Ok as i32);
         assert!(rewards(&got).is_empty());
     }
@@ -166,11 +192,11 @@ async fn a_refused_spend_or_none_set_pays_nothing() {
 /// Under 100 in 100 a spend pays by chance: at 50, about half the time.
 #[tokio::test]
 async fn a_spend_pays_by_its_percent() {
-    let (_srv, mut c, _) = stamina_server(with(50, 0), 1_000).await;
+    let (_srv, mut c, _) = stamina_server(with(50, 0), 1_200).await;
     let mut paid = 0;
     for _ in 0..40 {
-        // 30 books = 15 Stamina.
-        let (status, got) = quick_obtain(&mut c, 30).await;
+        // 60 books = 30 Stamina.
+        let (status, got) = quick_obtain(&mut c, 60).await;
         assert_eq!(status, Status::Ok as i32);
         paid += rewards(&got).len();
     }
@@ -312,7 +338,7 @@ async fn fragments_for_play_reach_the_days_wish_stone() {
     )
     .await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
-    quick_obtain(&mut c, 30).await;
+    quick_obtain(&mut c, 60).await;
     let update = next_named(&mut c, "DailyTaskUpdateNotice")
         .await
         .msg::<pb::DailyTaskUpdateNotice>();
@@ -350,9 +376,9 @@ async fn fishing_server(s: Settings, casts: i64) -> (crate::common::TestServer, 
     (srv, c)
 }
 
-/// One cast waited out: whether it caught anything, and the frames from its reply to its
+/// One cast waited out: how many fish it caught, and the frames from its reply to its
 /// result.
-async fn cast(c: &mut Client) -> (bool, Vec<Frame>) {
+async fn cast(c: &mut Client) -> (usize, Vec<Frame>) {
     c.send(&pb::FishingReq {
         is_cancel: false,
         fishing_box_id: BAIT,
@@ -362,7 +388,7 @@ async fn cast(c: &mut Client) -> (bool, Vec<Frame>) {
     .await;
     let r = reply_named(c, "FishingRsp").await.msg::<pb::FishingRsp>();
     assert_eq!(r.status, Status::Ok as i32);
-    let caught = !r.fishing_event_result.unwrap().fish_infos.is_empty();
+    let caught = r.fishing_event_result.unwrap().fish_infos.len();
     let mut frames = Vec::new();
     loop {
         let f = c.recv_one().await;
@@ -375,34 +401,30 @@ async fn cast(c: &mut Client) -> (bool, Vec<Frame>) {
 }
 
 #[tokio::test]
-async fn every_paid_cast_may_pay_5_caught_or_not_before_its_result() {
+async fn each_fish_caught_may_pay_5_before_the_casts_result() {
     let (_srv, mut c) = fishing_server(with(0, 100), 30).await;
     let (mut catches, mut misses) = (0, 0);
     for _ in 0..30 {
         let (caught, frames) = cast(&mut c).await;
-        if caught {
-            catches += 1;
-        } else {
+        if caught == 0 {
             misses += 1;
+            assert!(rewards(&frames).is_empty(), "nothing caught, nothing paid");
+            continue;
         }
-        assert_eq!(
-            rewards(&frames),
-            vec![(FISHING_PLAY, 5)],
-            "caught: {caught}"
-        );
+        catches += 1;
+        assert_eq!(rewards(&frames), vec![(FISHING_PLAY, 5); caught]);
         let names: Vec<&str> = frames.iter().map(|f| f.name).collect();
-        assert_eq!(
-            &names[names.len() - 2..],
-            &["MoonQuestGamePlayRewardNotice", "FishingResultNotice"]
-        );
+        let told = names
+            .iter()
+            .position(|n| *n == "MoonQuestGamePlayRewardNotice");
+        assert!(told < names.iter().position(|n| *n == "FishingResultNotice"));
         let result = frames.last().unwrap().msg::<pb::FishingResultNotice>();
         let pack = pb::PackNotice {
             items: result.items,
             ..Default::default()
         };
         assert_eq!(held_in(&pack, FRAGMENT), 0, "the result doesn't list them");
-        let bag = c.recv_one().await;
-        assert_eq!(bag.name, "PackNotice");
+        let bag = next_named(&mut c, "PackNotice").await;
         assert!(held_in(&bag.msg(), FRAGMENT) > 0, "the bag's notice does");
     }
     // A cast misses 4 times in 10: none or all of 30 would be rarer than one in a million.
@@ -455,4 +477,134 @@ async fn energy_spent_is_not_stamina() {
         let (_, frames) = cast(&mut c).await;
         assert!(rewards(&frames).is_empty());
     }
+}
+
+/// A server with these chances and player "a", prepared by `prepare`.
+async fn player_with(
+    fragments: FragmentSettings,
+    prepare: impl FnOnce(&Db, u32),
+) -> (crate::common::TestServer, Client) {
+    let db = Db::open_in_memory().unwrap();
+    let (srv, players) = server_on_settings(db, &["a"], paying(fragments), |db, p| {
+        prepare(db, p[0].player_id)
+    })
+    .await;
+    let (c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    (srv, c)
+}
+
+/// The rewards told until nothing more comes.
+async fn told(c: &mut Client) -> Vec<(u32, i64)> {
+    let mut frames = Vec::new();
+    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
+        frames.push(f);
+    }
+    rewards(&frames)
+}
+
+#[tokio::test]
+async fn a_monster_beaten_may_pay_5() {
+    for (kill_percent, due) in [(100, vec![(1101, 5)]), (0, vec![])] {
+        let fragments = FragmentSettings {
+            kill_percent,
+            ..FragmentSettings::NONE
+        };
+        let (_srv, mut c) = player_with(fragments, |_, _| {}).await;
+        enter_field(&mut c).await;
+        for _ in 0..2 {
+            c.send(&pb::MonsterDeadReq {
+                monster_id: 1_001,
+                ..Default::default()
+            })
+            .await;
+            assert_eq!(told(&mut c).await, due);
+        }
+    }
+}
+
+/// Each pull of a 10-pull has its own chance, and each reward its own notice.
+#[tokio::test]
+async fn each_recruitment_pull_has_its_own_chance() {
+    let fragments = |recruit_percent| FragmentSettings {
+        recruit_percent,
+        ..FragmentSettings::NONE
+    };
+    let (_srv, mut c) = player_with(fragments(100), |db, p| give(db, p, TICKET, 11)).await;
+    for (is_single, pulls) in [(true, 1), (false, 10)] {
+        c.send(&pb::GachaReq {
+            gacha_id: REGULAR,
+            is_single,
+        })
+        .await;
+        let got = until_reply(&mut c, "GachaRsp").await;
+        assert_eq!(rewards(&got), vec![(1119, 5); pulls]);
+    }
+    let (_srv, mut c) = player_with(fragments(50), |db, p| give(db, p, TICKET, 100)).await;
+    let mut paid = 0;
+    for _ in 0..10 {
+        c.send(&pb::GachaReq {
+            gacha_id: REGULAR,
+            is_single: false,
+        })
+        .await;
+        paid += rewards(&until_reply(&mut c, "GachaRsp").await).len();
+    }
+    // 100 fair coin flips: outside 20 to 80 less than once in a hundred million.
+    assert!((20..=80).contains(&paid), "{paid} of 100 pulls paid");
+}
+
+/// A chest pays as it is opened, not as it is opened again before its pickup.
+#[tokio::test]
+async fn a_chest_may_pay_5_once() {
+    let fragments = FragmentSettings {
+        chest_percent: 100,
+        ..FragmentSettings::NONE
+    };
+    let (_srv, mut c) = player_with(fragments, |db, p| field_chests(db, p, [7])).await;
+    enter_field(&mut c).await;
+    let ask = pb::TreasureBoxOpenReq {
+        treasure_box_index: 7,
+        ..Default::default()
+    };
+    c.send(&ask).await;
+    let got = until_reply(&mut c, "TreasureBoxOpenRsp").await;
+    assert_eq!(rewards(&got), vec![(1120, 5)]);
+    c.send(&ask).await;
+    let again = until_reply(&mut c, "TreasureBoxOpenRsp").await;
+    assert!(rewards(&again).is_empty(), "opened before");
+}
+
+/// Every fifth like pays the owner who is online 25, with the new total in their bag's notice.
+#[tokio::test]
+async fn five_likes_pay_an_owner_25() {
+    let fragments = FragmentSettings {
+        likes_percent: 100,
+        ..FragmentSettings::NONE
+    };
+    let db = Db::open_in_memory().unwrap();
+    let (srv, players) =
+        server_on_settings(db, &["owner", "visitor"], paying(fragments), |_, _| {}).await;
+    let (mut o, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (mut v, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    v.send(&pb::ChangeSceneChannelReq {
+        scene_id: 9999,
+        channel_label: players[0].0.label,
+        ..Default::default()
+    })
+    .await;
+    reply_named(&mut v, "ChangeSceneChannelRsp").await;
+    for n in 1..=10 {
+        v.send(&pb::DoLikesReq {}).await;
+        let r: pb::DoLikesRsp = reply_named(&mut v, "DoLikesRsp").await.msg();
+        assert_eq!(r.status, Status::Ok as i32);
+        if n % 5 != 0 {
+            continue;
+        }
+        let paid = next_named(&mut o, "MoonQuestGamePlayRewardNotice").await;
+        assert_eq!(rewards(&[paid]), vec![(1121, 25)], "like {n}");
+        let pack: pb::PackNotice = next_named(&mut o, "PackNotice").await.msg();
+        assert_eq!(held_in(&pack, FRAGMENT), 25 * (n / 5), "like {n}");
+    }
+    assert!(told(&mut o).await.is_empty(), "nothing between");
+    assert!(told(&mut v).await.is_empty(), "nothing for the visitor");
 }

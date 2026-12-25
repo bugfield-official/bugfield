@@ -8,8 +8,7 @@ use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::{Db, PlayerRow, SceneRow, System};
 
 use crate::common::{
-    CHAR, Client, Frame, enter_field, login, login_main, next_named, reply_named, server_with,
-    wear_badge,
+    CHAR, Client, Frame, login, login_main, next_named, reply_named, server_with, wear_badge,
 };
 
 const PLAZA: u32 = 9999;
@@ -133,11 +132,11 @@ async fn likes_run_out_for_each_plaza_and_stay_on_its_owner() {
     assert_eq!(info.garden_info.unwrap().likes_num, STORED + 10);
 }
 
-/// The owner gets something for each like, once: online, Wish Fragments (notice id 1119, item
-/// 124 x5); offline, their visits and likes come as the "visits and Likes" mail at their next
-/// login (Mail 11, "<visits>_<likes>", kept 30 days), and only once.
+/// What an offline owner missed, their visits and likes, comes as the "visits and Likes" mail at
+/// their next login (Mail 11, "<visits>_<likes>", kept 30 days), once; what came while they were
+/// online (paid then: `play_rewards`) is not in it.
 #[tokio::test]
-async fn an_owner_is_paid_online_and_mailed_what_they_missed() {
+async fn an_owner_is_mailed_what_they_missed_offline() {
     let (srv, players) = server_with(&["owner", "visitor"], |_, _| {}).await;
     let (owner, visitor) = (&players[0], &players[1]);
     let ok = Status::Ok as i32;
@@ -149,7 +148,7 @@ async fn an_owner_is_paid_online_and_mailed_what_they_missed() {
         assert_eq!(like(&mut v).await.status, ok);
     }
     visit(&mut v, &owner.0).await;
-    let (mut o, notices) = login(srv.gate, &owner.0, &owner.1).await;
+    let (o, notices) = login(srv.gate, &owner.0, &owner.1).await;
     let mail = reports(&notices).pop().expect("the visits and Likes mail");
     assert_eq!(
         (
@@ -161,42 +160,9 @@ async fn an_owner_is_paid_online_and_mailed_what_they_missed() {
         (11, pb::MailContentType::TextId as i32, "2_3", 30)
     );
 
-    // The owner online: a like pays at once; neither it nor the visit is mailed later.
+    // The owner online: neither a like nor the visit is mailed later.
     visit(&mut v, &owner.0).await;
     assert_eq!(like(&mut v).await.status, ok);
-    let paid = next_named(&mut o, "MoonQuestGamePlayRewardNotice")
-        .await
-        .msg::<pb::MoonQuestGamePlayRewardNotice>();
-    let items: Vec<u32> = paid
-        .rewards
-        .iter()
-        .filter_map(|d| d.main_item.as_ref())
-        .map(|m| m.item_id)
-        .collect();
-    assert_eq!((paid.id, items), (1119, vec![124]));
-    // Alone: no bag notice of its own; the new total comes with the owner's next own
-    // bag change (a moon: 5 more).
-    let mut after = Vec::new();
-    while let Some(f) = o.try_recv(std::time::Duration::from_millis(300)).await {
-        after.push(f.name);
-    }
-    assert!(!after.contains(&"PackNotice"), "{after:?}");
-    enter_field(&mut o).await;
-    o.send(&pb::CollectMoonReq {
-        moon_id: 11_003_100,
-    })
-    .await;
-    let pack = next_named(&mut o, "PackNotice")
-        .await
-        .msg::<pb::PackNotice>();
-    let fragments = (pack.items.iter())
-        .filter_map(|d| d.main_item.as_ref())
-        .find(|m| m.item_id == 124)
-        .and_then(|m| match &m.item {
-            Some(pb::item_info::Item::BaseItem(b)) => Some(b.num),
-            _ => None,
-        });
-    assert_eq!(fragments, Some(10), "the like's 5 and the moon's 5");
     drop(o);
     // The logout lands before the next login.
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;

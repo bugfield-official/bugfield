@@ -495,8 +495,9 @@ pub fn spend_runs(ctx: &mut Ctx, costs: &[(u32, i64)], runs: u32) -> HandlerResu
         let n = u32::try_from(n).unwrap_or(u32::MAX);
         ctx.quests.later(quests::Event::Spent { item, n });
     }
-    if costs.iter().any(|c| c.0 == super::stamina::VITALITY) {
-        super::play_rewards::stamina_spent(ctx, runs);
+    let stamina = costs.iter().find(|c| c.0 == super::stamina::VITALITY);
+    if let Some(&(_, stamina)) = stamina {
+        super::play_rewards::stamina_spent(ctx, stamina, runs);
     }
     Ok(())
 }
@@ -535,18 +536,6 @@ fn add_exp(ctx: &mut Ctx, n: i64) {
     }
 }
 
-/// Holds back the items changed so far for the player's next own PackNotice, instead of sending
-/// one now. This is for a change someone else caused that its own notice already showed (a
-/// plaza like's reward comes alone; the fragments' new total goes with the owner's next bag
-/// change).
-pub fn show_later(ctx: &mut Ctx) {
-    for row in std::mem::take(&mut ctx.bag.rows) {
-        if !ctx.session.bag_later.contains(&row) {
-            ctx.session.bag_later.push(row);
-        }
-    }
-}
-
 /// After the reply: one PackNotice with the new totals, then the level if it changed.
 pub fn flush(ctx: &mut Ctx) {
     send_changes(ctx, false);
@@ -563,10 +552,7 @@ fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) -> Vec<pb::ItemDetail> {
     if ctx.bag.is_empty() {
         return vec![];
     }
-    let mut changes = std::mem::take(&mut ctx.bag);
-    for row in std::mem::take(&mut ctx.session.bag_later) {
-        changes.row(row); // Shown now, with this change (`show_later`)
-    }
+    let changes = std::mem::take(&mut ctx.bag);
     let mut items: Vec<pb::ItemDetail> = changes.details;
     items.extend(
         changes

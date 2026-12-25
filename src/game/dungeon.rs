@@ -65,8 +65,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::world::vector;
 use super::{
-    Ctx, HandlerResult, aberrant, abyss, character, chests, inventory, kill_drops, quests, refuse,
-    rolls, scene, snowmen, stamina,
+    Ctx, HandlerResult, aberrant, abyss, character, chests, inventory, kill_drops, play_rewards,
+    quests, refuse, rolls, scene, snowmen, stamina,
 };
 use crate::ensure;
 use crate::gamedata::GameData;
@@ -530,6 +530,7 @@ fn open_final_box(ctx: &mut Ctx) -> HandlerResult {
             if let Some(b) = ctx.session.dungeon_run.final_box.as_mut() {
                 b.shown = Some(items.clone());
             }
+            play_rewards::chest(ctx);
             log!(
                 ctx.shared.log,
                 "dungeon-box",
@@ -679,6 +680,7 @@ pub fn open_chest(ctx: &mut Ctx, index: u32) -> HandlerResult {
         packed,
     };
     ctx.session.dungeon_run.shown.insert(index, shown);
+    play_rewards::chest(ctx);
     log!(
         ctx.shared.log,
         "dungeon-chest",

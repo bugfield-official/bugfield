@@ -33,6 +33,7 @@ mod periods;
 mod pets;
 mod photo;
 mod pictures;
+mod play_rewards;
 mod plaza;
 mod pots;
 mod proto;

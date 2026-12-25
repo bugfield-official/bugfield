@@ -153,12 +153,12 @@ pub fn pull(ctx: &mut Ctx, b: &Banner, single: bool, now: i64) -> HandlerResult 
         info.optional_value = (info.optional_value + step).min(100);
     }
     gacha::save(ctx, &info);
+    quests::on(ctx, quests::Event::Gacha(TEN as u32));
     ctx.reply(&pb::GachaRsp {
         status: Status::Ok as i32,
         items,
         info: Some(info),
     });
-    quests::on(ctx, quests::Event::Gacha(TEN as u32));
     log!(
         ctx.shared.log,
         "rota-pull",

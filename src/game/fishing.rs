@@ -23,14 +23,14 @@
 //! Each catch counts for the fishing level quests and the fish's handbook (game::life), also by
 //! its size class, a miss for the failed ones, and every cast for those by day or by night (when
 //! it was cast).
-//! A paid cast may give Wish Fragments as its result comes (game::play_rewards).
+//! A fish caught may give Wish Fragments (game::play_rewards).
 //!
 //! A learnt skill with an event (210/220/230: the size masteries) shows it now and then.
 //!
 //! Not built: fish-type events (200's variants, no effect), the
 //! special bait's own fish (Grain Rain).
 
-use super::{Ctx, Game, HandlerResult, PlayerState, inventory, life, play_rewards, quests, scene};
+use super::{Ctx, Game, HandlerResult, PlayerState, inventory, life, quests, scene};
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::gamedata::fishing::{
@@ -330,7 +330,6 @@ fn deliver(ctx: &mut Ctx, cast: Cast) {
         }
     }
     life::on(ctx, LifeType::Fishing, life::Event::Cast { day: cast.day });
-    play_rewards::fished(ctx);
     ctx.notify(&pb::FishingResultNotice {
         status: Status::Ok as i32,
         items,

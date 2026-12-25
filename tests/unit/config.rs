@@ -1,6 +1,6 @@
 //! Settings read from bugfield.toml.
 
-use bugfield::config::{BattleSettings, LogSettings, Settings};
+use bugfield::config::{BattleSettings, FragmentSettings, LogSettings, Settings};
 
 /// A won fight's EXP by player level: the two points (level 8: 225, level 50: 1012), a level
 /// between them interpolated, one outside the nearest point's.
@@ -88,25 +88,24 @@ fn the_photo_wall_has_a_size_and_a_place() {
     assert_eq!(own.max_mb, 2000);
 }
 
-/// [fragments]: Stamina spends pay every time and fishing casts 17 in 100 unless set; setting
-/// one key keeps the other's default; the shipped bugfield.toml holds the same numbers.
+/// [fragments]: every kind of play has its chance unless set; setting one keeps the others; the
+/// shipped bugfield.toml holds the same numbers.
 #[test]
 fn fragments_for_play_have_their_chances_unless_set() {
-    let f = load("").unwrap().fragments;
-    assert_eq!((f.stamina_percent, f.fishing_percent), (100, 17));
+    let due = FragmentSettings::default();
+    assert_eq!(load("").unwrap().fragments, due);
+    assert_eq!((due.stamina_percent, due.kill_percent), (75, 20));
     let f = load("[fragments]\nstamina_percent = 0\n")
         .unwrap()
         .fragments;
-    assert_eq!((f.stamina_percent, f.fishing_percent), (0, 17));
-    let f = load("[fragments]\nfishing_percent = 100\n")
-        .unwrap()
-        .fragments;
-    assert_eq!((f.stamina_percent, f.fishing_percent), (100, 100));
+    let without = FragmentSettings {
+        stamina_percent: 0,
+        ..due.clone()
+    };
+    assert_eq!(f, without);
     let shipped = concat!(env!("CARGO_MANIFEST_DIR"), "/bugfield.toml");
-    let f = bugfield::config::Settings::load(std::path::Path::new(shipped))
-        .unwrap()
-        .fragments;
-    assert_eq!((f.stamina_percent, f.fishing_percent), (100, 17));
+    let shipped = bugfield::config::Settings::load(std::path::Path::new(shipped)).unwrap();
+    assert_eq!(shipped.fragments, due);
 }
 
 #[test]

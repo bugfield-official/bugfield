@@ -92,11 +92,18 @@ encounter_chest_percent = 10
 daily_chest_points = 140
 daily_kill_points = 235
 
-# Wish Fragments for play: a Stamina spend gives 20 stamina_percent times in 100, a fishing cast
-# 5 fishing_percent times in 100. No client table holds them.
+# Wish Fragments for play: how often each kind pays, times in 100. No client table holds them.
 [fragments]
-stamina_percent = 100
-fishing_percent = 17
+stamina_percent = 75 # a count of 30 Stamina spent
+kill_percent = 20 # a monster beaten
+side_quest_percent = 100 # a side quest claimed
+gathering_percent = 12 # a gather
+fishing_percent = 22 # a fish caught
+crafting_percent = 50 # a thing cooked, sewn or crafted
+recruit_percent = 30 # a recruitment pull
+chest_percent = 17 # a chest opened
+likes_percent = 80 # every 5 likes from others, while online
+furniture_percent = 10 # a piece of furniture placed
 
 # Catching pets: a tower's chance in percent, at the monster's full health and with none left; a
 # seasonal tower has its own in its season (Monday and Tuesday spring, Wednesday and Thursday

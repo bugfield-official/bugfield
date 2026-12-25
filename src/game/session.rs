@@ -104,9 +104,6 @@ pub struct Session {
     pub buff_due: Option<i64>,
     /// The field flags the client was told are open (game::quests).
     pub flags: std::collections::BTreeSet<crate::gamedata::quests::Flag>,
-    /// Bag rows changed for the player by someone else, shown with the player's next own
-    /// PackNotice (game::inventory::show_later).
-    pub bag_later: Vec<i64>,
     /// Main data was sent: the client has its state (later pushes, such as game::wishing's
     /// conversion, wait for it).
     pub main_data_sent: bool,
@@ -153,7 +150,6 @@ impl Session {
             study_due: None,
             buff_due: None,
             flags: Default::default(),
-            bag_later: Vec::new(),
             main_data_sent: false,
             closing: None,
             opened: std::time::Instant::now(),

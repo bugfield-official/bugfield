@@ -665,6 +665,7 @@ pub(super) fn side_quests_in(ctx: &Ctx, scene: u32) -> usize {
 pub fn on(ctx: &mut Ctx, ev: Event) -> bool {
     super::atlas::count(ctx, ev);
     super::achieve::count(ctx, ev);
+    super::play_rewards::count(ctx, ev);
     let mut any = false;
     for mut q in active(ctx.player) {
         let mut moved = false;

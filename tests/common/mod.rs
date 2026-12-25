@@ -118,10 +118,7 @@ pub fn settings() -> Settings {
         photos: Default::default(),
         pets: Default::default(),
         gaps: Default::default(),
-        fragments: bugfield::config::FragmentSettings {
-            stamina_percent: 0,
-            fishing_percent: 0,
-        },
+        fragments: bugfield::config::FragmentSettings::NONE,
         world: bugfield::config::WorldSettings {
             stage_always_open: true,
             // No notices that depend on the time of the day (fireworks turns them on).

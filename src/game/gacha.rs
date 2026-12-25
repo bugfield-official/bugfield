@@ -360,6 +360,7 @@ pub fn pull(ctx: &mut Ctx, req: pb::GachaReq) -> HandlerResult {
     gi.gacha_times += n;
     gi.guarantee = p.ssr_left;
     save(ctx, &gi);
+    quests::on(ctx, quests::Event::Gacha(n));
     ctx.reply(&pb::GachaRsp {
         status: Status::Ok as i32,
         items,
@@ -367,7 +368,6 @@ pub fn pull(ctx: &mut Ctx, req: pb::GachaReq) -> HandlerResult {
     });
     let got: Vec<u32> = drawn.iter().map(|(_, item)| *item).collect();
     gacha_news::pulled(ctx, &got);
-    quests::on(ctx, quests::Event::Gacha(n));
     log!(
         ctx.shared.log,
         "gacha-pull",

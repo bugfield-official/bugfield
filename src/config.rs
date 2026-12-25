@@ -315,21 +315,62 @@ impl Default for FatigueSettings {
     }
 }
 
-/// Wish Fragments for play ([fragments]; game::play_rewards; no client table holds them). A
-/// Stamina spend gives some `stamina_percent` times in 100, and a fishing cast
-/// `fishing_percent` times in 100.
-#[derive(Debug, Clone, Deserialize)]
+/// Wish Fragments for play ([fragments]; game::play_rewards): how often each kind of play pays,
+/// times in 100. No client table holds them.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct FragmentSettings {
+    /// A count of 30 Stamina spent.
     pub stamina_percent: u32,
+    /// A monster beaten.
+    pub kill_percent: u32,
+    /// A side quest claimed.
+    pub side_quest_percent: u32,
+    /// A gather.
+    pub gathering_percent: u32,
+    /// A fish caught.
     pub fishing_percent: u32,
+    /// A thing cooked, sewn or crafted.
+    pub crafting_percent: u32,
+    /// A recruitment pull.
+    pub recruit_percent: u32,
+    /// A chest opened.
+    pub chest_percent: u32,
+    /// Every 5 likes from others, while online.
+    pub likes_percent: u32,
+    /// A piece of furniture placed.
+    pub furniture_percent: u32,
+}
+
+impl FragmentSettings {
+    /// No play pays.
+    pub const NONE: Self = Self {
+        stamina_percent: 0,
+        kill_percent: 0,
+        side_quest_percent: 0,
+        gathering_percent: 0,
+        fishing_percent: 0,
+        crafting_percent: 0,
+        recruit_percent: 0,
+        chest_percent: 0,
+        likes_percent: 0,
+        furniture_percent: 0,
+    };
 }
 
 impl Default for FragmentSettings {
     fn default() -> Self {
         Self {
-            stamina_percent: 100,
-            fishing_percent: 17,
+            stamina_percent: 75,
+            kill_percent: 20,
+            side_quest_percent: 100,
+            gathering_percent: 12,
+            fishing_percent: 22,
+            crafting_percent: 50,
+            recruit_percent: 30,
+            chest_percent: 17,
+            likes_percent: 80,
+            furniture_percent: 10,
         }
     }
 }
