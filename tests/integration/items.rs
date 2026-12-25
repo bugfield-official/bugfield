@@ -4,7 +4,9 @@
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::System;
 
-use crate::common::{Client, Frame, give, give_weapon, item, login, next_named, server_with};
+use crate::common::{
+    Client, Frame, give, give_weapon, held, item, login, login_main, next_named, server_with,
+};
 
 async fn use_item(c: &mut Client, item_id: u32, num: u32) -> pb::ItemUseRsp {
     c.send(&pb::ItemUseReq {
@@ -145,7 +147,6 @@ async fn quick_obtaining_spends_vitality_and_gives_exp() {
     for (item_id, count, is_sweep, status, rewards) in [
         (190, 30, true, Status::Ok, vec![(190, 30), (1, 150)]), // 2 per vitality at level 10
         (1003, 1, true, Status::ItemNotEnough, vec![]),         // 216 vitality, 85 left
-        (190, 1, false, Status::ModuleClose, vec![]),
         (190, 0, true, Status::BadReq, vec![]),
     ] {
         c.send(&pb::ItemSweepReq {
@@ -163,6 +164,60 @@ async fn quick_obtaining_spends_vitality_and_gives_exp() {
             "{count} of {item_id}"
         );
     }
+}
+
+/// Quick obtaining with Starstones (is_sweep false): the batch's Starstones and no player EXP,
+/// Rhombites for those short, one each; the Stamina stays. Refused, with nothing taken: too few
+/// of both, part of a batch, none, an item the table does not have.
+#[tokio::test]
+async fn quick_obtaining_spends_starstones_then_rhombites() {
+    const STAMINA: u32 = 10;
+    const STARSTONE: u32 = 102;
+    const RHOMBITE: u32 = 108;
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        for (item, n) in [(STAMINA, 100), (STARSTONE, 300), (RHOMBITE, 100)] {
+            give(db, pid, item, n);
+        }
+    })
+    .await;
+    let (row, token) = &players[0];
+    let has = async || {
+        let (_c, _, notices) = login_main(srv.gate, row, token).await;
+        [STARSTONE, RHOMBITE, STAMINA].map(|item| held(&notices, item))
+    };
+    let buy = async |item_id, count| {
+        let (mut c, _) = login(srv.gate, row, token).await;
+        c.send(&pb::ItemSweepReq {
+            item_id,
+            count,
+            is_sweep: false,
+        })
+        .await;
+        let r: pb::ItemSweepRsp = next_named(&mut c, "ItemSweepRsp").await.msg();
+        (r.status, got(&r.rewards))
+    };
+    let ok = Status::Ok as i32;
+    // Level 10: 270 Starstones for one of 1003, 1 for two of 190.
+    assert_eq!(buy(1003, 1).await, (ok, vec![(1003, 1)]));
+    assert_eq!(has().await, [30, 100, 100], "the Stamina stays");
+    assert_eq!(buy(190, 80).await, (ok, vec![(190, 80)]), "40: 30 and 10");
+    assert_eq!(has().await, [0, 90, 100]);
+    assert_eq!(buy(190, 2).await, (ok, vec![(190, 2)]), "Rhombites alone");
+    assert_eq!(has().await, [0, 89, 100]);
+    for (item, count, status) in [
+        (1003, 1, Status::ItemNotEnough),
+        (190, 3, Status::BadReq),
+        (190, 0, Status::BadReq),
+        (12_345, 1, Status::CfgNotFound),
+    ] {
+        assert_eq!(
+            buy(item, count).await,
+            (status as i32, vec![]),
+            "{count} of {item}"
+        );
+    }
+    assert_eq!(has().await, [0, 89, 100], "nothing taken");
 }
 
 /// Armor made without random properties gets those it should have had at the next login, in the

@@ -1,4 +1,4 @@
-//! Quick obtaining (QuickObtaining table): materials bought with vitality instead of farmed,
+//! Quick obtaining (QuickObtaining table): materials bought with vitality or Starstones instead of farmed,
 //! the price by the player's level.
 
 use std::collections::HashMap;
@@ -9,12 +9,13 @@ use serde::Deserialize;
 
 use super::rows;
 
-/// One level bracket: from `level` on, `num` of the item cost `vitality`.
+/// One level bracket: from `level` on, `num` of the item cost `vitality` or `starstones`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Price {
     pub level: u32,
     pub num: u32,
     pub vitality: u32,
+    pub starstones: u32,
 }
 
 #[derive(Debug, Default)]
@@ -38,6 +39,8 @@ struct PriceRow {
     num: u32,
     #[serde(default)]
     need_vitality: u32,
+    #[serde(default)]
+    need_specialcurrency: u32,
 }
 
 impl QuickObtain {
@@ -53,6 +56,7 @@ impl QuickObtain {
                             level: p.player_level,
                             num: p.num.max(1),
                             vitality: p.need_vitality,
+                            starstones: p.need_specialcurrency,
                         })
                         .collect();
                     prices.sort_by_key(|p| p.level);

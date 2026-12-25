@@ -24,7 +24,7 @@
 //!     FRIEND_INTIMACY_DAY_GIFT_LIMIT; not a friend: PLAYER_NOT_FOUND; nothing spent then.
 //!     The day's count: IntimacyGiftDayCountNotice at login (every gift given that day, across
 //!     sessions).
-//!   ItemSweepReq -> quick obtaining with vitality (quick_obtain below).
+//!   ItemSweepReq -> quick obtaining with vitality or Starstones (quick_obtain below).
 
 use super::periods::{Period, PeriodCount};
 use super::stamina::{ENERGY, VITALITY};
@@ -34,6 +34,7 @@ use super::{
 };
 use crate::ensure;
 use crate::gamedata::gift_bags::GiftBag;
+use crate::gamedata::shop::STARSTONE;
 use crate::log::unix_now;
 use crate::proto::Status;
 use crate::proto::pb::{self, EBagItemTag as Tag};
@@ -188,17 +189,12 @@ pub fn gift_count_notice(ctx: &Ctx) -> pb::IntimacyGiftDayCountNotice {
 /// Player EXP per vitality spent on quick obtaining (no table has it).
 const EXP_PER_VITALITY: i64 = 10;
 
-/// ItemSweepReq{item_id, count, is_sweep}: quick obtaining with vitality (QuickObtaining table,
-/// the price for the player's level; `count` a whole number of its batches) -> ItemSweepRsp
-/// {rewards: the items, then EXP_PER_VITALITY x the vitality spent as player EXP}.
-/// Paying with the special currency instead (is_sweep false) is not built.
+/// ItemSweepReq{item_id, count, is_sweep}: quick obtaining (QuickObtaining table, the price for
+/// the player's level; `count` a whole number of its batches) -> ItemSweepRsp {rewards: the
+/// items}. With vitality (is_sweep), then EXP_PER_VITALITY x the vitality spent as player EXP;
+/// else with Starstones, Rhombites making up those short (inventory::payment), and no EXP.
 pub fn quick_obtain(ctx: &mut Ctx, req: pb::ItemSweepReq) -> HandlerResult {
     let (id, count) = (req.item_id, req.count);
-    ensure!(
-        req.is_sweep,
-        Status::ModuleClose,
-        "quick obtaining with the special currency is not built"
-    );
     let Some(price) = ctx.data().quick_obtain.price(id, ctx.player.row.level) else {
         return refuse(
             Status::CfgNotFound,
@@ -211,16 +207,18 @@ pub fn quick_obtain(ctx: &mut Ctx, req: pb::ItemSweepReq) -> HandlerResult {
         "{count} of item {id}: it comes in batches of {}",
         price.num
     );
-    stamina::recover(ctx);
-    let vitality = i64::from(count / price.num) * i64::from(price.vitality);
-    inventory::spend(ctx, &[(VITALITY, vitality)])?;
-    let rewards = inventory::grant(
-        ctx,
-        &[
-            (id, i64::from(count)),
-            (PLAYER_EXP, vitality * EXP_PER_VITALITY),
-        ],
-    )?;
+    let batches = i64::from(count / price.num);
+    let mut gains = vec![(id, i64::from(count))];
+    let cost = if req.is_sweep {
+        stamina::recover(ctx);
+        let vitality = batches * i64::from(price.vitality);
+        gains.push((PLAYER_EXP, vitality * EXP_PER_VITALITY));
+        vec![(VITALITY, vitality)]
+    } else {
+        inventory::payment(ctx, STARSTONE, batches * i64::from(price.starstones))
+    };
+    inventory::spend(ctx, &cost)?;
+    let rewards = inventory::grant(ctx, &gains)?;
     ctx.reply(&pb::ItemSweepRsp {
         status: Status::Ok as i32,
         rewards,
