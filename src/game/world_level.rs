@@ -24,7 +24,8 @@
 //!     WORLD_LEVEL_ACHIEVE_NOT_FINISH when a goal is short of its target.
 //!   ChangeWorldLevelReq{worldLevel} -> {worldLevel}: the player's world is now at that level
 //!     (0 or an unlocked one). Refused with WORLD_LEVEL_NOW_IN for the level the player is
-//!     already at, and WORLD_LEVEL_LOCKED for one not unlocked.
+//!     already at, WORLD_SWITCH_FAIL for a level the table does not hold, and
+//!     WORLD_LEVEL_LOCKED for one not unlocked.
 
 use super::{Ctx, HandlerResult, quests};
 use crate::ensure;
@@ -192,6 +193,11 @@ pub fn change(ctx: &mut Ctx, req: pb::ChangeWorldLevelReq) -> HandlerResult {
         level != ctx.player.profile.world_level,
         Status::WorldLevelNowIn,
         "already at world level {level}"
+    );
+    ensure!(
+        level == 0 || ctx.data().world_levels.goals(level).is_some(),
+        Status::WorldSwitchFail,
+        "no world level {level}"
     );
     ensure!(
         unlocked(ctx, level),

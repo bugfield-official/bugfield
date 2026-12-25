@@ -189,8 +189,14 @@ async fn the_world_changes_to_an_unlocked_level_or_back() {
         Status::WorldLevelLocked as i32
     );
     assert_eq!(
-        status(change(&mut c, 9).await),
-        Status::WorldLevelLocked as i32
+        status(change(&mut c, 5).await),
+        Status::WorldLevelLocked as i32,
+        "the last there is"
+    );
+    assert_eq!(
+        status(change(&mut c, 6).await),
+        Status::WorldSwitchFail as i32,
+        "no world level 6"
     );
     let rsp = change(&mut c, 1).await;
     assert_eq!((rsp.status, rsp.world_level), (Status::Ok as i32, 1));
