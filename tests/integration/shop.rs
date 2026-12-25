@@ -889,3 +889,56 @@ async fn a_recruit_ticket_for_an_owned_salvager_pays_as_a_duplicate() {
         [3, 16, 0]
     );
 }
+
+/// The ROTA Point shop: each of its five offers once for its price, a set as its pieces, Azure
+/// Moon with its badge, none without the points.
+#[tokio::test]
+async fn rota_points_buy_each_offer_once() {
+    const SHOP: u32 = 1000;
+    const ROTA_POINT: u32 = 119;
+    let data = game_data();
+    let grids = &data.shops.shops[&SHOP].grids;
+    let offers: Vec<_> = (grids.iter())
+        .map(|g| (g.id, &data.shops.pools[&g.pool_id][0]))
+        .collect();
+    assert_eq!(offers.len(), 5);
+    let total: i64 = offers.iter().map(|(_, i)| i64::from(i.price)).sum();
+    let (srv, players) = server_with(&["none", "all"], |db, ps| {
+        give(db, ps[1].player_id, ROTA_POINT, 2 * total);
+    })
+    .await;
+    let (mut none, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    for &(grid, offer) in &offers {
+        let item = offer.item_id;
+        assert_eq!(offer.currency, Some(ROTA_POINT));
+        let refused = buy_from(&mut none, SHOP, grid, item, 1).await;
+        assert_eq!(refused, Status::ItemNotEnough as i32, "item {item}");
+
+        c.send(&pb::ShopBuyReq {
+            shop_id: SHOP,
+            grid_id: grid,
+            buy_times: 1,
+            item_id: item,
+        })
+        .await;
+        let rsp: pb::ShopBuyRsp = reply_named(&mut c, "ShopBuyRsp").await.msg();
+        assert_eq!(rsp.status, Status::Ok as i32, "item {item}");
+        let gained: Vec<u32> = (rsp.items.iter())
+            .filter_map(|d| d.main_item.as_ref())
+            .map(|i| i.item_id)
+            .collect();
+        if data.gift_bags.contains_key(&item) {
+            assert!(gained.len() > 1 && !gained.contains(&item), "{gained:?}");
+        } else {
+            let bonus = offer.bonus.map(|(id, _)| id);
+            assert_eq!(gained, Vec::from_iter([item].into_iter().chain(bonus)));
+        }
+
+        let again = buy_from(&mut c, SHOP, grid, item, 1).await;
+        assert_eq!(again, Status::ShopGridBuyNumLimit as i32, "item {item}");
+    }
+    drop(c);
+    let (_c, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(held(&frames, ROTA_POINT), total);
+}
