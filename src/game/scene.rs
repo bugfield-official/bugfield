@@ -561,7 +561,7 @@ pub struct Entry {
 }
 
 pub fn enter(ctx: &mut Ctx, e: Entry) {
-    ctx.session.moves += 1;
+    ctx.session.moved_on();
     ctx.session.fallen.clear();
     super::game_hall::leaving(ctx, e.scene_id, e.channel_id);
     save_position(ctx);

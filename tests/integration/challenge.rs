@@ -43,7 +43,7 @@ const PLAYER_EXP: u32 = 1;
 const CHEST_POINTS: u32 = 115;
 const BEST: i64 = 0;
 
-async fn update(
+pub(crate) async fn update(
     c: &mut Client,
     challenge_id: u32,
     state: BattleState,
@@ -246,15 +246,22 @@ async fn refusals_change_nothing() {
         Status::BadReq as i32,
         "no time"
     );
-    // A new start drops the run going.
-    assert_eq!(status(&mut c, SPEED_2, start, 0).await, Status::Ok as i32);
-    assert_eq!(
-        status(&mut c, SPEED, finish, 30_000).await,
-        Status::ChallengeNotStart as i32,
-        "dropped"
-    );
+    // While it runs no other starts; it can start over, and once it ended the other can.
+    let not_over = Status::ChallengeNotEnd as i32;
+    assert_eq!(status(&mut c, SPEED_2, start, 0).await, not_over);
+    for (id, state) in [(SPEED, start), (SPEED, BattleState::Fail), (SPEED_2, start)] {
+        let r = status(&mut c, id, state, 0).await;
+        assert_eq!(r, Status::Ok as i32, "{id} {state:?}");
+    }
+    // Leaving the field ends it.
     assert_eq!(listed(&mut c).await, [], "nothing kept");
+    assert_eq!(
+        status(&mut c, SPEED_2, finish, 30_000).await,
+        Status::ChallengeNotStart as i32,
+        "left"
+    );
 
+    assert_eq!(status(&mut c, SPEED_2, start, 0).await, Status::Ok as i32);
     assert_eq!(
         status(&mut c, SPEED_2, finish, 30_000).await,
         Status::Ok as i32

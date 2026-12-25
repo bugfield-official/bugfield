@@ -2,8 +2,8 @@
 //! best time kept, and the friends ranking.
 //!
 //!   ChallengeStateUpdateReq{challenge_id} (Start) -> {challengeData: the challenge, with its
-//!     best time (useTime, ms) and stars if it was run before}: the run starts (another one
-//!     the player had started is dropped).
+//!     best time (useTime, ms) and stars if it was run before}: the run starts, or starts
+//!     over. It ends as the client says, or when the player leaves the field.
 //!   ChallengeStateUpdateReq{challenge_id, Finish, use_time} -> {challengeData: the best time
 //!     (a slower run keeps the old one) and its stars, state Finish, dynamicTreasureBoxBaseInfo:
 //!     the chest (gamedata::challenges: a first finish's reward; a repeat's the field's gold,
@@ -11,8 +11,8 @@
 //!   ChallengeStateUpdateReq{challenge_id, Fail | Reset | Close} -> {challengeData: state
 //!     Finish, the best time and stars if any}: the run ends, nothing is kept.
 //!   Refused: a challenge the tables lack, or one no field has, CFG_NOT_FOUND; one of another
-//!   field BAD_REQ; an end of a run not started (or another challenge's) ChallengeNotStart; a
-//!   finish without a time BAD_REQ.
+//!   field BAD_REQ; a start while another challenge runs ChallengeNotEnd; an end of a run not
+//!   started (or another challenge's) ChallengeNotStart; a finish without a time BAD_REQ.
 //!
 //!   ChallengeFriendRankReq -> {rankInfo: each friend with a best time: their card and every
 //!     best time (PlayerChallengeCache), selfChallenge: the player's own}.
@@ -120,6 +120,12 @@ pub fn state_update(ctx: &mut Ctx, req: pb::ChallengeStateUpdateReq) -> HandlerR
     );
     let state = BattleState::try_from(req.battle_state).unwrap_or(BattleState::Close);
     if state == BattleState::Start {
+        let running = ctx.session.challenge;
+        ensure!(
+            running.is_none_or(|r| r == id),
+            Status::ChallengeNotEnd,
+            "challenge {id} started, {running:?} running"
+        );
         ctx.session.challenge = Some(id);
         ctx.reply(&pb::ChallengeStateUpdateRsp {
             status: Status::Ok as i32,

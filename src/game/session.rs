@@ -119,6 +119,12 @@ pub struct Session {
 }
 
 impl Session {
+    /// The player leaves for another scene, channel or dungeon: what they ran in the field ends.
+    pub fn moved_on(&mut self) {
+        self.moves += 1;
+        (self.challenge, self.puzzle) = (None, None);
+    }
+
     pub fn new(id: SessionId, peer: String, outbox: Outbox) -> Self {
         Self {
             id,

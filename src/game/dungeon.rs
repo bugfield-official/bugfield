@@ -346,7 +346,7 @@ fn start(
     ctx.player.put_dungeon(d.clone(), &mut ctx.uow);
     ctx.session.dungeon_id = dungeon_id;
     ctx.session.snowmen = None;
-    ctx.session.moves += 1;
+    ctx.session.moved_on();
     (ctx.session.run_started_ms, ctx.session.run_ms) = (None, None);
     // The field no longer sees the player (LEAVE); leaving the dungeon enters it again.
     ctx.world.leave(ctx.player.id());

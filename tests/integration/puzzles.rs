@@ -164,7 +164,8 @@ async fn a_won_puzzle_stays_won() {
 }
 
 /// Refused, with nothing kept: a puzzle the tables lack, one of another field, an end without a
-/// start, another puzzle's end, the end of one a newer start dropped, a second end.
+/// start, a start while another runs, another puzzle's end, the end of one left behind, a second
+/// end.
 #[tokio::test]
 async fn refusals_change_nothing() {
     let (srv, players) = server(&["a"]).await;
@@ -193,13 +194,48 @@ async fn refusals_change_nothing() {
 
     assert_eq!(status(&mut c, DRUM, START).await, OK);
     assert_eq!(status(&mut c, DRUM_2, FINISH).await, not_started, "another");
-    assert_eq!(status(&mut c, DRUM_2, START).await, OK);
-    assert_eq!(status(&mut c, DRUM, FINISH).await, not_started, "dropped");
+    let not_over = Status::RiddleNotEnd as i32;
+    assert_eq!(status(&mut c, DRUM_2, START).await, not_over);
+    for (id, state) in [(DRUM, START), (DRUM, FAIL), (DRUM_2, START)] {
+        assert_eq!(status(&mut c, id, state).await, OK, "{id} {state:?}");
+    }
     assert_eq!(listed(&mut c).await, [], "nothing kept");
+    assert_eq!(status(&mut c, DRUM_2, FINISH).await, not_started, "left");
 
+    assert_eq!(status(&mut c, DRUM_2, START).await, OK);
     assert_eq!(status(&mut c, DRUM_2, FINISH).await, OK);
     assert_eq!(status(&mut c, DRUM_2, FINISH).await, not_started, "ended");
     assert_eq!(listed(&mut c).await, [(DRUM_2, true)]);
+}
+
+/// A challenge and a puzzle run side by side, and a dungeon entered ends both.
+#[tokio::test]
+async fn a_challenge_and_a_puzzle_do_not_wait_for_each_other() {
+    let (srv, players) = server(&["a"]).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    enter_field(&mut c).await;
+    let challenge = async |c: &mut Client, id, state| {
+        crate::challenge::update(c, id, state, 30_000).await.status
+    };
+    assert_eq!(challenge(&mut c, SPEED, START).await, OK);
+    assert_eq!(update(&mut c, DRUM, START, false).await.status, OK);
+    assert_eq!(challenge(&mut c, SPEED, FINISH).await, OK);
+    assert_eq!(update(&mut c, DRUM, FINISH, true).await.status, OK);
+
+    assert_eq!(challenge(&mut c, SPEED, START).await, OK);
+    assert_eq!(update(&mut c, DRUM, START, false).await.status, OK);
+    let entered = crate::aberrant_fields::enter(&mut c, crate::aberrant_fields::FIELD).await;
+    assert_eq!(entered.status, OK);
+    crate::aberrant_fields::exit(&mut c).await;
+    let not_started = (
+        Status::ChallengeNotStart as i32,
+        Status::RiddleNotStart as i32,
+    );
+    let ends = (
+        challenge(&mut c, SPEED, FINISH).await,
+        update(&mut c, DRUM, FINISH, true).await.status,
+    );
+    assert_eq!(ends, not_started);
 }
 
 /// A first win's chest holds 175 player EXP and 10 Starstones and drops even past the day's

@@ -2,15 +2,17 @@
 //! ones are kept. The tables call them riddles.
 //!
 //!   RiddleStateUpdateReq{riddle_id} (Start) -> {riddleData: the puzzle, isWin if it was won
-//!     before}: it starts (another one the player had started is dropped).
+//!     before}: it starts, or starts over. It ends as the client says, or when the player leaves
+//!     the field.
 //!   RiddleStateUpdateReq{riddle_id, Finish, is_win} -> {riddleData: isWin, state Finish,
 //!     dynamicTreasureBoxBaseInfo: the chest, as a challenge's (game::challenge): a first win's
 //!     reward; a repeat's the field's gold, none past the day's chests}.
 //!   RiddleStateUpdateReq{riddle_id, Finish} without a win, or {riddle_id, Fail | Reset |
 //!     Close} -> {riddleData: isWin if it was won before, the state asked}: it ends, nothing is
 //!     kept.
-//!   Refused: a puzzle no field's area holds CFG_NOT_FOUND; one of another field BAD_REQ; an end
-//!   of a puzzle not started (or another one's) RiddleNotStart.
+//!   Refused: a puzzle no field's area holds CFG_NOT_FOUND; one of another field BAD_REQ; a
+//!   start while another puzzle runs RiddleNotEnd; an end of a puzzle not started (or another
+//!   one's) RiddleNotStart.
 //!
 //! Every won puzzle is in every scene's data (SceneData.riddles). A won puzzle counts for its
 //! field's exploration (game::explore) and its area's missions (game::areas): a first win moves
@@ -103,6 +105,12 @@ pub fn state_update(ctx: &mut Ctx, req: pb::RiddleStateUpdateReq) -> HandlerResu
     );
     let state = BattleState::try_from(req.battle_state).unwrap_or(BattleState::Close);
     if state == BattleState::Start {
+        let running = ctx.session.puzzle;
+        ensure!(
+            running.is_none_or(|r| r == id),
+            Status::RiddleNotEnd,
+            "puzzle {id} started, {running:?} running"
+        );
         ctx.session.puzzle = Some(id);
         reply(ctx, id, state, None);
         return Ok(());
