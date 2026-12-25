@@ -5,7 +5,8 @@
 //!               buy), how many may be bought per refresh period (-1 = no limit), the period
 //!   Pool        pool -> items on offer (one is picked per grid): item, count, bonus item,
 //!               level range, sale window, price (currency, price, discount, rising prices)
-//!   Increasing  rising prices: the price of the n-th purchase in a period
+//!   Increasing  rising prices: those of the second purchase in a period and on; the first
+//!               costs the item's own Price
 //! An item without a currency costs nothing on Bugfield (the daily gift pack of shop 400), but
 //! a real-money product (a grid with a GoodsID) is priced in rhombites: the top-up shop
 //! (NewShopType 2) gives rhombites for free, as the task allows, and every other product

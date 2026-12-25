@@ -27,23 +27,34 @@ fn a_purchase_reads_from_the_table() {
 fn rising_prices_go_by_purchase_number() {
     let shops = &game_data().shops;
     let steps = &shops.increasing[&19001];
-    assert_eq!(
-        steps.as_slice(),
-        [4, 6],
-        "starstones (102) for currency 6019: 4, then 6"
-    );
+    assert_eq!(steps.as_slice(), [4, 6], "from the second purchase on");
     let item = shops
         .pools
         .values()
         .flatten()
         .find(|i| i.increasing == Some(19001))
         .expect("an item with rising prices 19001");
-    assert_eq!(price(item, Some(steps), 0, 2), 10);
-    assert_eq!(price(item, Some(steps), 1, 1), 6);
-    let last = *steps.last().unwrap() as i64;
+    assert_eq!(item.price, 2, "the first");
+    for (bought, n, cost) in [
+        (0, 1, 2),
+        (0, 2, 2 + 4),
+        (0, 4, 2 + 4 + 6 + 6),
+        (1, 1, 4),
+        (1, 2, 4 + 6),
+        (2, 1, 6),
+        (1000, 1, 6), // Past the end: the last price
+        (1000, 3, 18),
+        (u32::MAX, 1, 6),
+    ] {
+        assert_eq!(
+            price(item, Some(steps), bought, n),
+            cost,
+            "{n} after {bought}"
+        );
+    }
     assert_eq!(
-        price(item, Some(steps), 1000, 1),
-        last,
-        "past the end: the last price"
+        price(item, Some(&[]), 5, 2),
+        4,
+        "no steps: always the first price"
     );
 }

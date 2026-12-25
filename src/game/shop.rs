@@ -11,8 +11,11 @@
 //! per period (a day from 00:00, a week from Monday 04:00, a month from the 1st 04:00, server
 //! time: game::periods); at most ShopBuy_Item_MaxNum (GlobalConfig) in one purchase
 //! (SHOP_SINGLE_BUY_NUM_LIMIT); items that may be owned once (IsRepeatedInBag false) are
-//! refused when owned; prices rise (Increasing) by purchase number; the price is CurrencyID x
-//! Price x Discount. Bugfield takes no payments: the top-up shop's rhombites (shop 100, with a
+//! refused when owned; prices rise (Increasing) by purchase number, the first costing Price;
+//! the price is CurrencyID x Price x Discount. The part-time job tabs (shops 2000001 to 2300001)
+//! are such shops too: they pay gold or Feline Tokens for a fish, dish or material, another one
+//! each day.
+//! Bugfield takes no payments: the top-up shop's rhombites (shop 100, with a
 //! starstone bonus) are free whenever the game asks, as the task allows; every other real-money
 //! product costs rhombites at the top-up rate (gamedata::shop); the daily gift pack, without a
 //! currency, is free. A starstone price the player can't fully pay is made up with rhombites
@@ -128,13 +131,12 @@ pub fn info(ctx: &mut Ctx, req: pb::ShopInfoReq) -> HandlerResult {
 
 /// The price of `n` more purchases after `bought` this period.
 pub fn price(item: &PoolItem, increasing: Option<&[u32]>, bought: u32, n: u32) -> i64 {
+    // The first costs the item's price, the second the first step, those past the end the last.
+    let steps = increasing.unwrap_or_default();
     let each = |k: u32| -> f64 {
-        match increasing {
-            Some(steps) if !steps.is_empty() => {
-                f64::from(steps[bought.saturating_add(k).min(steps.len() as u32 - 1) as usize])
-            }
-            _ => f64::from(item.price),
-        }
+        let step = (bought.saturating_add(k) as usize).min(steps.len());
+        let price = step.checked_sub(1).map_or(item.price, |i| steps[i]);
+        f64::from(price)
     };
     (0..n)
         .map(|k| (each(k) * item.discount).round() as i64)

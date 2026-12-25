@@ -3,7 +3,9 @@ use bugfield::log::unix_now;
 use bugfield::proto::{Status, pb};
 use bugfield::store::{Db, ShopGridRow};
 
-use crate::common::{Client, give, held, login, next_named, reply_named, server, server_with};
+use crate::common::{
+    Client, game_data, give, held, login, login_main, next_named, reply_named, server, server_with,
+};
 
 fn counts(p: &pb::PackNotice) -> Vec<(u32, i64)> {
     p.items
@@ -649,4 +651,108 @@ async fn sherrys_candy_needs_500_gold() {
     drop(c);
     let (_, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
     assert_eq!((held(&frames, GOLD), held(&frames, CANDY)), (0, 1));
+}
+
+/// The part-time job tabs: (shop, its grids, what they pay with).
+const JOBS: [(u32, u32, u32); 5] = [
+    (2_000_001, 6, GOLD),
+    (2_100_001, 2, 109),
+    (2_100_002, 3, 109),
+    (2_200_001, 3, 109),
+    (2_300_001, 3, GOLD),
+];
+/// The fish shop's grid 3, offer 207: 800 gold for one of this fish.
+const JOB: (u32, u32, u32, u32) = (2_000_001, 3, 2_000_003, 207);
+const FISH: u32 = 5_023_040;
+
+/// An offer of `JOB` picked at `at`, `sold` times taken up then.
+fn job_picked(db: &Db, pid: u32, at: i64, sold: u32) {
+    let (shop_id, grid_id, pool_id, pool_index) = JOB;
+    let row = ShopGridRow {
+        shop_id,
+        grid_id,
+        pool_id,
+        pool_index,
+        buy_times: sold,
+        bought_at: if sold > 0 { at } else { 0 },
+        picked_at: at,
+    };
+    db.put_shop_grid(pid, &row).unwrap();
+}
+
+/// Selling in the part-time job tabs: each grid of theirs has an offer that pays gold or Feline
+/// Tokens. The first sale takes one, the next ones more and more (2, then 3), without a limit;
+/// too few are refused and nothing is taken.
+#[tokio::test]
+async fn the_part_time_jobs_buy_for_a_rising_price() {
+    let now = unix_now();
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        let pid = ps[0].player_id;
+        give(db, pid, FISH, 1 + 2 + 3 + 3 + 2);
+        job_picked(db, pid, now, 0);
+    })
+    .await;
+    let (row, token) = &players[0];
+    let (mut c, _, notices) = login_main(srv.gate, row, token).await;
+    let gold = held(&notices, GOLD);
+    for (shop_id, grids, pays) in JOBS {
+        c.send(&pb::ShopInfoReq { shop_id }).await;
+        let info: pb::ShopInfoRsp = reply_named(&mut c, "ShopInfoRsp").await.msg();
+        assert_eq!(info.grids.len(), grids as usize, "shop {shop_id}");
+        for g in info.grids {
+            let pool = &game_data().shops.pools[&g.pool_id];
+            let offer = pool.iter().find(|i| i.index == g.pool_index).unwrap();
+            assert_eq!((offer.item_id, offer.price, g.buy_times), (pays, 1, 0));
+        }
+    }
+
+    let sell = async |c: &mut Client, n| buy_from(c, JOB.0, JOB.1, GOLD, n).await;
+    let ok = Status::Ok as i32;
+    assert_eq!(sell(&mut c, 1).await, ok, "takes 1");
+    assert_eq!(sell(&mut c, 1).await, ok, "takes 2");
+    assert_eq!(sell(&mut c, 2).await, ok, "take 3 each");
+    assert_eq!(
+        sell(&mut c, 1).await,
+        Status::ItemNotEnough as i32,
+        "3 wanted, 2 left"
+    );
+    assert_eq!(listed(&mut c, JOB.0, JOB.1).await, (JOB.2, 4));
+    drop(c);
+    let (_c, _, notices) = login_main(srv.gate, row, token).await;
+    assert_eq!(held(&notices, FISH), 2);
+    assert_eq!(held(&notices, GOLD), gold + 4 * 800);
+}
+
+/// An offer stays for its day, from 00:00; the next day another is drawn and the price starts
+/// again from the first.
+#[tokio::test]
+async fn the_part_time_jobs_change_daily() {
+    let midnight = Period::CalendarDay.start_at(unix_now(), TZ);
+    let names = ["today", "b", "c", "d", "e"];
+    let (srv, players) = server_with(&names, |db, ps| {
+        job_picked(db, ps[0].player_id, midnight, 5);
+        for p in &ps[1..] {
+            job_picked(db, p.player_id, midnight - 1, 5);
+        }
+    })
+    .await;
+    let mut drawn = Vec::new();
+    for (row, token) in &players {
+        let (mut c, _) = login(srv.gate, row, token).await;
+        let mut seen = Vec::new();
+        for _ in 0..2 {
+            c.send(&pb::ShopInfoReq { shop_id: JOB.0 }).await;
+            let info: pb::ShopInfoRsp = reply_named(&mut c, "ShopInfoRsp").await.msg();
+            let g = info.grids.iter().find(|g| g.grid_id == JOB.1).unwrap();
+            seen.push((g.pool_index, g.buy_times));
+        }
+        assert_eq!(seen[0], seen[1], "kept for the day");
+        drawn.push(seen[0]);
+    }
+    assert_eq!(drawn[0], (JOB.3, 5), "today's stays, with its sales");
+    assert!(drawn[1..].iter().all(|d| d.1 == 0), "counted anew");
+    assert!(
+        drawn[1..].iter().any(|d| d.0 != JOB.3),
+        "one of 24 each: four times the same is no draw"
+    );
 }
