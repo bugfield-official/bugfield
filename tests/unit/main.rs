@@ -2,6 +2,7 @@
 
 mod abyss_ranks;
 mod achieve_book;
+mod areas;
 mod auth;
 mod bag;
 mod bless_trees;

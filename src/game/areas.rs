@@ -58,11 +58,13 @@ pub fn dress(data: &GameData, area: &mut pb::AreaData) {
         .collect();
 }
 
-/// The scene whose Area row lists the area.
-pub fn scene_of(ctx: &Ctx, area_id: u32) -> Option<u32> {
-    (ctx.data().areas.iter())
-        .find(|(_, areas)| areas.contains(&area_id))
+/// The scene whose Area row lists the area: the first that does, as field 6, which the game never
+/// opened, lists field 3's areas as its own.
+pub fn scene_of(data: &GameData, area_id: u32) -> Option<u32> {
+    (data.areas.iter())
+        .filter(|(_, areas)| areas.contains(&area_id))
         .map(|(scene, _)| *scene)
+        .min()
 }
 
 /// The player's data of a scene (empty if never there).
@@ -125,7 +127,7 @@ fn missions(ctx: &Ctx, d: &pb::SceneData, area_id: u32, level: u32) -> (Vec<pb::
 
 pub fn unlock(ctx: &mut Ctx, req: pb::AreaUnlockReq) -> HandlerResult {
     let id = req.area_id;
-    let Some(scene_id) = scene_of(ctx, id) else {
+    let Some(scene_id) = scene_of(ctx.data(), id) else {
         return refuse(Status::CfgNotFound, format!("no area {id}"));
     };
     let here = ctx.player.row.scene_id;
@@ -177,7 +179,7 @@ pub fn unlock(ctx: &mut Ctx, req: pb::AreaUnlockReq) -> HandlerResult {
 /// plays the area's arrival line (AreaVoice NearVoice) on the reply.
 pub fn approach(ctx: &mut Ctx, req: pb::AreaCloseReq) -> HandlerResult {
     let id = req.area_id;
-    let Some(scene_id) = scene_of(ctx, id) else {
+    let Some(scene_id) = scene_of(ctx.data(), id) else {
         return refuse(Status::BadReq, format!("no area {id}"));
     };
     let here = ctx.player.row.scene_id;
@@ -210,7 +212,7 @@ pub fn list(ctx: &mut Ctx, req: pb::AreaAchieveListReq) -> HandlerResult {
         Status::BadReq,
         "no area {area_id}"
     );
-    let d = scene_of(ctx, area_id)
+    let d = scene_of(ctx.data(), area_id)
         .map(|s| scene_data(ctx, s))
         .unwrap_or_default();
     let level = (d.areas.iter())
@@ -227,7 +229,7 @@ pub fn list(ctx: &mut Ctx, req: pb::AreaAchieveListReq) -> HandlerResult {
 
 pub fn level_up(ctx: &mut Ctx, req: pb::AreaLevelUpReq) -> HandlerResult {
     let area_id = req.area_id;
-    let scene_id = scene_of(ctx, area_id);
+    let scene_id = scene_of(ctx.data(), area_id);
     let d = scene_id.map(|s| scene_data(ctx, s)).unwrap_or_default();
     let (Some(scene_id), Some(area)) = (
         scene_id,

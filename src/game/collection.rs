@@ -241,5 +241,5 @@ pub fn collection_reward(ctx: &mut Ctx, req: pb::CollectionRewardReq) -> Handler
 /// The scene of the area holding a collectible, if one does.
 fn scene_of(ctx: &Ctx, item_id: u32) -> Option<u32> {
     let area = ctx.data().area_missions.area_of_collectible(item_id)?;
-    super::areas::scene_of(ctx, area)
+    super::areas::scene_of(ctx.data(), area)
 }
