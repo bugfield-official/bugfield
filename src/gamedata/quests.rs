@@ -236,7 +236,10 @@ pub struct Flag {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Story {
     pub id: u32,
+    /// 0 for a story no chapter lists.
     pub chapter: u32,
+    /// What its chapter asks to be explored: a scene and the percent of it.
+    pub explored: Option<(u32, u32)>,
     pub pre: Option<u32>,
     pub level: u32,
     /// Not before this unix time.
@@ -336,6 +339,9 @@ struct ChapterRow {
     id: u32,
     #[serde(default)]
     story_list: Vec<u32>,
+    /// A scene and the percent of it; none for the first chapter.
+    #[serde(default)]
+    map_completion_unlock: Vec<u32>,
 }
 
 #[derive(Deserialize)]
@@ -423,21 +429,27 @@ impl Quests {
             .flat_map(|q| q.conditions.iter().copied())
             .collect();
         let conditions = load_conditions(dir, &used)?;
-        let chapter_of: HashMap<u32, u32> = rows::<ChapterRow>(dir, "Story.json", "StoryChapter")?
-            .into_iter()
-            .flat_map(|c| c.story_list.into_iter().map(move |s| (s, c.id)))
-            .collect();
+        let mut chapter_of = HashMap::new();
+        for c in rows::<ChapterRow>(dir, "Story.json", "StoryChapter")? {
+            let explored = match c.map_completion_unlock[..] {
+                [scene, percent] => Some((scene, percent)),
+                _ => None,
+            };
+            chapter_of.extend(c.story_list.into_iter().map(|s| (s, (c.id, explored))));
+        }
         let mut stories = HashMap::new();
         let mut story_of_group = HashMap::new();
         for s in rows::<StoryRow>(dir, "Story.json", "Story")? {
             if let Some(q) = quests.get(&s.quest_id) {
                 story_of_group.insert(q.group, s.id);
             }
+            let (chapter, explored) = chapter_of.get(&s.id).copied().unwrap_or_default();
             stories.insert(
                 s.id,
                 Story {
                     id: s.id,
-                    chapter: chapter_of.get(&s.id).copied().unwrap_or(0),
+                    chapter,
+                    explored,
                     pre: s.pre_story_unlock,
                     level: s.lv_unlock,
                     from: s.time_unlock.as_deref().and_then(|t| parse_time(t, tz)),

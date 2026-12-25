@@ -7,8 +7,8 @@ use bugfield::proto::{Message, Status, pb};
 use bugfield::store::{Db, PlayerRow, System};
 
 use crate::common::{
-    Client, finish_story, give, in_progress, login, login_main, next_named, server, server_with,
-    try_named,
+    Client, explored, finish_story, game_data, give, in_progress, login, login_main, next_named,
+    server, server_with, try_named,
 };
 
 const IN_PROGRESS: i32 = pb::QuestStatus::InProgress as i32;
@@ -79,9 +79,13 @@ async fn a_story_quest_finishes_on_its_talk_and_starts_the_next() {
     // Taken quests, quests inside a group and stories out of order are refused.
     assert_eq!(
         accept(&mut c, FIRST_STORY_QUEST).await.status,
-        Status::BadReq as i32
+        Status::BadReq as i32,
+        "done"
     );
-    assert_eq!(accept(&mut c, 100012).await.status, Status::BadReq as i32);
+    let running = accept(&mut c, 100012).await.status;
+    assert_eq!(running, Status::AlreadyAcceptQuest as i32);
+    let inside = accept(&mut c, 100013).await.status;
+    assert_eq!(inside, Status::BadReq as i32, "inside its group");
     assert_eq!(
         accept(&mut c, 100021).await.status,
         Status::PreStoryNotFinish as i32
@@ -101,6 +105,110 @@ async fn a_story_quest_finishes_on_its_talk_and_starts_the_next() {
         (status(FIRST_STORY_QUEST), status(100012)),
         (Some(FINISH), Some(IN_PROGRESS))
     );
+}
+
+/// A quest is taken once: again while it is in progress, or completed and not yet claimed, says
+/// so; once it is finished, for good, it is a bad request.
+#[tokio::test]
+async fn a_quest_taken_is_not_taken_again() {
+    let (srv, players) = server(&["a"]).await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let taken = Status::AlreadyAcceptQuest as i32;
+    assert_eq!(accept(&mut c, HUNT).await.status, Status::Ok as i32);
+    let again = accept(&mut c, HUNT).await;
+    assert_eq!(again.status, taken, "in progress");
+    assert!(again.quest.is_none());
+    for _ in 0..10 {
+        c.send(&pb::MonsterDeadReq {
+            monster_id: 1014,
+            ..Default::default()
+        })
+        .await;
+        next_named(&mut c, "MonsterDeadRsp").await;
+    }
+    assert_eq!(accept(&mut c, HUNT).await.status, taken, "completed");
+    assert_eq!(claim(&mut c, HUNT).await.status, Status::Ok as i32);
+    let limit = game_data().quests.quest(HUNT).unwrap().limit;
+    assert_eq!(limit, 1);
+    let r = accept(&mut c, HUNT).await;
+    assert_eq!(r.status, Status::BadReq as i32, "finished");
+}
+
+/// The first story of every chapter after the prologue: refused while the chapter before is not
+/// finished, whatever is explored; then while its field is explored less than the chapter asks,
+/// one thing short of it; then taken. A story inside a chapter names the story before it.
+#[tokio::test]
+async fn a_chapter_opens_after_the_one_before_and_with_its_field_explored() {
+    let data = game_data();
+    let quests = &data.quests;
+    let mut firsts: Vec<_> = (quests.stories.values())
+        .filter(|s| {
+            let before = s.pre.and_then(|pre| quests.stories.get(&pre));
+            s.chapter != 0 && before.is_some_and(|p| p.chapter != s.chapter)
+        })
+        .collect();
+    firsts.sort_by_key(|s| s.id);
+    let asked: Vec<_> = firsts.iter().filter_map(|s| s.explored).collect();
+    assert_eq!(
+        asked,
+        [
+            (1, 10),
+            (1, 25),
+            (2, 20),
+            (3, 20),
+            (1002, 3),
+            (1001, 3),
+            (5, 3),
+            (1003, 3)
+        ]
+    );
+    // The fewest things that are that percent, rounded as the map rounds it.
+    let enough = |(scene, percent): (u32, u32)| {
+        let total = data.scene_progress.total(scene);
+        let share = |n: u32| (f64::from(n) / f64::from(total) * 10_000.0).round() / 100.0;
+        (0..=total)
+            .find(|&n| share(n) >= f64::from(percent))
+            .unwrap()
+    };
+    assert_eq!((enough((1, 10)), enough((1, 25))), (46, 114), "of 456");
+
+    let names: Vec<String> = (firsts.iter())
+        .flat_map(|s| ["before", "short", "open"].map(|n| format!("{n}{}", s.id)))
+        .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (srv, players) = server_with(&names, |db, rows| {
+        for (rows, story) in rows.chunks(3).zip(&firsts) {
+            let asked = story.explored.unwrap();
+            for (row, less) in rows.iter().zip([0, 1, 0]) {
+                db.set_level_exp(row.player_id, 100, 0).unwrap();
+                explored(db, row.player_id, asked.0, enough(asked) - less);
+            }
+            for row in &rows[1..] {
+                finish_story(db, row.player_id, story.pre.unwrap());
+            }
+        }
+    })
+    .await;
+    for (players, story) in players.chunks(3).zip(&firsts) {
+        for ((row, token), want) in players.iter().zip([
+            Status::PreChapterNotFinish,
+            Status::MapCompletenessNotEnough,
+            Status::Ok,
+        ]) {
+            let (mut c, _) = login(srv.gate, row, token).await;
+            let r = accept(&mut c, story.id).await;
+            assert_eq!(r.status, want as i32, "story {}", story.id);
+            assert_eq!(r.quest.is_some(), want == Status::Ok);
+        }
+    }
+    // The story before is named inside a chapter (its second, the first not done) and by a story
+    // no chapter lists.
+    assert_eq!(quests.stories[&1_000_401].chapter, 0);
+    let (mut c, _) = login(srv.gate, &players[2].0, &players[2].1).await;
+    for story in [1_000_102, 1_000_401] {
+        let r = accept(&mut c, story).await;
+        assert_eq!(r.status, Status::PreStoryNotFinish as i32, "{story}");
+    }
 }
 
 #[tokio::test]

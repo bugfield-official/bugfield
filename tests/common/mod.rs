@@ -489,6 +489,23 @@ pub fn story_last_quest(story: u32) -> u32 {
     *q.groups[&group].last().unwrap()
 }
 
+/// So many things of a scene found, by the count the map shows.
+pub fn explored(db: &Db, player_id: u32, scene_id: u32, process: u32) {
+    let data = pb::SceneData {
+        scene_id,
+        ..Default::default()
+    };
+    let row = SceneRow {
+        scene_id,
+        process,
+        pos: None,
+        rot: None,
+        data: data.encode_to_vec(),
+        source: "imported".into(),
+    };
+    db.put_scene(player_id, &row).unwrap();
+}
+
 /// Mark a story finished: its last quest Finished.
 pub fn finish_story(db: &Db, player_id: u32, story: u32) {
     let last = story_last_quest(story);

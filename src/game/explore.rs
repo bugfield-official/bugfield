@@ -108,6 +108,13 @@ pub fn done(data: &GameData, p: &PlayerState, scene: u32) -> u32 {
     row.process.max(process(data, scene, &d, &times, &won))
 }
 
+/// Whether a scene is explored to this percent, as the map shows it: the client rounds the share
+/// to ten-thousandths (SceneConfigData.GetProgress).
+pub fn reached(data: &GameData, p: &PlayerState, scene: u32, percent: u32) -> bool {
+    let total = u64::from(data.scene_progress.total(scene));
+    u64::from(done(data, p, scene)) * 10_000 + total / 2 >= u64::from(percent) * 100 * total
+}
+
 /// The share of a scene explored, in ten-thousandths (SceneExplore's CountParam): 10000 is all.
 pub fn ratio(data: &GameData, p: &PlayerState, scene: u32) -> u32 {
     match data.scene_progress.total(scene) {

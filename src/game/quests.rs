@@ -9,8 +9,12 @@
 //!                                     a mechanism used (Mechanism: its id).
 //!   AcceptQuestReq{questId}        -> the quest started (AcceptQuestRsp.quest, no notice), if
 //!                                     it starts its group and, for a story, the story before
-//!                                     it is done and the level is reached; else BAD_REQ /
-//!                                     PreStory_Not_Finish.
+//!                                     it is done, the level is reached and its chapter's
+//!                                     field explored enough. Refused: a quest taken and not
+//!                                     finished Already_Accept_Quest; the story before not
+//!                                     done PreStory_Not_Finish, or PreChapter_Not_Finish
+//!                                     when it ends the chapter before; too little explored
+//!                                     Map_Completeness_Not_Enough; else BAD_REQ.
 //!   ClaimQuestRewardReq{questId}   -> a Completed quest Finished, its rewards given
 //!                                     (ClaimQuestRewardRsp.items), its group's next one
 //!                                     started.  Quest_Not_Finish before that; CFG_NOT_FOUND
@@ -52,13 +56,13 @@
 //!
 //! The Side Jobs (DailyQuest) are game::side_jobs'.
 //!
-//! Not built: chapter unlocks by map completion, condition kinds not in `COUNTED`, the other
-//! flags not tied to quests (scene 1's 15001-15015, 15101-15106, 15301 and 25101).
+//! Not built: condition kinds not in `COUNTED`, the other flags not tied to quests (scene 1's
+//! 15001-15015, 15101-15106, 15301 and 25101).
 
 use std::collections::BTreeSet;
 
 use super::stamina::{ENERGY, VITALITY};
-use super::{Ctx, HandlerResult, PlayerState, abyss, inventory, refuse, rolls, side_jobs};
+use super::{Ctx, HandlerResult, PlayerState, abyss, explore, inventory, refuse, rolls, side_jobs};
 use crate::ensure;
 use crate::gamedata::items::story_gift;
 use crate::gamedata::quests::{Condition, Flag, QuestCfg, Story, kind};
@@ -680,7 +684,7 @@ pub fn on(ctx: &mut Ctx, ev: Event) -> bool {
                 (kind::SCENE_EXPLORE, Event::Holding | Event::Explored(_)) => {
                     match (cond.params.first(), ev) {
                         (Some(&s), Event::Explored(e)) if s != e => 0,
-                        (Some(&s), _) => super::explore::ratio(ctx.data(), ctx.player, s),
+                        (Some(&s), _) => explore::ratio(ctx.data(), ctx.player, s),
                         (None, _) => 0,
                     }
                 }
@@ -975,9 +979,14 @@ pub fn accept(ctx: &mut Ctx, req: pb::AcceptQuestReq) -> HandlerResult {
     );
     if let Some(q) = quest(ctx.player, id) {
         ensure!(
-            q.status == FINISH && q.complete_count < cfg.limit,
+            q.status == FINISH,
+            Status::AlreadyAcceptQuest,
+            "quest {id} is taken"
+        );
+        ensure!(
+            q.complete_count < cfg.limit,
             Status::BadReq,
-            "quest {id} is taken or done ({} of {})",
+            "quest {id} is done ({} of {})",
             q.complete_count,
             cfg.limit
         );
@@ -989,9 +998,15 @@ pub fn accept(ctx: &mut Ctx, req: pb::AcceptQuestReq) -> HandlerResult {
     );
     if let Some(story) = ctx.data().quests.story_starting(id).cloned() {
         if let Some(pre) = story.pre {
+            let before = ctx.data().quests.stories.get(&pre).map(|p| p.chapter);
+            let opens_chapter = story.chapter != 0 && before != Some(story.chapter);
             ensure!(
                 story_done(ctx.player, ctx.data(), pre),
-                Status::PreStoryNotFinish,
+                if opens_chapter {
+                    Status::PreChapterNotFinish
+                } else {
+                    Status::PreStoryNotFinish
+                },
                 "story {} needs story {pre} done",
                 story.id
             );
@@ -1009,6 +1024,14 @@ pub fn accept(ctx: &mut Ctx, req: pb::AcceptQuestReq) -> HandlerResult {
             "story {} is not open yet",
             story.id
         );
+        if let Some((scene, percent)) = story.explored {
+            ensure!(
+                explore::reached(ctx.data(), ctx.player, scene, percent),
+                Status::MapCompletenessNotEnough,
+                "story {} needs {percent}% of scene {scene} explored",
+                story.id
+            );
+        }
     }
     let q = start(ctx, id).expect("checked above");
     ctx.quests.0.remove(&(QUEST, id)); // The reply carries it

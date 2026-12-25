@@ -14,7 +14,9 @@ use std::collections::{BTreeMap, HashMap};
 use bugfield::gamedata::quests::{Condition, Story, kind};
 use bugfield::proto::{Status, pb};
 
-use crate::common::{CHAR, Client, finish_story, game_data, give, login, next_named, server_with};
+use crate::common::{
+    CHAR, Client, explored, finish_story, game_data, give, login, next_named, server_with,
+};
 
 /// Stories that stop before their end, and why.
 const STOPS: &[(u32, &str)] = &[
@@ -48,6 +50,9 @@ async fn every_story_can_be_played_to_its_end() {
             db.set_level_exp(pid, 100, 0).unwrap();
             if let Some(pre) = story.pre {
                 finish_story(db, pid, pre);
+            }
+            if let Some((scene, _)) = story.explored {
+                explored(db, pid, scene, data.scene_progress.total(scene));
             }
             for item in held_items(story) {
                 give(db, pid, item, 1);
