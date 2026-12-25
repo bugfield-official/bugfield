@@ -51,6 +51,7 @@ mod garden;
 mod gate;
 mod gathering;
 mod gear;
+mod gear_lock;
 mod generic;
 mod growth;
 mod handbook;

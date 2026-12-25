@@ -18,10 +18,10 @@ const GATHER_TOOL: u32 = 1_006_001;
 const ATTACHMENT: u32 = 20_001;
 
 pub struct Piece {
-    item: u32,
-    band: u32,
-    locked: bool,
-    wearer: u32,
+    pub item: u32,
+    pub band: u32,
+    pub locked: bool,
+    pub wearer: u32,
 }
 
 pub fn piece(item: u32, band: u32) -> Piece {

@@ -58,6 +58,7 @@ pub mod gaps;
 pub mod garden;
 pub mod gathering;
 pub mod gear;
+pub mod gear_lock;
 pub mod generic;
 pub mod growth;
 pub mod handbook;
