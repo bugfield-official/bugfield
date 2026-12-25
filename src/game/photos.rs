@@ -4,11 +4,12 @@
 //!   UploadPhotoShareReq{file, title, tag1, tag2, tag3, camera_param} -> {info}: the file is
 //!     checked (crate::photo) and kept (crate::pictures) before anyone is shown it, with what the
 //!     team's leader wears and holds. No title or one too long (PhotoWall_Title_Length,
-//!     _Label_Length) ILLEGAL_LEN, control characters ILLEGAL_CHAR, a file that is no picture of
-//!     the game, or while another is being checked, or after BAD_FILES such files within
-//!     BAD_WITHIN, or barred by an operator FAIL; PhotoWall_Share_Num photos up PS_UPLOAD_LIMIT;
-//!     PhotoWall_Daily_Limit uploaded today PS_TODAY_UPLOAD_LIMIT (deleting one gives none back);
-//!     all photos together at [photos] max_mb FAIL.
+//!     _Label_Length) ILLEGAL_LEN, control characters ILLEGAL_CHAR, a listed word BAD_WORD
+//!     (game::words), a file that is no picture of the game, or while another is being checked,
+//!     or after BAD_FILES such files within BAD_WITHIN, or barred by an operator FAIL;
+//!     PhotoWall_Share_Num photos up PS_UPLOAD_LIMIT; PhotoWall_Daily_Limit uploaded today
+//!     PS_TODAY_UPLOAD_LIMIT (deleting one gives none back); all photos together at [photos]
+//!     max_mb FAIL.
 //!   PhotoShareSearchReq{search_type, startIndex, endIndex, text_type, text} -> {photos: that part
 //!     of the list, totalNum, endIndex, todayUploadLimit: uploads left}. The lists, `listed` photos
 //!     at most: TODAY (liked today, most first), TOTAL (any, drawn anew with each first page), NEW,
@@ -42,6 +43,7 @@ use tokio::sync::{Notify, Semaphore};
 
 use super::{
     Ctx, Game, HandlerResult, Refused, bag, character, dye, friend, inventory, periods, refuse,
+    words,
 };
 use crate::auth::rules::Limiter;
 use crate::log::{Log, unix_now};
@@ -115,8 +117,11 @@ fn check_texts(ctx: &Ctx, title: &str, tags: &[&str]) -> HandlerResult {
     let rules = &ctx.data().photos;
     ensure!(!title.trim().is_empty(), Status::IllegalLen, "no title");
     check_text("title", title, rules.title_max)?;
-    tags.iter()
-        .try_for_each(|tag| check_text("tag", tag, rules.tag_max))
+    words::allowed(ctx, "title", title)?;
+    tags.iter().try_for_each(|tag| {
+        check_text("tag", tag, rules.tag_max)?;
+        words::allowed(ctx, "tag", tag)
+    })
 }
 
 /// Runs `ask` on the database in one transaction, then `then` with its answer; an error of the

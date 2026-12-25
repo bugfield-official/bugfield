@@ -4,7 +4,9 @@
 
 use std::net::SocketAddr;
 use std::path::Path;
+use std::time::Duration;
 
+use bugfield::game::mail::OUTBOX_EVERY_S;
 use bugfield::game::photos::BAD_FILES;
 use bugfield::proto::Message;
 use bugfield::proto::pb::{
@@ -1238,4 +1240,24 @@ async fn pictures_can_be_kept_in_a_bucket() {
     let next = upload(&mut ann, "next").await;
     assert_eq!(operate(&mut ann, next, Do::Del).await, Status::Ok);
     become_these(vec![]).await;
+}
+
+/// A word of the operator's list in a title or tag (game::words): refused, and nothing goes up.
+#[tokio::test]
+async fn a_listed_word_in_a_title_or_tag_is_refused() {
+    let var = tempfile::tempdir().unwrap();
+    std::fs::write(var.path().join("words.txt"), "blorp").unwrap();
+    let (srv, players) = wall(var.path(), &["ann"], |_, _| {}).await;
+    let mut ann = log_in(&srv, &players[0]).await;
+    tokio::time::sleep(Duration::from_millis(OUTBOX_EVERY_S * 1000 + 700)).await;
+    let tagged = pb::UploadPhotoShareReq {
+        tag3: "Blorp".into(),
+        ..new_photo("fine")
+    };
+    for request in [new_photo("my blorp"), tagged] {
+        let answer = send_photo(&mut ann, &request).await;
+        assert_eq!(answer.status, Status::BadWord as i32, "{:?}", request.title);
+    }
+    assert_eq!(list(&mut ann, Tab::New).await, NONE);
+    upload(&mut ann, "blorps").await;
 }

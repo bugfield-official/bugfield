@@ -7,14 +7,14 @@
 //!               other players in it; its last 301 are kept and sent when joining it.
 //!     Private   to `playerId`, online or not (they get it at once, or listed at their next
 //!               login in PrivateChatOfflineNotice); kept for both (PrivateChatMsgRecordReq).
-//!     -> SendChatMsgRsp{text} to the sender only, who never gets their own notice.
+//!     -> SendChatMsgRsp{text} to the sender only, who never gets their own notice. The text is
+//!        what the others read: listed words are masked (game::words).
 //!   ChangeChatChannelReq{channel_id} -> the room changed, then its record; rooms are 1-9999
 //!     (ROOMS, the client's channel box), any other CHAT_CHANNEL_NOT_EXIST.
 //!   PrivateChatMsgRecordReq{targetPlayerId} -> the conversation (newest 101), now read.
 //!
 //! At login, after the scene: ChangeChatChannelRsp (the world chat room, login_room), the
-//! channel's record, the room's record. Not built: the word filter (masking some words with
-//! **), chat in teams, guilds and the horn.
+//! channel's record, the room's record. Not built: chat in teams, guilds and the horn.
 //!
 //! Refused: a message with neither text nor sticker BAD_REQ; a sticker the player has not
 //! unlocked ACTION_NOT_UNLOCK (game::actions; the client offers none of them); text longer than
@@ -236,7 +236,8 @@ pub fn send(ctx: &mut Ctx, req: pb::SendChatMsgReq) -> HandlerResult {
         );
     }
     let me = ctx.player.id();
-    let msg = from(ctx.player, req.text.clone(), req.expression);
+    let text = ctx.world.words.words.masked(&req.text);
+    let msg = from(ctx.player, text.clone(), req.expression);
     match kind {
         Kind::ChatChannelDefault => {
             if let Some(key) = ctx.world.location(me) {
@@ -277,7 +278,7 @@ pub fn send(ctx: &mut Ctx, req: pb::SendChatMsgReq) -> HandlerResult {
                 ctx.world.tell(to, &notice(Kind::ChatChannelPrivate, &msg));
                 let (data, at) = (msg.encode_to_vec(), msg.send_time);
                 ctx.uow.push(move |db| db.add_private(me, to, at, &data));
-                sent(ctx, req.text, req.expression);
+                sent(ctx, text, req.expression);
             });
             return Ok(());
         }
@@ -288,7 +289,7 @@ pub fn send(ctx: &mut Ctx, req: pb::SendChatMsgReq) -> HandlerResult {
             );
         }
     }
-    sent(ctx, req.text, req.expression);
+    sent(ctx, text, req.expression);
     Ok(())
 }
 

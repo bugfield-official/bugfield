@@ -11,7 +11,7 @@
 //!   PetRenameReq{petInstanceId, name} -> {petInstanceId, name}; UPDATA_PET when that pet is
 //!     the one that follows.  A name is as long as a player's may be (1 to
 //!     Player_Name_Max_Length characters): else ILLEGAL_LEN, with spaces or control characters
-//!     ILLEGAL_CHAR.
+//!     ILLEGAL_CHAR, with a listed word BAD_WORD (game::words).
 //!   A pet the player lacks: PET_NOT_FOUND.
 //!   PetWarehouseLimitNotice at login: how many pets the player can keep (GlobalConfig
 //!     PetBagOriginal).
@@ -33,7 +33,7 @@ use std::ops::RangeInclusive;
 use rand::distr::{Distribution, weighted::WeightedIndex};
 
 use super::state::{Item, PlayerState};
-use super::{Ctx, HandlerResult, inventory, refuse, scene};
+use super::{Ctx, HandlerResult, inventory, refuse, scene, words};
 use crate::config::PetSettings;
 use crate::ensure;
 use crate::gamedata::GameData;
@@ -143,6 +143,7 @@ pub fn rename(ctx: &mut Ctx, req: pb::PetRenameReq) -> HandlerResult {
         Status::IllegalChar,
         "a name with spaces or control characters"
     );
+    words::allowed(ctx, "pet's name", &name)?;
     let (row, mut info) = (it.row_id, it.info.clone());
     if let Some(Kind::Pet(p)) = info.item.as_mut() {
         p.name.clone_from(&name);

@@ -669,6 +669,11 @@ impl Settings {
         self.var.join("bugfield.db")
     }
 
+    /// The word filter's list (game::words).
+    pub fn words_path(&self) -> PathBuf {
+        self.var.join("words.txt")
+    }
+
     /// Maintenance: while `<var>/maintenance.txt` exists the server takes no new logins, and its
     /// text is what the client is told (create or delete the file to turn it on or off). Read
     /// at each login, so it turns on and off without a restart.

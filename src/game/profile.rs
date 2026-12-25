@@ -8,7 +8,8 @@
 //!                           CFG_NOT_FOUND (head 0, say), one not unlocked HEAD_NOT_UNLOCK,
 //!                           both with the current picture
 //!   ChangeSignReq{sign}  -> {sign}; an empty line is allowed ({} -> OK), longer than
-//!                           Player_Sign_Text_Cout ILLEGAL_LEN
+//!                           Player_Sign_Text_Cout ILLEGAL_LEN, with a listed word BAD_WORD
+//!                           (game::words)
 //!   ChangePhoneBackgroundReq{phoneBackground} -> {phoneBackground: the one now}: a wallpaper
 //!                           item (bag tag WallPaper) the player holds; none or no wallpaper
 //!                           SYS_ERR ({} -> SYS_ERR with the current one), one not held
@@ -30,7 +31,7 @@
 //! Others see the picture, status, background and frame on the player's card (game::friend),
 //! and the frame on the scene card (game::scene), for the players who arrive after.
 
-use super::{Ctx, HandlerResult, Refused, abyss, inventory, quests, refuse, scene};
+use super::{Ctx, HandlerResult, Refused, abyss, inventory, quests, refuse, scene, words};
 use crate::ensure;
 use crate::gamedata::profile::Unlock;
 use crate::proto::pb::{EBagItemTag as Tag, HideType, SceneActionType};
@@ -100,6 +101,7 @@ pub fn change_sign(ctx: &mut Ctx, req: pb::ChangeSignReq) -> HandlerResult {
         Status::IllegalLen,
         "a status of {n} characters (at most {max})"
     );
+    words::allowed(ctx, "status", &req.sign)?;
     ctx.player.set_sign(&req.sign, &mut ctx.uow);
     ctx.reply(&pb::ChangeSignRsp {
         status: Status::Ok as i32,

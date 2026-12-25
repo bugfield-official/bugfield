@@ -7,9 +7,10 @@
 //!
 //!   ChangeNickNameReq{nickName, birthday} -> {nickName}: the first name is free, a later one
 //!     costs Player_NameChange_CostCurrency; 1..=Player_Name_Max_Length characters, no control
-//!     characters, and no other player's name (DUPLICATED_NAME).  The birthday is kept with the
-//!     first name; one that is not a YYYY-MM-DD date is BAD_REQ.  The client asks for the first
-//!     name itself (UILoginSystem CheckNewNickName) when the login names none.
+//!     characters, no listed word (BAD_WORD, game::words), and no other player's name
+//!     (DUPLICATED_NAME).  The birthday is kept with the first name; one that is not a
+//!     YYYY-MM-DD date is BAD_REQ.  The client asks for the first name itself (UILoginSystem
+//!     CheckNewNickName) when the login names none.
 //!   TutorialReq{tutorial_id, tutorial_name} -> OK (tutorial steps; nothing kept)
 //!   GamePlayRewardReq{rewardId, num} -> a tutorial fight's reward in a dropped box
 //!     ({dynamicTreasureBoxInfo}; opened and picked up as any dropped chest, game::chests),
@@ -23,7 +24,7 @@
 
 use super::chests::{self, Holds};
 use super::world::Known;
-use super::{Ctx, HandlerResult, inventory, refuse, rolls, snowmen};
+use super::{Ctx, HandlerResult, inventory, refuse, rolls, snowmen, words};
 use crate::ensure;
 use crate::gamedata::dungeons::snowman_drop;
 use crate::gamedata::new_player::PlayReward;
@@ -123,6 +124,7 @@ pub fn change_nick_name(ctx: &mut Ctx, req: pb::ChangeNickNameReq) -> HandlerRes
         Status::IllegalChar,
         "a name with control characters"
     );
+    words::allowed(ctx, "name", &name)?;
     // Names are unique: DUPLICATED_NAME ("Duplicate name").
     ensure!(
         !ctx.world.name_taken(&name, ctx.player.id()),

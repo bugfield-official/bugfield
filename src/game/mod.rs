@@ -115,6 +115,7 @@ pub mod visits;
 pub mod watch_step;
 pub mod weather;
 pub mod wishing;
+pub mod words;
 pub mod world;
 pub mod world_level;
 
@@ -468,6 +469,10 @@ impl Game {
         if self.rounds.is_multiple_of(mail_rounds) {
             mail::take_outbox(self);
             notice::take_outbox(self);
+        }
+        // Before the first message, then as often as the operator's other work.
+        if self.rounds == 1 || self.rounds.is_multiple_of(mail_rounds) {
+            words::refresh(self);
         }
         if self.rounds == 1 || self.rounds.is_multiple_of(prune_rounds) {
             notice::prune(self);

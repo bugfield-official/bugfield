@@ -92,7 +92,7 @@
 //! MP_NOT_IN_TEAM, MPGameStart MP_BEACON_NOT_EXIST; MPSwapCharacter, MPBeaconAction and the
 //! room's requests get no reply but PlayerNotInMPTeamNotice{msg_id, packet_id}. Other refusals
 //! use the code whose client text says so (MsgCodeTips). A party name with control characters
-//! is MP_TEAM_NAME_INVALID, as player names are ILLEGAL_CHAR.
+//! is MP_TEAM_NAME_INVALID, as player names are ILLEGAL_CHAR; one with a listed word BAD_WORD.
 
 pub mod collapse;
 mod party;
@@ -103,7 +103,7 @@ use party::{Beacon, Member, Party};
 pub use party::{Lock, Parties};
 pub use play::{collapse_fail, due, moved, reward_info, room_event, room_exit, room_ready, start};
 
-use super::{Ctx, HandlerResult, Refused, friend, friendship, refuse, world};
+use super::{Ctx, HandlerResult, Refused, friend, friendship, refuse, words, world};
 use crate::ensure;
 use crate::gamedata::PLAZA;
 use crate::gamedata::game_hall::SubMode;
@@ -768,6 +768,7 @@ fn checked_name(ctx: &Ctx, name: &str) -> Result<String, Refused> {
         Status::MpTeamNameInvalid,
         "control characters"
     );
+    words::allowed(ctx, "party's name", name)?;
     Ok(name.to_owned())
 }
 

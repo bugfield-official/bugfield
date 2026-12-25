@@ -50,6 +50,7 @@ mod visits;
 mod watch_step;
 mod weather;
 mod wishing;
+mod words;
 mod world;
 
 #[path = "../common/mod.rs"]

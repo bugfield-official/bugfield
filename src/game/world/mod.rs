@@ -280,6 +280,8 @@ pub struct World {
     pub abyss: super::abyss_ranks::Rankings,
     /// The gaps found and opened, and who is in them.
     pub gaps: super::gaps::Gaps,
+    /// The operator's list of words nobody is to read.
+    pub words: super::words::List,
     /// The last campfire id given.
     last_fire: u32,
 }

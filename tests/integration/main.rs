@@ -111,6 +111,7 @@ mod visits;
 mod weapon_locks;
 mod weather;
 mod wishing;
+mod words;
 mod world_level;
 
 #[path = "../common/mod.rs"]
