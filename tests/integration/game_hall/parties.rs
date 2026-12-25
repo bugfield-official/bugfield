@@ -321,8 +321,8 @@ async fn joins_are_refused_when_they_cannot_be() {
     );
     let got = h.act(2, &join(a, NOT_OWNED)).await;
     assert_eq!(names(&got), ["MPTeamJoinRsp"]);
-    let heard = h.heard().await;
-    assert!(heard.iter().all(|f| f.is_empty()), "no one told");
+    let told: Vec<_> = h.heard().await.iter().map(|f| names(f)).collect();
+    assert!(told.iter().all(|f| f.is_empty()), "no one told: {told:?}");
     assert_eq!(
         h.status::<_, pb::MpTeamJoinRsp>(0, &join(a, CHAR)).await,
         S::MpPlayerAlreadyInTeam as i32
@@ -782,8 +782,8 @@ async fn the_leader_changes_the_mode() {
         "during a call-in"
     );
     assert_eq!(names(&got), ["MPTeamGameModeChangeRsp"]);
-    let heard = h.heard().await;
-    assert!(heard.iter().all(|f| f.is_empty()), "no one told");
+    let told: Vec<_> = h.heard().await.iter().map(|f| names(f)).collect();
+    assert!(told.iter().all(|f| f.is_empty()), "no one told: {told:?}");
 
     // Cancelled, the mode changes again (it was still parkour).
     h.beacon(0, pb::MpBeaconAction::Place, Some(100)).await;
