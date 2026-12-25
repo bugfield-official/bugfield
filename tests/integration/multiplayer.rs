@@ -2,7 +2,9 @@
 
 use bugfield::proto::{Message, Status, pb};
 
-use crate::common::{CHAR, Client, SECOND, enter_field, login, moving, next_named, server, update};
+use crate::common::{
+    CHAR, Client, SECOND, auto_join, enter_field, login, moving, next_named, server, update,
+};
 
 const ENTER: i32 = pb::SceneActionType::Enter as i32;
 const LEAVE: i32 = pb::SceneActionType::Leave as i32;
@@ -248,4 +250,51 @@ async fn emotes_and_interactions_are_shown_to_the_player_and_watchers() {
         n.msg::<pb::SceneInterActionPlayStatusNotice>().player_id,
         players[0].0.player_id
     );
+}
+
+/// Into the public field: the statuses of the others shown there.
+async fn arrive(c: &mut Client) -> Vec<(u32, pb::ScenePlayerActionStatus)> {
+    auto_join(c, true).await;
+    c.send(&pb::ChangeSceneChannelReq {
+        scene_id: 1,
+        ..Default::default()
+    })
+    .await;
+    let scene: pb::SceneDataNotice = next_named(c, "SceneDataNotice").await.msg();
+    (scene.data.unwrap().players.iter())
+        .filter_map(|p| Some((p.player_id, p.status?)))
+        .collect()
+}
+
+/// A status added to keep is shown to players arriving later until it is removed; one for the
+/// moment is not kept.
+#[tokio::test]
+async fn a_kept_status_is_shown_to_players_arriving_later() {
+    use pb::InterActionPushType::{AddKeepingStatus, Immediately, RemovingStatus};
+    let (srv, players) = server(&["a", "b", "c", "d"]).await;
+    let me = players[0].0.player_id;
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(arrive(&mut a).await, []);
+    let status = |id, value1| pb::ScenePlayerActionStatus {
+        id,
+        value1,
+        ..Default::default()
+    };
+    let recruiting = status(5002, 2031);
+    // The game names the end of recruiting by another value.
+    let steps = [
+        (Immediately, status(80002, 2029), vec![]),
+        (AddKeepingStatus, recruiting, vec![(me, recruiting)]),
+        (RemovingStatus, status(5002, 2032), vec![]),
+    ];
+    for ((push, status, seen), (row, token)) in steps.into_iter().zip(&players[1..]) {
+        a.send(&pb::SceneInterActionPlayStatusReq {
+            action_status: Some(status),
+            push_type: push as i32,
+        })
+        .await;
+        next_named(&mut a, "SceneInterActionPlayStatusRsp").await;
+        let (mut late, _) = login(srv.gate, row, token).await;
+        assert_eq!(arrive(&mut late).await, seen, "{push:?}");
+    }
 }

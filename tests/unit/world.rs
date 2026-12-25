@@ -450,3 +450,44 @@ fn campfires_go_out_in_time_and_with_their_player() {
     assert_eq!(fires_out(&drain(&mut rb)), [second.id, third.id]);
     assert_eq!(w.fires((1, 40)), [other]);
 }
+
+/// The kept status is on the card of those a newcomer is shown, until one of its kind is
+/// removed or the player comes anew; the newest is the one kept.
+#[test]
+fn a_kept_status_is_on_the_card() {
+    let status = |id, value1| pb::ScenePlayerActionStatus {
+        id,
+        value1,
+        ..Default::default()
+    };
+    let mut w = world(10);
+    let (m, _rx) = member(1, 0);
+    w.join(1, (1, 1), m);
+    let mut next = 2;
+    let mut shown = |w: &mut World| {
+        let (m, _rx) = member(next, 0);
+        let first = w.join(next, (1, 1), m)[0].status;
+        next += 1;
+        first
+    };
+    assert_eq!(shown(&mut w), None);
+    w.keep(1, status(7001, 40));
+    w.keep(1, status(5002, 2031));
+    assert_eq!(shown(&mut w), Some(status(5002, 2031)));
+    w.end_kept(1, 7001);
+    assert_eq!(shown(&mut w), Some(status(5002, 2031)), "of another kind");
+    w.update(1, card(1), vec![]);
+    assert_eq!(
+        shown(&mut w),
+        Some(status(5002, 2031)),
+        "a new look keeps it"
+    );
+    w.end_kept(1, 5002);
+    assert_eq!(shown(&mut w), None);
+    w.keep(1, status(5002, 2039));
+    let (m, _rx) = member(1, 0);
+    w.join(1, (1, 1), m);
+    assert_eq!(shown(&mut w), None, "come anew");
+    w.keep(99, status(5002, 1)); // In no channel: nothing to keep it for
+    w.end_kept(99, 5002);
+}

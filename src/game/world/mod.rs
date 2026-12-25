@@ -76,6 +76,8 @@ pub struct Member {
     view: HashSet<u32>,
     /// Movement since the last round, as SceneSyncData field 2 entries.
     moved: Vec<u8>,
+    /// The status the game keeps for the player (game::social), on their card.
+    kept: Option<pb::ScenePlayerActionStatus>,
 }
 
 impl Member {
@@ -92,12 +94,14 @@ impl Member {
             rot,
             view: HashSet::new(),
             moved: Vec::new(),
+            kept: None,
         }
     }
 
-    /// The card where the player stands now.
+    /// The card where the player stands now, with the status they keep.
     pub fn placed_card(&self) -> pb::ScenePlayer {
         let mut c = self.card.clone();
+        c.status = self.kept;
         if let Some(t) = c.team.as_mut() {
             for ch in [&mut t.char1, &mut t.char2, &mut t.char3]
                 .into_iter()
@@ -537,6 +541,20 @@ impl World {
     }
 
     // --- movement and changes -------------------------------------------------------------
+
+    /// The player keeps this status from now on, in place of the one before.
+    pub fn keep(&mut self, player_id: u32, status: pb::ScenePlayerActionStatus) {
+        if let Some(m) = self.member_mut(player_id) {
+            m.kept = Some(status);
+        }
+    }
+
+    /// The player's status of this kind is over.
+    pub fn end_kept(&mut self, player_id: u32, id: u32) {
+        if let Some(m) = self.member_mut(player_id) {
+            m.kept = m.kept.filter(|s| s.id != id);
+        }
+    }
 
     /// Movement from a player (SceneSyncData field 2 entries, see `sync::records`), and where
     /// it leaves them. Relayed at the next round.
