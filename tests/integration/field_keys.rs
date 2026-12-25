@@ -1,7 +1,8 @@
 //! The keys of the Resource Fields (game::field_keys): where a key leads, what entering costs,
 //! and gathering inside.
 
-use bugfield::game::gathering::SCENE;
+use bugfield::game::gathering::{GROUP, SCENE};
+use bugfield::gamedata::field_keys::LAYOUTS;
 use bugfield::proto::pb::item_detail::PackType;
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::{Db, PlayerRow, System};
@@ -101,6 +102,8 @@ async fn a_key_is_spent_on_entering_its_field() {
         assert_eq!(r.dungeon_data.unwrap().dungeon_id, field);
         let leader = r.team.unwrap().char1.unwrap();
         assert!(leader.pos.is_some(), "{field}: placed at its start");
+        let layout = r.current_gather_group_id;
+        assert!(LAYOUTS.contains(&layout), "{field}: layout {layout}");
         assert!(r.gather_limits.is_empty(), "{field}: nothing gathered yet");
         exit(&mut c).await;
         assert_eq!(use_key(&mut c, key).await.0, NONE_HELD, "{key} is spent");
@@ -172,7 +175,7 @@ async fn a_key_buys_one_visit_to_a_resource_field_only() {
     finish(&mut c).await;
     exit(&mut c).await;
     let r = enter(&mut c, ABERRANT, AUTUMN).await;
-    assert_eq!((r.status, r.gather_limits.len()), (OK, 0));
+    assert_eq!((r.status, r.current_gather_group_id), (OK, 0));
     assert_eq!(left(&srv, &row, &token, &[SPRING, AUTUMN]).await, [0, 1]);
 }
 
@@ -225,7 +228,74 @@ async fn gathering_inside_takes_any_number_of_slots() {
     assert_eq!(stones, 3);
 }
 
-/// 200 gathers of a type a day, none lucky, told on entering; another field has its own.
+/// Every layout comes up, and the reply always names one.
+#[tokio::test]
+async fn a_visit_shows_one_of_the_layouts() {
+    let (srv, row, token) = with_keys(&[], |db, p| give(db, p.player_id, SPRING, 100)).await;
+    let (mut c, _) = login(srv.gate, &row, &token).await;
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..100 {
+        seen.insert(enter(&mut c, NURSERY, SPRING).await.current_gather_group_id);
+        exit(&mut c).await;
+    }
+    // Missing one of five in a hundred visits: once in a billion.
+    assert_eq!(seen, LAYOUTS.into());
+}
+
+/// A visit gives what its layout says of a type, counted from 0 in the reply; another type and the
+/// next visit have their own. The numbers of the plaza and the fields stay out of it.
+#[tokio::test]
+async fn a_visit_has_its_layouts_gathers() {
+    const PLANTS: i32 = 100_100_001;
+    let plants = game_data().gathering.rewards[&(PLANTS as u32)].kind;
+    assert_eq!(plants, 0, "a plant node's reward");
+    let (srv, row, token) = with_keys(&[SPRING, SUMMER], |db, p| {
+        let today = pb::GatherLimit {
+            gather_type: STONE_TYPE,
+            gather_num: 70,
+            gather_limit_num: 70,
+            lucky_gather_limit_num: 0,
+        };
+        let day = crate::common::game_day_start();
+        db.put_counter(p.player_id, "gather_day", day).unwrap();
+        db.put_record(
+            p.player_id,
+            System::Life,
+            GROUP,
+            STONE_TYPE.into(),
+            &today.encode_to_vec(),
+        )
+        .unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &row, &token).await;
+    wear_tool(&mut c).await;
+    for (field, key) in [(NURSERY, SPRING), (SEASONS[2], SUMMER)] {
+        let layout = enter(&mut c, field, key).await.current_gather_group_id;
+        let given = game_data().gathering.layout(layout).unwrap()[STONE_TYPE as usize].0;
+        for n in 1..=given {
+            let r = gather(&mut c, &node(n, STONE, false)).await;
+            assert_eq!(r.status, OK, "{n} of {given}");
+            let group = r.group_gather_limit.unwrap();
+            let counted = group.gather_limit.unwrap();
+            assert_eq!(
+                (group.gather_group_id, counted.gather_limit_num),
+                (layout, n)
+            );
+        }
+        let over = gather(&mut c, &node(1, STONE, false)).await;
+        assert_eq!(over.status, Status::GatherLimit as i32, "layout {layout}");
+        assert_eq!(gather(&mut c, &node(1, PLANTS, false)).await.status, OK);
+        exit(&mut c).await;
+    }
+    // Back in the plaza the day's own count goes on.
+    let r = gather(&mut c, &node(1, STONE, false)).await;
+    let group = r.group_gather_limit.unwrap();
+    let counted = group.gather_limit.unwrap();
+    assert_eq!((group.gather_group_id, counted.gather_limit_num), (0, 71));
+}
+
+/// 200 gathers of a type a day over all visits, none lucky; another field has its own.
 #[tokio::test]
 async fn a_resource_field_has_its_own_days_allowance() {
     let allowed = game_data().gathering.allowance(LEVEL).unwrap()[STONE_TYPE as usize].0;
@@ -245,11 +315,11 @@ async fn a_resource_field_has_its_own_days_allowance() {
     .await;
     let (mut c, _) = login(srv.gate, &row, &token).await;
     wear_tool(&mut c).await;
-    let limits = enter(&mut c, NURSERY, SPRING).await.gather_limits;
-    let told: Vec<_> = (limits.iter())
-        .map(|l| (l.gather_type, l.gather_limit_num))
-        .collect();
-    assert_eq!(told, [(STONE_TYPE, allowed - 1)]);
+    let visit = enter(&mut c, NURSERY, SPRING).await;
+    assert!(
+        visit.gather_limits.is_empty(),
+        "the client counts the visit"
+    );
     let spent = Status::GatherLimit as i32;
     let lucky = gather(&mut c, &node(1, STONE, true)).await;
     assert_eq!(lucky.status, spent, "no lucky one");
@@ -257,7 +327,6 @@ async fn a_resource_field_has_its_own_days_allowance() {
     let more = gather(&mut c, &node(2, STONE, false)).await;
     assert_eq!(more.status, spent, "the day's are used up");
     exit(&mut c).await;
-    let other = enter(&mut c, SEASONS[2], SUMMER).await;
-    assert_eq!((other.status, other.gather_limits.len()), (OK, 0));
+    assert_eq!(enter(&mut c, SEASONS[2], SUMMER).await.status, OK);
     assert_eq!(gather(&mut c, &node(1, STONE, false)).await.status, OK);
 }

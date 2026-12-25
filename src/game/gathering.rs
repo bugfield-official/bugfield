@@ -5,9 +5,9 @@
 //!       nothing spent (the PackNotice lists only the gathered item). In a field it waits in
 //!       the exploration bag (game::temp_pack), in the plaza it goes straight into the bag. In a
 //!       Resource Field (game::field_keys) it counts for that field, which has an allowance of
-//!       its own, and the exploration bag takes any number of slots. The reply: {index, items,
-//!       groupGatherLimit{gatherLimit}, sceneGatherLimit{sceneId, [the type's limit]}}; the
-//!       bag's PackNotice follows.
+//!       its own, and for the visit, in place of the group; the exploration bag takes any number
+//!       of slots. The reply: {index, items, groupGatherLimit{gatherLimit},
+//!       sceneGatherLimit{sceneId, [the type's limit]}}; the bag's PackNotice follows.
 //!   Each scene allows a number of gathers a day per gather type, and of those a number of lucky
 //!   ones (gamedata::gathering). GatherLimit: gatherType; gatherNum = every gather of that type
 //!   ever made there (it grows past the day's allowance); gatherLimitNum / luckyGatherLimitNum =
@@ -27,15 +27,13 @@
 //! the node: the types differ per tool (gloves are 4, 19 and 21) and the client maps them itself.
 //!
 //! Not built: the gathering skills' effects, the mid-session GatherSceneLimitRecoveryNotice at
-//! the day's start, the gathering battles (BattleGather), and
-//! achievements counting gathers (AchieveNotice after some).
+//! the day's start, the gathering battles (BattleGather), and achievements counting gathers
+//! (AchieveNotice after some).
 
 use super::periods::Period;
 use super::{Ctx, HandlerResult, field_keys, inventory, life, quests, refuse, temp_pack};
 use crate::ensure;
 use crate::gamedata::PLAZA;
-use crate::gamedata::dungeons::Dungeon;
-use crate::gamedata::gathering::TYPES;
 use crate::proto::pb::LifeType;
 use crate::proto::{Status, pb};
 use crate::store::System;
@@ -72,19 +70,6 @@ fn limit(ctx: &Ctx, kind: i64, id: i64, gather_type: u32) -> pb::GatherLimit {
             gather_type,
             ..Default::default()
         })
-}
-
-/// What was gathered in a Resource Field, for each type gathered there before; nothing for any
-/// other dungeon.
-pub fn limits_in(ctx: &mut Ctx, d: &Dungeon) -> Vec<pb::GatherLimit> {
-    if !d.is_key_field() {
-        return vec![];
-    }
-    roll_day(ctx);
-    let first = i64::from(d.scene_id) * 10;
-    (first..first + TYPES as i64)
-        .filter_map(|id| ctx.player.record(System::Life, SCENE, id))
-        .collect()
 }
 
 pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
@@ -130,7 +115,28 @@ pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
     roll_day(ctx);
     let scene_id = i64::from(scene) * 10 + i64::from(gather_type);
     let mut here = limit(ctx, SCENE, scene_id, gather_type);
-    let mut group = limit(ctx, GROUP, gather_type.into(), gather_type);
+    let visit = ctx
+        .session
+        .dungeon_run
+        .visit
+        .filter(|_| key_field.is_some());
+    let mut group = match &visit {
+        Some(v) => v.gathered[gather_type as usize],
+        None => limit(ctx, GROUP, gather_type.into(), gather_type),
+    };
+    if let Some(v) = &visit {
+        let given = data
+            .gathering
+            .layout(v.layout)
+            .map_or(0, |l| l[gather_type as usize].0);
+        ensure!(
+            group.gather_limit_num < given,
+            Status::GatherLimit,
+            "layout {} type {gather_type}: {} of {given} this visit",
+            v.layout,
+            group.gather_limit_num
+        );
+    }
     ensure!(
         here.gather_limit_num < allowed,
         Status::GatherLimit,
@@ -175,13 +181,13 @@ pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
     group.gather_num = group.gather_limit_num;
     ctx.player
         .put_record(System::Life, SCENE, scene_id, &here, &mut ctx.uow);
-    ctx.player.put_record(
-        System::Life,
-        GROUP,
-        gather_type.into(),
-        &group,
-        &mut ctx.uow,
-    );
+    match &mut ctx.session.dungeon_run.visit {
+        Some(v) if key_field.is_some() => v.gathered[gather_type as usize] = group,
+        _ => {
+            let id = gather_type.into();
+            (ctx.player).put_record(System::Life, GROUP, id, &group, &mut ctx.uow);
+        }
+    }
     if let Some(recipe) = data
         .life
         .skill(LifeType::Gathering)
@@ -208,7 +214,7 @@ pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
         index: node.index,
         items,
         group_gather_limit: Some(pb::GroupGatherLimit {
-            gather_group_id: 0,
+            gather_group_id: visit.map_or(0, |v| v.layout),
             gather_limit: Some(group),
         }),
         scene_gather_limit: Some(pb::SceneGatherLimit {

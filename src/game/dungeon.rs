@@ -10,7 +10,7 @@
 //!     run before still held is handed over as on leaving, the field spot stays. Outside a
 //!     dungeon PLAYER_NOT_IN_DUNGEON.
 //!     An entrance a quest leads to, not shown yet: DUNGEON_UNLOCK (game::gates). A Resource
-//!     Field costs a key and lists what is left to gather in it (game::field_keys).
+//!     Field costs a key and names the layout of what stands in it (game::field_keys).
 //!   DungeonExitReq -> DungeonExitRsp (the field's scene id), then the field entry
 //!     (scene::enter) at the spot the dungeon was entered from.
 //! While in a dungeon the client's position updates are dungeon coordinates; they are not kept
@@ -72,8 +72,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::world::vector;
 use super::{
-    Ctx, HandlerResult, aberrant, abyss, character, chests, field_keys, gates, gathering,
-    inventory, kill_drops, play_rewards, quests, refuse, rolls, scene, snowmen, stamina,
+    Ctx, HandlerResult, aberrant, abyss, character, chests, field_keys, gates, inventory,
+    kill_drops, play_rewards, quests, refuse, rolls, scene, snowmen, stamina,
 };
 use crate::ensure;
 use crate::gamedata::GameData;
@@ -119,6 +119,8 @@ pub struct Run {
     shown: HashMap<u32, Shown>,
     /// The dungeon was finished this run: its boss is beaten.
     cleared: bool,
+    /// In a Resource Field, the visit's layout and what was gathered.
+    pub visit: Option<field_keys::Visit>,
     /// The chests that are back on every visit and were opened in this run, by index.
     opened_again: HashSet<u32>,
 }
@@ -271,7 +273,6 @@ struct Started {
     team: pb::SceneTeam,
     data: pb::DungeonData,
     chests: Vec<pb::TreasureBoxData>,
-    gather_limits: Vec<pb::GatherLimit>,
 }
 
 pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
@@ -286,7 +287,7 @@ pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
         team: Some(run.team),
         dungeon_data: Some(run.data),
         treasure_boxes: run.chests,
-        gather_limits: run.gather_limits,
+        current_gather_group_id: ctx.session.dungeon_run.visit.map_or(0, |v| v.layout),
         ..Default::default()
     });
     Ok(())
@@ -327,6 +328,7 @@ fn start(
     field_keys::pay(ctx, &dungeon, key)?;
     hand_over_left(ctx)?; // A run left without DungeonExitReq, or ended by this one
     start_over(ctx, &dungeon);
+    ctx.session.dungeon_run.visit = field_keys::visit(&dungeon);
     // A multiplier asked for counts for this entry only, and only for its own stage.
     let asked = ctx.session.dungeon_times.take();
     ctx.session.dungeon_run.times = asked
@@ -363,7 +365,6 @@ fn start(
         team: scene_team,
         data: d,
         chests: chests_of(ctx, &dungeon),
-        gather_limits: gathering::limits_in(ctx, &dungeon),
     })
 }
 

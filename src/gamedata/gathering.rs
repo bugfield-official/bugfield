@@ -4,6 +4,8 @@
 //!   gather, which the client rolls itself: 3 instead of 1). The entries carry no weights.
 //! - Gather: the node groups, each reward with its EGatherType (NewGatherType; absent = 0,
 //!   gloves) and the tool's weapon type (NewWeaponType; All at the seaside: no tool needed).
+//! - GatherRule: per gather type how many gathers a layout of a Resource Field gives a visit
+//!   (game::field_keys).
 //! - Scene GatherRuleID -> GatherNumber: per gather type how many a day the scene allows, and
 //!   how many of them may be lucky (the client reads `limit - gatherLimitNum` as what remains:
 //!   GatherModel::SetRemainNumber; a scene row without a lucky column allows no lucky gather).
@@ -40,6 +42,8 @@ pub struct Gathering {
     pub rewards: HashMap<u32, Reward>,
     /// GatherNumber rows by id (= a scene's GatherRuleID).
     allowances: HashMap<u32, Allowance>,
+    /// GatherRule rows by id: a layout's gathers a visit.
+    layouts: HashMap<u32, Allowance>,
     /// Scene -> GatherRuleID.
     scene_rules: HashMap<u32, u32>,
 }
@@ -48,6 +52,11 @@ impl Gathering {
     /// A scene's allowance; None: gathering there has no row (nothing allowed).
     pub fn allowance(&self, scene: u32) -> Option<&Allowance> {
         self.allowances.get(self.scene_rules.get(&scene)?)
+    }
+
+    /// What a layout of a Resource Field gives a visit.
+    pub fn layout(&self, id: u32) -> Option<&Allowance> {
+        self.layouts.get(&id)
     }
 
     pub fn load(dir: &Path) -> Result<Self> {
@@ -74,10 +83,12 @@ impl Gathering {
                 (r.id, reward)
             })
             .collect();
-        let allowances = rows::<NumberRow>(dir, "Scene.json", "GatherNumber")?
-            .into_iter()
-            .map(|r| (r.id, r.allowance()))
-            .collect();
+        let numbers = |file, table| -> Result<HashMap<u32, Allowance>> {
+            let rows = rows::<NumberRow>(dir, file, table)?.into_iter();
+            Ok(rows.map(|r| (r.id, r.allowance())).collect())
+        };
+        let allowances = numbers("Scene.json", "GatherNumber")?;
+        let layouts = numbers("Gather.json", "GatherRule")?;
         let scene_rules = rows::<SceneRow>(dir, "Scene.json", "Scene")?
             .into_iter()
             .filter(|s| s.gather_rule_id != 0)
@@ -86,6 +97,7 @@ impl Gathering {
         Ok(Self {
             rewards,
             allowances,
+            layouts,
             scene_rules,
         })
     }

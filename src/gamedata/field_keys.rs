@@ -14,6 +14,11 @@ use serde::Deserialize;
 use super::dungeons::Dungeon;
 use super::rows;
 
+/// The layouts of things to gather that the levels of all four seasons' fields have, by their
+/// GatherRule (gamedata::gathering): much wood, plants, stone, insects, or some of all. The levels
+/// have none for the rule with much water (5).
+pub const LAYOUTS: [u32; 5] = [1, 2, 3, 4, 6];
+
 /// The Resource Field a key leads to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Place {
