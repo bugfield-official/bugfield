@@ -5,6 +5,7 @@ use bugfield::gamedata::GameData;
 use bugfield::log::unix_now;
 use bugfield::proto::{Status, pb};
 use bugfield::store::{Db, ShopGridRow};
+use prost::Message;
 
 use crate::common::{
     Client, data_dir, game_data, give, held, login, login_main, next_named, reply_named, server,
@@ -796,5 +797,95 @@ async fn a_part_time_job_drawn_again_is_kept_for_the_day() {
     assert!(
         (1..20).contains(&again),
         "{again} of 20 drew the same again"
+    );
+}
+
+/// Fantine's shop for the free-choice tickets.
+const TICKET_SHOP: u32 = 17_200;
+const RECRUIT_TICKET: u32 = 120;
+const IMAGE_TICKET: u32 = 132;
+
+async fn redeem(c: &mut Client, grid: u32, item: u32) -> pb::ShopBuyRsp {
+    c.send(&pb::ShopBuyReq {
+        shop_id: TICKET_SHOP,
+        grid_id: grid,
+        buy_times: 1,
+        item_id: item,
+    })
+    .await;
+    reply_named(c, "ShopBuyRsp").await.msg()
+}
+
+/// The Free-Choice Recruit Ticket buys any of 7 Salvagers and the Selectable Image Ticket any of
+/// 20 imprints: one ticket each, each of them once, none without a ticket.
+#[tokio::test]
+async fn free_choice_tickets_buy_each_salvager_and_imprint_once() {
+    // One ticket of each kind more than there is to buy.
+    let (srv, players) = server_with(&["none", "all"], |db, ps| {
+        give(db, ps[1].player_id, RECRUIT_TICKET, 8);
+        give(db, ps[1].player_id, IMAGE_TICKET, 21);
+    })
+    .await;
+    let (mut none, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (mut c, _) = login(srv.gate, &players[1].0, &players[1].1).await;
+    let shops = &game_data().shops;
+    let grids = &shops.shops[&TICKET_SHOP].grids;
+    assert_eq!(grids.len(), 27);
+    for grid in grids {
+        let item = shops.pools[&grid.pool_id][0].item_id;
+        let refused = redeem(&mut none, grid.id, item).await;
+        assert_eq!(refused.status, Status::ItemNotEnough as i32, "item {item}");
+
+        let rsp = redeem(&mut c, grid.id, item).await;
+        assert_eq!(rsp.status, Status::Ok as i32, "item {item}");
+        let gained: Vec<u32> = (rsp.items.iter())
+            .filter_map(|d| d.main_item.as_ref())
+            .map(|i| i.item_id)
+            .collect();
+        assert_eq!(gained, [item]);
+
+        let again = redeem(&mut c, grid.id, item).await;
+        assert_eq!(
+            again.status,
+            Status::ShopGridBuyNumLimit as i32,
+            "item {item}"
+        );
+    }
+    drop(c);
+    let (_c, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(
+        [RECRUIT_TICKET, IMAGE_TICKET].map(|t| held(&frames, t)),
+        [1, 1]
+    );
+}
+
+/// A Salvager the player has pays as a pull's duplicate: 3 Promotion Certificates and an SSR's
+/// 16 Stardust.
+#[tokio::test]
+async fn a_recruit_ticket_for_an_owned_salvager_pays_as_a_duplicate() {
+    const STARDUST: u32 = 111;
+    let data = game_data();
+    let grid = &data.shops.shops[&TICKET_SHOP].grids[0];
+    let salvager = data.shops.pools[&grid.pool_id][0].item_id;
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        give(db, ps[0].player_id, RECRUIT_TICKET, 1);
+        let ch = pb::Character {
+            character_id: salvager,
+            star: 1,
+            ..Default::default()
+        };
+        db.put_character(ps[0].player_id, salvager, &ch.encode_to_vec())
+            .unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let rsp = redeem(&mut c, grid.id, salvager).await;
+    assert_eq!(rsp.status, Status::Ok as i32);
+    drop(c);
+    let (_c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let certificate = data.characters[&salvager].repeat_item;
+    assert_eq!(
+        [certificate, STARDUST, RECRUIT_TICKET].map(|i| held(&frames, i)),
+        [3, 16, 0]
     );
 }
