@@ -6,8 +6,8 @@ use bugfield::proto::{Status, pb};
 use bugfield::store::{Db, PlayerRow, System};
 
 use crate::common::{
-    Client, Frame, TestServer, befriend, enter_field, game_data, login, next_named, server_with,
-    update,
+    Client, Frame, TestServer, befriend, enter_field, game_data, give, login, mail_titled,
+    next_named, queue_items, server_with, update,
 };
 
 /// Learnable, unlocked by an achievement (Expression table).
@@ -262,4 +262,85 @@ fn an_events_emote_is_unlocked_by_its_item() {
         let same = [emote, 100_000 + emote].contains(&rule.expression);
         assert!(same, "{action} is of emote {}", rule.expression);
     }
+}
+
+/// Sticker items, and one's sticker with a number of its own.
+const STICKER: u32 = 641_051;
+const OTHER_STICKER: u32 = 611_041;
+const NUMBERED: (u32, u32) = (700_117, 117);
+
+/// Claims the mail with this title; the notices that come with it, up to `quiet`.
+async fn claimed(c: &mut Client, title: &str) -> Vec<Frame> {
+    let mail_id = mail_titled(c, title).await.mail_id;
+    c.send(&pb::OperateMailsReq {
+        operate_type: pb::MailOperateType::Claim as i32,
+        mail_id,
+    })
+    .await;
+    let mut frames = Vec::new();
+    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
+        frames.push(f);
+    }
+    frames
+}
+
+/// The sticker lists told in these frames.
+fn sticker_lists(frames: &[Frame]) -> Vec<Vec<u32>> {
+    (frames.iter())
+        .filter(|f| f.name == "ChatUnLockExpressionNotice")
+        .map(|f| f.msg::<pb::ChatUnLockExpressionNotice>().expression_id)
+        .collect()
+}
+
+#[tokio::test]
+async fn a_stickers_item_unlocks_it_once() {
+    let (srv, players) = server_with(&["a"], |db, _| {
+        queue_items(db, "First", &format!("{STICKER}:1,{}:1", NUMBERED.0));
+        queue_items(db, "Again", &format!("{STICKER}:1"));
+        queue_items(db, "Gold", "101:5");
+    })
+    .await;
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(sticker_lists(&frames), [[0u32; 0]], "none at first");
+
+    let got = claimed(&mut c, "First").await;
+    let mut lists = sticker_lists(&got);
+    assert_eq!(lists.len(), 1, "told once for both");
+    lists[0].sort_unstable();
+    assert_eq!(lists[0], [NUMBERED.1, STICKER]);
+    let names: Vec<&str> = got.iter().map(|f| f.name).collect();
+    let at = |name: &str| names.iter().position(|n| *n == name);
+    assert!(at("PackNotice") < at("ChatUnLockExpressionNotice"));
+    assert_eq!(at("AchieveActionUnLockNotice"), None, "no action came");
+
+    for title in ["Again", "Gold"] {
+        let got = claimed(&mut c, title).await;
+        assert!(sticker_lists(&got).is_empty(), "{title}: nothing new");
+    }
+    drop(c);
+    let (_c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let mut kept = sticker_lists(&frames).remove(0);
+    kept.sort_unstable();
+    assert_eq!(kept, [NUMBERED.1, STICKER], "kept");
+}
+
+/// Stickers whose items came while getting one unlocked nothing: open at the next login, told
+/// with the login's own notice.
+#[tokio::test]
+async fn stickers_held_before_are_unlocked_at_login() {
+    let (srv, players) = server_with(&["a", "b"], |db, rows| {
+        let pid = rows[0].player_id;
+        give(db, pid, STICKER, 1);
+        give(db, pid, OTHER_STICKER, 2);
+        db.put_record(pid, System::Unlocks, 2, OTHER_STICKER.into(), &[])
+            .unwrap();
+    })
+    .await;
+    let (_a, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let mut lists = sticker_lists(&frames);
+    assert_eq!(lists.len(), 1, "one notice");
+    lists[0].sort_unstable();
+    assert_eq!(lists[0], [OTHER_STICKER, STICKER]);
+    let (_b, frames) = login(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(sticker_lists(&frames), [[0u32; 0]], "another player's none");
 }

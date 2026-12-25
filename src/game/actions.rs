@@ -25,7 +25,7 @@
 //! At login: ChatUnLockExpressionNotice (chat stickers) and AchieveActionUnLockNotice (actions
 //! unlocked, actions learned), after ShopInitNotice. Getting an action's item (a chest,
 //! a reward: gamedata::actions `by_item`) unlocks it, and the same notice follows the bag's
-//! PackNotice.
+//! PackNotice. A chat sticker's item (`stickers`) does so with ChatUnLockExpressionNotice.
 //!
 //! Only a player who unlocked an action themselves can teach it (its item text: "You can only
 //! teach others this move by obtaining it directly. Moves learned from others cannot be
@@ -259,23 +259,38 @@ pub fn accept_paired(ctx: &mut Ctx, req: pb::MultipleActionAcceptReq) -> Handler
     Ok(())
 }
 
-/// Actions unlocked by items just gained (each once, for good).
+/// Actions and stickers unlocked by items just gained (each once, for good).
 pub fn unlock_by_items(ctx: &mut Ctx, gains: &[(u32, i64)]) {
     for &(item, _) in gains {
-        let Some(&action) = ctx.data().actions.by_item.get(&item) else {
-            continue;
-        };
-        if unlocked(ctx.player, Unlock::Action, action) {
-            continue;
+        let actions = &ctx.data().actions;
+        let (action, sticker) = (actions.by_item.get(&item), actions.stickers.get(&item));
+        let (action, sticker) = (action.copied(), sticker.copied());
+        if action.is_some_and(|a| unlock(ctx, Unlock::Action, a)) {
+            ctx.bag.action_unlocked();
         }
-        ctx.player.put_record(
-            System::Unlocks,
-            Unlock::Action as i64,
-            action.into(),
-            &(),
-            &mut ctx.uow,
-        );
-        ctx.bag.action_unlocked();
+        if sticker.is_some_and(|s| unlock(ctx, Unlock::Sticker, s)) {
+            ctx.bag.sticker_unlocked();
+        }
+    }
+}
+
+/// Unlocks an action or sticker for good; false when it was before.
+fn unlock(ctx: &mut Ctx, kind: Unlock, id: u32) -> bool {
+    let new = !unlocked(ctx.player, kind, id);
+    if new {
+        (ctx.player).put_record(System::Unlocks, kind as i64, id.into(), &(), &mut ctx.uow);
+    }
+    new
+}
+
+/// At login, before the unlock notices: the stickers whose items the player holds and that did
+/// not unlock when they came.
+pub fn owed(ctx: &mut Ctx) {
+    let data = ctx.shared.data.clone();
+    for (&item, &sticker) in &data.actions.stickers {
+        if ctx.player.count(item) > 0 {
+            unlock(ctx, Unlock::Sticker, sticker);
+        }
     }
 }
 

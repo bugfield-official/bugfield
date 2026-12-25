@@ -12,6 +12,9 @@
 //! Expression row (the phone, carrying, the recruit result) are anyone's. Emotes of type
 //! InterAction (NewExpressionType 1: fireworks, bubbles... each asks for its item) are the
 //! game's "Interaction Items".
+//!
+//! Chat stickers (Chat ChatEmotion) are unlocked the same way: a sticker's achievement is "own
+//! the item"; one without an achievement is anyone's.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -53,6 +56,8 @@ pub struct Actions {
     pub paired: HashMap<u32, Paired>,
     /// Item -> the action getting it unlocks.
     pub by_item: HashMap<u32, u32>,
+    /// Item -> the chat sticker getting it unlocks.
+    pub stickers: HashMap<u32, u32>,
     /// Seconds a paired action waits for a partner (MultiplayerExpressionTimeout).
     pub paired_window_s: i64,
 }
@@ -83,6 +88,14 @@ struct GroupRow {
     is_study: bool,
     #[serde(rename = "MultiplayerID")]
     multiplayer_id: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct StickerRow {
+    #[serde(rename = "ID")]
+    id: u32,
+    #[serde(rename = "AchieveConditionID")]
+    achieve_condition_id: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -178,8 +191,13 @@ impl Actions {
                 );
             }
         }
+        let stickers = rows::<StickerRow>(dir, "Chat.json", "ChatEmotion")?
+            .into_iter()
+            .filter_map(|s| Some((*items_of.get(&s.achieve_condition_id?)?, s.id)))
+            .collect();
         Ok(Self {
             rules,
+            stickers,
             learn_window_s: learn_window_s.unwrap_or(LEARN_WINDOW_S),
             paired,
             by_item,

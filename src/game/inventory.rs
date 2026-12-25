@@ -42,6 +42,8 @@ pub struct Changes {
     new_items: Vec<u32>,
     /// An action was unlocked by an item gained (AchieveActionUnLockNotice after the bag's).
     actions: bool,
+    /// Likewise a chat sticker (ChatUnLockExpressionNotice).
+    stickers: bool,
 }
 
 impl Changes {
@@ -57,11 +59,17 @@ impl Changes {
             && !self.level
             && self.details.is_empty()
             && !self.actions
+            && !self.stickers
     }
 
     /// An action was unlocked: the client hears its unlocks after the bag's notice.
     pub fn action_unlocked(&mut self) {
         self.actions = true;
+    }
+
+    /// Likewise a chat sticker.
+    pub fn sticker_unlocked(&mut self) {
+        self.stickers = true;
     }
 }
 
@@ -577,6 +585,9 @@ fn send_changes(ctx: &mut Ctx, clear_temp_pack: bool) -> Vec<pb::ItemDetail> {
             is_clear_temp_pack: clear_temp_pack,
             ..Default::default()
         });
+    }
+    if changes.stickers {
+        ctx.notify(&actions::login_notices(ctx.player).0);
     }
     if changes.actions {
         ctx.notify(&actions::login_notices(ctx.player).1);

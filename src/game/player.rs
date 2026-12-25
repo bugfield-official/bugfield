@@ -439,6 +439,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     super::challenge::owed(ctx); // Challenge times an imported account kept in its scenes
     super::puzzles::owed(ctx); // Puzzles won there, likewise
     super::poster_book::owed(ctx); // Catalog entries of posters had before it was kept
+    actions::owed(ctx); // Stickers whose items came before getting one unlocked it
     super::world_level::owed(ctx); // The world-level goals as they stand, untold
     super::stamina::refill_energy(ctx)?; // The game: energy fully recovers daily
     super::game_coins::refill(ctx); // Game Coins back at login, on a 3 h clock

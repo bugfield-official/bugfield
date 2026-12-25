@@ -2,6 +2,7 @@
 
 mod abyss_ranks;
 mod achieve_book;
+mod actions;
 mod areas;
 mod auth;
 mod bag;
