@@ -28,6 +28,9 @@
 //!   - the tutorial's pull (Regular Recruitment while quest 100013 is in progress, see
 //!     gamedata::gacha::TutorialPull) gives Shiika, counted as an SR Salvager
 //!
+//!   - recruitment opens in the tutorial: a player with neither its unlock item nor its quest is
+//!     refused, GACHA_UNLOCK ("Gacha Locked"). A banner without any items is
+//!     GACHA_CARD_POOL_FAIL, one without items of the tier drawn GACHA_CARD_REWARD_FAIL.
 //!   - Story Footage (the commemorative imprints the main story mails, gamedata::items::
 //!     story_gift) is in the Footage pool only for a player who has had it: "After completing
 //!     the main story and obtaining special commemorative Footage, it will automatically be
@@ -136,6 +139,20 @@ fn tier_of(data: &GameData, item_id: u32) -> Tier {
         (false, true) => Tier::SsrFootage,
         (false, false) => Tier::SrFootage,
     }
+}
+
+/// The unlock item of recruitment (PlayerUnlock, EUnlockFunctionType Gacha).
+const UNLOCK_ITEM: u32 = 100_000_007;
+/// The tutorial quest that gives it, the one before the tutorial's pull.
+const UNLOCK_QUEST: u32 = 100_012;
+
+/// Whether the player has recruitment: its unlock item, or its quest done, or the tutorial's
+/// pull before them.
+fn unlocked(ctx: &Ctx) -> bool {
+    let quest = |id: u32| quests::quest(ctx.player, id);
+    ctx.player.count(UNLOCK_ITEM) > 0
+        || quest(UNLOCK_QUEST).is_some_and(|q| q.complete_count > 0)
+        || (ctx.data().gacha.tutorial.as_ref()).is_some_and(|t| quest(t.quest).is_some())
 }
 
 /// The tutorial pull's items, if this pull on `b` is it: the banner the tutorial's quest opens,
@@ -294,6 +311,19 @@ pub fn pull(ctx: &mut Ctx, req: pb::GachaReq) -> HandlerResult {
         "banner {} is closed",
         b.id
     );
+    ensure!(
+        unlocked(ctx),
+        Status::GachaUnlock,
+        "player {} has not unlocked recruitment",
+        ctx.player.id()
+    );
+    let pools = &ctx.data().gacha;
+    ensure!(
+        b.pools.iter().any(|&pool| !pools.pool(pool).is_empty()),
+        Status::GachaCardPoolFail,
+        "banner {}: no items at all",
+        b.id
+    );
     if b.kind == ROTA {
         return rota::pull(ctx, &b, req.is_single, now);
     }
@@ -341,7 +371,7 @@ pub fn pull(ctx: &mut Ctx, req: pb::GachaReq) -> HandlerResult {
         let list = pools.of_tier(t);
         ensure!(
             !list.is_empty(),
-            Status::GachaCardPoolFail,
+            Status::GachaCardRewardFail,
             "banner {}: no items for {t:?}",
             b.id
         );

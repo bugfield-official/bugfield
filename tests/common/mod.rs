@@ -185,7 +185,8 @@ pub fn item(db: &Db, pid: u32, info: pb::ItemInfo, instance: u32) {
 }
 
 /// A playable player: CHAR wearing OUTFIT, SECOND, five armor pieces, a gathering tool and a
-/// battle weapon, a stored plaza, past the story that opens channel switching.
+/// battle weapon, a stored plaza, recruitment unlocked, past the story that opens channel
+/// switching.
 pub fn stock_player(db: &Db, name: &str) -> PlayerRow {
     use pb::item_info::Item as Kind;
     let p = insert_named_player(db, name);
@@ -295,9 +296,13 @@ pub fn stock_player(db: &Db, name: &str) -> PlayerRow {
     for look in [start.badge.unwrap(), start.wallpaper.unwrap(), UMBRELLA] {
         give(db, pid, look, 1);
     }
+    give(db, pid, RECRUITMENT, 1);
     finish_story(db, pid, bugfield::game::scene::SWITCHING_STORY);
     p
 }
+
+/// The unlock item of recruitment (game::gacha).
+pub const RECRUITMENT: u32 = 100_000_007;
 
 /// The umbrella every new character wears (game::inventory::add_character).
 pub const UMBRELLA: u32 = 4050;

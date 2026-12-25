@@ -5,7 +5,8 @@ use bugfield::store::{PityRow, System};
 use prost::Message;
 
 use crate::common::{
-    CHAR, default_outfit, give, login, next_named, outfits, reply_named, server_with,
+    CHAR, RECRUITMENT, data_dir, default_outfit, give, held, login, next_named, outfits,
+    reply_named, server_on_data, server_with, settings,
 };
 
 const TICKET: u32 = 104;
@@ -300,6 +301,117 @@ async fn an_owned_ssr_turns_into_its_fragments() {
         extra_ids.contains(&111) && extra_ids.contains(&107),
         "{extra_ids:?}"
     );
+}
+
+/// Recruitment is locked until the tutorial opens it: its unlock item, or the quest that gives it
+/// done, or the tutorial's pull before the player. Locked, nothing is spent.
+#[tokio::test]
+async fn recruitment_is_locked_until_the_tutorial_opens_it() {
+    use pb::QuestStatus::{Finish, InProgress};
+    let quests = [
+        ("nothing", None, false),
+        ("unlock quest taken", Some((100_012, InProgress, 0)), false),
+        ("unlock quest done", Some((100_012, Finish, 1)), true),
+        ("the tutorial's pull", Some((100_013, InProgress, 0)), true),
+    ];
+    let names = quests.map(|q| q.0);
+    let (srv, players) = server_with(&names, |db, ps| {
+        for (p, (_, quest, _)) in ps.iter().zip(&quests) {
+            let pid = p.player_id;
+            let rows = db.load_player_data(pid).unwrap().items;
+            let unlock = rows.iter().find(|i| i.item_id == RECRUITMENT).unwrap().id;
+            db.delete_items(pid, &[unlock]).unwrap();
+            give(db, pid, TICKET, 10);
+            if let Some((quest_id, status, complete_count)) = *quest {
+                let q = pb::Quest {
+                    quest_id,
+                    status: status as i32,
+                    complete_count,
+                    ..Default::default()
+                };
+                db.put_record(pid, System::Quests, 0, quest_id.into(), &q.encode_to_vec())
+                    .unwrap();
+            }
+        }
+    })
+    .await;
+    for ((player, token), (name, _, open)) in players.iter().zip(quests) {
+        let (mut c, _) = login(srv.gate, player, token).await;
+        let want = if open {
+            Status::Ok
+        } else {
+            Status::GachaUnlock
+        };
+        // Rota Featured is as locked as the others.
+        for gacha_id in if open {
+            vec![REGULAR]
+        } else {
+            vec![REGULAR, BEGINNER, 4000]
+        } {
+            c.send(&pb::GachaReq {
+                gacha_id,
+                is_single: gacha_id != 4000,
+            })
+            .await;
+            let r: pb::GachaRsp = next_named(&mut c, "GachaRsp").await.msg();
+            assert_eq!(r.status, want as i32, "{name}, banner {gacha_id}");
+        }
+        drop(c);
+        let (_, frames) = login(srv.gate, player, token).await;
+        let left = if open { 9 } else { 10 };
+        assert_eq!(held(&frames, TICKET), left, "{name}");
+    }
+}
+
+/// A banner whose tables are broken says what is missing, and nothing is spent: no items at all,
+/// or none of the tier drawn.
+#[tokio::test]
+async fn banners_without_items_are_refused() {
+    for (rota, keep_one, want) in [
+        (false, false, Status::GachaCardPoolFail),
+        (false, true, Status::GachaCardRewardFail),
+        (true, false, Status::GachaCardPoolFail),
+        (true, true, Status::GachaCardRewardFail),
+    ] {
+        let mut data = bugfield::gamedata::GameData::load(&data_dir().join("cfg"), 28800).unwrap();
+        let (id, cost) = if rota { (4000, 107) } else { (REGULAR, TICKET) };
+        let pools = data.gacha.banner(id).unwrap().pools.clone();
+        // Only the pool of the rarest items (1% and 2%): no ten is made of those alone.
+        let rarest = (pools.iter().copied())
+            .find(|p| {
+                let first = data.gacha.pool(*p).first().unwrap().item_id;
+                if rota {
+                    data.items.tag(first) == Some(pb::EBagItemTag::Fashion as i32)
+                } else {
+                    data.characters.contains_key(&first) && data.items.quality(first) >= 4
+                }
+            })
+            .unwrap();
+        for p in pools.iter().filter(|p| !keep_one || **p != rarest) {
+            data.gacha.reward_pools.remove(p);
+        }
+        let db = bugfield::store::Db::open_in_memory().unwrap();
+        let (srv, players) = server_on_data(
+            db,
+            &["a"],
+            settings(),
+            std::sync::Arc::new(data),
+            |db, ps| give(db, ps[0].player_id, cost, 3600),
+        )
+        .await;
+        let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+        let before = held(&frames, cost);
+        c.send(&pb::GachaReq {
+            gacha_id: id,
+            is_single: false,
+        })
+        .await;
+        let r: pb::GachaRsp = next_named(&mut c, "GachaRsp").await.msg();
+        assert_eq!(r.status, want as i32, "banner {id}, one pool: {keep_one}");
+        drop(c);
+        let (_, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+        assert_eq!(held(&frames, cost), before, "banner {id}");
+    }
 }
 
 /// The tutorial's pull (Regular Recruitment while quest 100013 is in progress) gives Shiika

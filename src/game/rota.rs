@@ -134,7 +134,7 @@ pub fn pull(ctx: &mut Ctx, b: &Banner, single: bool, now: i64) -> HandlerResult 
         let list = pool(ctx, b, kind, now);
         ensure!(
             !list.is_empty(),
-            Status::GachaCardPoolFail,
+            Status::GachaCardRewardFail,
             "banner {}: no items for {kind:?}",
             b.id
         );
