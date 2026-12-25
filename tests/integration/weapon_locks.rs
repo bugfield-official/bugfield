@@ -13,7 +13,9 @@ use bugfield::proto::{Status, pb};
 use bugfield::store::{Db, System};
 
 use crate::aberrant_fields::{enter, exit, open};
-use crate::common::{Client, game_data, insert_named_player, login, reply_named, server_with};
+use crate::common::{
+    Client, game_data, insert_named_player, login, past_the_story, reply_named, server_with,
+};
 
 /// Big Baguette (the hidden chest of 11101) and the family it opens: its five quality tiers.
 const BIG_BAGUETTE: u32 = 1_101_305;
@@ -163,6 +165,9 @@ async fn boss_chest_items(c: &mut Client, fields: &[(u32, u32)]) -> Vec<u32> {
 async fn boss_chests_give_locked_weapons_only_to_who_had_their_family() {
     let every_tier: Vec<u32> = (game_data().weapon_locks.locked()).collect();
     let (srv, players) = server_with(&["fresh", "veteran"], |db, rows| {
+        for row in rows {
+            past_the_story(db, row.player_id);
+        }
         for &i in &every_tier {
             db.put_record(
                 rows[1].player_id,

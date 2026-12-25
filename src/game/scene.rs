@@ -15,17 +15,18 @@
 //! (follow below). How full a channel may get is the game's own rule (GlobalConfig,
 //! gamedata::ChannelRules): matchmaking fills a public channel to its default, a channel
 //! chosen by number takes players up to its buffer, following a player up to its maximum; the
-//! stage scene has larger ones and opening hours, and is refused SCENE_NOT_UNLOCK while
-//! closed.
+//! stage scene has larger ones. Either way in is refused SCENE_NOT_UNLOCK while the stage is
+//! closed or the field's quest is not done (game::gates).
 
 use prost::Message;
 
 use super::world::{ChannelKey, Join, Member};
 use super::{
     Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore, fallen,
-    fireworks, furniture, likes, music, puzzles, quests, refuse, temp_pack, vehicles, visits,
-    weather,
+    fireworks, furniture, gates, likes, music, puzzles, quests, refuse, temp_pack, vehicles,
+    visits, weather,
 };
+use crate::ensure;
 use crate::gamedata::spawns::Spot;
 use crate::gamedata::{GameData, PLAZA, TUTORIAL};
 use crate::log;
@@ -90,6 +91,16 @@ pub fn stage_open(ctx: &Ctx) -> bool {
             .world
             .rules
             .stage_open(unix_ms() / 1000, ctx.shared.settings.time_zone.into())
+}
+
+/// Whether the player may go into a scene now: the stage in its opening hours, a field once its
+/// quest opens it.
+fn open(ctx: &Ctx, scene_id: u32) -> bool {
+    if scene_id == ctx.world.rules.stage_scene {
+        stage_open(ctx)
+    } else {
+        gates::field_open(ctx.player, ctx.data(), scene_id)
+    }
 }
 
 #[track_caller]
@@ -192,8 +203,8 @@ pub const LAST_LOGOUT: &str = "last_logout";
 
 /// Where a player logs in: a player in the tutorial field stays there (they have not finished
 /// it); others in their own plaza, unless they left less than RESUME_SECS ago; then where they
-/// left, except that a full public channel becomes one with room, a closed stage the plaza,
-/// and another player's channel a public one (their plaza: their own).
+/// left, except that a full public channel becomes one with room, a closed stage or a shut field
+/// the plaza, and another player's channel a public one (their plaza: their own).
 pub fn login_location(ctx: &Ctx) -> (u32, u32) {
     let (scene_id, channel) = (ctx.player.row.scene_id, ctx.player.row.channel_id);
     let (me, w) = (ctx.player.id(), &*ctx.world);
@@ -208,7 +219,7 @@ pub fn login_location(ctx: &Ctx) -> (u32, u32) {
         let public = w.is_public(channel) && w.has_room(me, (PLAZA, channel), Join::Number);
         return if public { (PLAZA, channel) } else { home };
     }
-    if scene_id == w.rules.stage_scene && !stage_open(ctx) {
+    if !open(ctx, scene_id) {
         return home;
     }
     if channel == me || w.is_public(channel) && w.has_room(me, (scene_id, channel), Join::Number) {
@@ -648,7 +659,7 @@ pub fn enter(ctx: &mut Ctx, e: Entry) {
 
 /// Where teleporting to the player with UID `label` (ChangeSceneChannelReq target_player_label,
 /// the friend list's teleport) takes the player: the channel they are in, beside them on a
-/// field or an event map (the stage only while it is open); into a plaza as its lock allows
+/// field or an event map that is open to them; into a plaza as its lock allows
 /// (change_scene_channel). Offline or in a dungeon (Aberrant and Sequence Fields, event
 /// instances: out of every channel): CANT_JOIN_PLAYER_CURRENT_SCENE_CHANNEL.
 fn follow(ctx: &Ctx, label: u32) -> Result<(ChannelKey, Option<Spot>), Refused> {
@@ -670,12 +681,11 @@ fn follow(ctx: &Ctx, label: u32) -> Result<(ChannelKey, Option<Spot>), Refused> 
     if scene == PLAZA {
         return Ok(((scene, channel), None));
     }
-    if scene == ctx.world.rules.stage_scene && !stage_open(ctx) {
-        return refuse(
-            Status::SceneNotUnlock,
-            "the stage is closed (open 19-24 server time)",
-        );
-    }
+    ensure!(
+        open(ctx, scene),
+        Status::SceneNotUnlock,
+        "scene {scene}, where player {them} is, is not open"
+    );
     if !ctx
         .world
         .has_room(ctx.player.id(), (scene, channel), Join::Follow)
@@ -706,12 +716,11 @@ pub fn change_scene_channel(ctx: &mut Ctx, req: pb::ChangeSceneChannelReq) -> Ha
                 format!("scene {scene_id} cannot be entered"),
             );
         }
-        if scene_id == ctx.world.rules.stage_scene && !stage_open(ctx) {
-            return refuse(
-                Status::SceneNotUnlock,
-                "the stage is closed (open 19-24 server time)",
-            );
-        }
+        ensure!(
+            open(ctx, scene_id),
+            Status::SceneNotUnlock,
+            "scene {scene_id} is not open"
+        );
         (
             scene_id,
             pick_channel(ctx, scene_id, req.channel_label, pos)?,

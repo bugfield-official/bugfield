@@ -74,12 +74,16 @@ pub fn game_data() -> &'static GameData {
 }
 
 /// A dungeon like this that anyone may enter at any time: no resource or abyss stage, which open
-/// one after another, and no event's.
+/// one after another, no event's, none a quest leads to and none that costs a key.
 pub fn open_dungeon(like: impl Fn(&Dungeon) -> bool) -> &'static Dungeon {
     let data = game_data();
     let staged = |d: &Dungeon| {
         let mut seasons = data.abyss.seasons.values();
-        d.is_resource() || d.event.is_some() || seasons.any(|s| s.stage(d.id).is_some())
+        d.is_resource()
+            || d.is_key_field()
+            || d.event.is_some()
+            || data.gates.dungeons.contains_key(&d.id)
+            || seasons.any(|s| s.stage(d.id).is_some())
     };
     (data.dungeons.values())
         .find(|d| !staged(d) && like(d))
@@ -184,6 +188,9 @@ pub fn item(db: &Db, pid: u32, info: pb::ItemInfo, instance: u32) {
     .unwrap();
 }
 
+/// The quest of the fields the game lacks (4 and 6) and of the stage: no player gets it.
+pub const NO_ONES_QUEST: u32 = 9001;
+
 /// A playable player: CHAR wearing OUTFIT, SECOND, five armor pieces, a gathering tool and a
 /// battle weapon, a stored plaza, recruitment unlocked, past the story that opens channel
 /// switching.
@@ -211,6 +218,10 @@ pub fn stock_player(db: &Db, name: &str) -> PlayerRow {
     db.put_character(pid, SECOND, &second.encode_to_vec())
         .unwrap();
     give_outfit(db, pid, OUTFIT);
+    let opened = game_data().gates.fields.values().map(|g| g.quest);
+    for quest in opened.filter(|&q| q != NO_ONES_QUEST) {
+        quest_at(db, pid, quest, pb::QuestStatus::Finish);
+    }
     let tag = |t: pb::EBagItemTag| t as i32;
     let mut armor_ids: Vec<u32> = game_data()
         .armor_system
@@ -508,23 +519,46 @@ pub fn explored(db: &Db, player_id: u32, scene_id: u32, process: u32) {
     db.put_scene(player_id, &row).unwrap();
 }
 
+/// A quest in this state; Locked: never taken.
+pub fn quest_at(db: &Db, player_id: u32, quest_id: u32, status: pb::QuestStatus) {
+    let id = quest_id.into();
+    if status == pb::QuestStatus::Locked {
+        return db.delete_record(player_id, System::Quests, 0, id).unwrap();
+    }
+    let q = pb::Quest {
+        quest_id,
+        status: status as i32,
+        complete_count: u32::from(status == pb::QuestStatus::Finish),
+        ..Default::default()
+    };
+    db.put_record(player_id, System::Quests, 0, id, &q.encode_to_vec())
+        .unwrap();
+}
+
+/// A field shut to the player: its quest never taken.
+pub fn shut(db: &Db, player_id: u32, scene_id: u32) {
+    let quest = game_data().gates.fields[&scene_id].quest;
+    quest_at(db, player_id, quest, pb::QuestStatus::Locked);
+}
+
+/// A player no story step has shown anything to: every field is shut.
+pub fn before_the_story(db: &Db, player_id: u32) {
+    for &scene in game_data().gates.fields.keys() {
+        shut(db, player_id, scene);
+    }
+}
+
+/// A player every quest's dungeon entrance is shown to.
+pub fn past_the_story(db: &Db, player_id: u32) {
+    for gate in game_data().gates.dungeons.values() {
+        quest_at(db, player_id, gate.quest, pb::QuestStatus::Finish);
+    }
+}
+
 /// Mark a story finished: its last quest Finished.
 pub fn finish_story(db: &Db, player_id: u32, story: u32) {
     let last = story_last_quest(story);
-    let done = pb::Quest {
-        quest_id: last,
-        status: pb::QuestStatus::Finish as i32,
-        complete_count: 1,
-        ..Default::default()
-    };
-    db.put_record(
-        player_id,
-        System::Quests,
-        0,
-        last.into(),
-        &done.encode_to_vec(),
-    )
-    .unwrap();
+    quest_at(db, player_id, last, pb::QuestStatus::Finish);
 }
 
 pub fn gather_tool_weapon_id() -> u32 {
@@ -994,6 +1028,15 @@ pub async fn next_named(c: &mut Client, name: &str) -> Frame {
             return f;
         }
     }
+}
+
+/// Every frame up to the server going quiet.
+pub async fn until_quiet(c: &mut Client) -> Vec<Frame> {
+    let mut got = Vec::new();
+    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
+        got.push(f);
+    }
+    got
 }
 
 /// The next frame of this name, or None when frames stop for `ms` first.

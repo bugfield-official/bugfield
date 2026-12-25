@@ -7,7 +7,9 @@ use bugfield::proto::{Message, Status};
 use bugfield::store::{Db, System};
 
 use crate::aberrant_fields::{enter, exit, finish};
-use crate::common::{Client, Frame, login, login_main, next_named, reply_named, server_with};
+use crate::common::{
+    Client, Frame, login, login_main, next_named, reply_named, server_with, until_quiet,
+};
 
 /// World level 1's battle goal (dungeon 950001 cleared).
 const LEVEL_1_BATTLE: u32 = 16_000_202;
@@ -60,15 +62,6 @@ fn told(frames: &[Frame]) -> Vec<(u32, u64)> {
         .collect();
     v.sort_unstable();
     v
-}
-
-/// The frames that come until the server goes quiet.
-async fn until_quiet(c: &mut Client) -> Vec<Frame> {
-    let mut got = Vec::new();
-    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
-        got.push(f);
-    }
-    got
 }
 
 /// A player at `level` whose battles in `cleared` were finished once.

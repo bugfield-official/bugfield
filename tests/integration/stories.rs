@@ -13,9 +13,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use bugfield::gamedata::quests::{Condition, Story, kind};
 use bugfield::proto::{Status, pb};
+use bugfield::store::Db;
 
 use crate::common::{
-    CHAR, Client, explored, finish_story, game_data, give, login, next_named, server_with,
+    CHAR, Client, explored, finish_story, game_data, give, login, next_named, server_with, shut,
 };
 
 /// Stories that stop before their end, and why.
@@ -48,6 +49,7 @@ async fn every_story_can_be_played_to_its_end() {
         for (row, story) in rows.iter().zip(&stories) {
             let pid = row.player_id;
             db.set_level_exp(pid, 100, 0).unwrap();
+            shut_by(db, pid, story);
             if let Some(pre) = story.pre {
                 finish_story(db, pid, pre);
             }
@@ -74,6 +76,17 @@ async fn every_story_can_be_played_to_its_end() {
         known.keys().collect::<Vec<_>>(),
         "stories that stop (now: {stopped:#?})"
     );
+}
+
+/// The fields a story itself opens are shut before it.
+fn shut_by(db: &Db, player_id: u32, story: &Story) {
+    let data = game_data();
+    let group = data.quests.quest(story.quest).unwrap().group;
+    for (&scene, gate) in &data.gates.fields {
+        if data.quests.groups[&group].contains(&gate.quest) {
+            shut(db, player_id, scene);
+        }
+    }
 }
 
 /// The items a story's ItemNum conditions ask the player to hold.

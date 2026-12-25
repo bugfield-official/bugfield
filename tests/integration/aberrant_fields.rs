@@ -6,7 +6,7 @@ use bugfield::proto::{Status, pb};
 
 use crate::common::{
     CHAR, Client, enter_field, game_data, held_in, login, next_named, reply_named, server,
-    try_named,
+    try_named, until_quiet,
 };
 
 /// Bridges Under Verdant Shade: chests 0-3 in the open, 4 the boss's, 5 sealed, 6 hidden; four
@@ -440,15 +440,6 @@ async fn a_full_exploration_bag_refuses_a_chest_but_not_the_hidden_one() {
         Status::Ok as i32,
         "no bag room needed"
     );
-}
-
-/// The frames that come until the server goes quiet.
-async fn until_quiet(c: &mut Client) -> Vec<crate::common::Frame> {
-    let mut got = Vec::new();
-    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
-        got.push(f);
-    }
-    got
 }
 
 /// The rewards of the mails these frames deliver.

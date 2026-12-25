@@ -7,7 +7,7 @@
 //!   - the bag holds the player's temp_pack_max slots (30, plus more for each Atlas bag box;
 //!     game::atlas), and the nature of the pet that follows adds or takes some (game::pets); a
 //!     pickup that needs one more is TEMP_PACK_IS_FULL (the client: "Unable to pick it up: your
-//!     exploration bag is full").
+//!     exploration bag is full"). In a Resource Field it takes any number (game::field_keys).
 //!   - back in the plaza (ChangeSceneChannel to 9999), before the reply: the bag's items move
 //!     into the inventory with one PackNotice{isClearTempPack} of their new totals, then the
 //!     lost items come by mail; then the scene change's reply.
@@ -34,7 +34,8 @@
 //! Not built: gathering's pickups (GatherReq).
 
 use super::{
-    Ctx, HandlerResult, PlayerState, Refused, chests, inventory, kill_drops, mail, pets, refuse,
+    Ctx, HandlerResult, PlayerState, Refused, chests, field_keys, inventory, kill_drops, mail,
+    pets, refuse,
 };
 use crate::ensure;
 use crate::gamedata::pets::Trait;
@@ -71,8 +72,11 @@ fn stack_num(info: &pb::ItemInfo) -> Option<i64> {
 }
 
 /// The slots, with what the pet that follows adds or takes, cut to whole slots as the client
-/// does.
+/// does; any number in a Resource Field.
 fn max_slots(ctx: &Ctx) -> usize {
+    if field_keys::level(ctx).is_some() {
+        return usize::MAX;
+    }
     let own = (ctx.player.row.temp_pack_max).unwrap_or(ctx.shared.settings.temp_pack_max);
     let change = pets::change(ctx.player, ctx.data(), Trait::BagSlots);
     own.saturating_add_signed((own as f32 * change) as i32) as usize

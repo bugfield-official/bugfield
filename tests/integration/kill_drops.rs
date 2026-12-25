@@ -16,7 +16,7 @@ use bugfield::store::{Db, System};
 use crate::aberrant_fields::{FIELD, enter, exit};
 use crate::common::{
     Client, Frame, enter_field, game_data, give, held_in, login, login_main, login_pack,
-    next_named, reply_named, server_on_settings, settings,
+    next_named, reply_named, server_on_settings, settings, until_quiet,
 };
 
 const KILL_POINTS: u32 = 116;
@@ -62,15 +62,6 @@ async fn pick(c: &mut Client, drop_item_index: u32, pick_index: i32) -> pb::Pick
     })
     .await;
     reply_named(c, "PickupRsp").await.msg()
-}
-
-/// The frames that come until the server goes quiet.
-async fn until_quiet(c: &mut Client) -> Vec<Frame> {
-    let mut got = Vec::new();
-    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
-        got.push(f);
-    }
-    got
 }
 
 fn ids(items: &[pb::ItemDetail]) -> Vec<u32> {

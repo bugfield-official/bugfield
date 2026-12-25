@@ -3,9 +3,10 @@
 //!   GatherReq{gatherItem{index, reward, isLucky}} -> one of the reward's entries (GatherReward;
 //!       a lucky gather, which the client rolled, one of its Lucky entries: 3 instead of 1),
 //!       nothing spent (the PackNotice lists only the gathered item).  In a field it waits in
-//!       the exploration bag (game::temp_pack), in the plaza it goes straight into the bag.  The
-//!       reply: {index, items, groupGatherLimit{gatherLimit}, sceneGatherLimit
-//!       {sceneId, [the type's limit]}}; the bag's PackNotice follows.
+//!       the exploration bag (game::temp_pack), in the plaza it goes straight into the bag.  In a
+//!       Resource Field (game::field_keys) it counts for that field, which has an allowance of its
+//!       own, and the exploration bag takes any number of slots.  The reply: {index, items,
+//!       groupGatherLimit{gatherLimit}, sceneGatherLimit{sceneId, [the type's limit]}}; the bag's PackNotice follows.
 //!   Each scene allows a number of gathers a day per gather type, and of those a number of lucky
 //!   ones (gamedata::gathering). GatherLimit: gatherType; gatherNum = every gather of that type
 //!   ever made there (it grows past the day's allowance); gatherLimitNum / luckyGatherLimitNum =
@@ -25,13 +26,15 @@
 //! the node: the types differ per tool (gloves are 4, 19 and 21) and the client maps them itself.
 //!
 //! Not built: the gathering skills' effects, the mid-session GatherSceneLimitRecoveryNotice at
-//! the day's start, dungeon gathers (BattleGather; DungeonEnterRsp gatherLimits), and
+//! the day's start, the gathering battles (BattleGather), and
 //! achievements counting gathers (AchieveNotice after some).
 
 use super::periods::Period;
-use super::{Ctx, HandlerResult, inventory, life, quests, refuse, temp_pack};
+use super::{Ctx, HandlerResult, field_keys, inventory, life, quests, refuse, temp_pack};
 use crate::ensure;
 use crate::gamedata::PLAZA;
+use crate::gamedata::dungeons::Dungeon;
+use crate::gamedata::gathering::TYPES;
 use crate::proto::pb::LifeType;
 use crate::proto::{Status, pb};
 use crate::store::System;
@@ -70,6 +73,19 @@ fn limit(ctx: &Ctx, kind: i64, id: i64, gather_type: u32) -> pb::GatherLimit {
         })
 }
 
+/// What was gathered in a Resource Field, for each type gathered there before; nothing for any
+/// other dungeon.
+pub fn limits_in(ctx: &mut Ctx, d: &Dungeon) -> Vec<pb::GatherLimit> {
+    if !d.is_key_field() {
+        return vec![];
+    }
+    roll_day(ctx);
+    let first = i64::from(d.scene_id) * 10;
+    (first..first + TYPES as i64)
+        .filter_map(|id| ctx.player.record(System::Life, SCENE, id))
+        .collect()
+}
+
 pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
     let Some(node) = req.gather_item else {
         return refuse(Status::BadReq, "no gather item");
@@ -97,7 +113,8 @@ pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
         Status::GatherWeaponNotWear,
         "no one in the team wears a gathering tool"
     );
-    let scene = ctx.player.row.scene_id;
+    let key_field = field_keys::level(ctx);
+    let scene = key_field.unwrap_or(ctx.player.row.scene_id);
     let gather_type = reward.kind;
     let Some(&(allowed, lucky_allowed)) = data
         .gathering
@@ -143,7 +160,7 @@ pub fn gather(ctx: &mut Ctx, req: pb::GatherReq) -> HandlerResult {
     };
     let field = scene != PLAZA && ctx.session.dungeon_id == 0;
     let info = inventory::stack_info(item, tag, count);
-    let items = if field && temp_pack::waits(&info) {
+    let items = if (field || key_field.is_some()) && temp_pack::waits(&info) {
         temp_pack::check_room(ctx, std::slice::from_ref(&info))?;
         vec![temp_pack::put(ctx, info)?]
     } else {

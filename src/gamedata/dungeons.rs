@@ -106,6 +106,12 @@ impl Dungeon {
         self.mission == EMissionType::ResourceDungeon as u32
     }
 
+    /// Whether it is a Resource Field, a place to gather in, entered with a key
+    /// (gamedata::field_keys).
+    pub fn is_key_field(&self) -> bool {
+        self.mission == EMissionType::GatherDungeon as u32
+    }
+
     /// What a chest of this dungeon (by index) is and the pool it pays: an event's dungeon's own
     /// (`gingerbread_house_pool`), else an Aberrant Field's (`chest_pool`).
     ///

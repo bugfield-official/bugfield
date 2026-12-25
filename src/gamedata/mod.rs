@@ -24,10 +24,12 @@ pub mod collections;
 pub mod dungeons;
 pub mod dye;
 pub mod equipment;
+pub mod field_keys;
 pub mod fireworks;
 pub mod fishing;
 pub mod gacha;
 pub mod game_hall;
+pub mod gates;
 pub mod gathering;
 pub mod gift_bags;
 pub mod handbook;
@@ -121,6 +123,10 @@ pub struct GameData {
     pub chat: chat::ChatRules,
     /// The handbook's places and the dungeon entrances each field shows.
     pub handbook: handbook::Handbook,
+    /// The fields and entrances that quests open.
+    pub gates: gates::Gates,
+    /// The keys of the Resource Fields.
+    pub field_keys: field_keys::FieldKeys,
     /// The Imprint Catalog entry of each poster.
     pub posters: posters::Posters,
     pub new_player: new_player::NewPlayer,
@@ -328,6 +334,7 @@ impl GameData {
             fireworks: fireworks::Fireworks::load(&items)?,
             fishing: fishing::Fishing::load(dir)?,
             atlas: atlas::Atlas::load(dir)?,
+            gates: gates::Gates::load(dir, &quests)?,
             quests,
             gift_bags: gift_bags::load(dir)?,
             quick_obtain: quick_obtain::QuickObtain::load(dir)?,
@@ -385,6 +392,7 @@ impl GameData {
             areas,
             weapon_system: systems("Weapon.json", "Weapon")?,
             armor_system: systems("Armor.json", "Armor")?,
+            field_keys: field_keys::FieldKeys::load(dir, &dungeons)?,
             dungeons,
             dungeon_chests: dungeons::DungeonChests::load(dir)?,
             monsters: monsters::Monsters::load(dir)?,

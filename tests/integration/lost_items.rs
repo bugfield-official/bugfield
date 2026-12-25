@@ -16,8 +16,8 @@ use bugfield::store::Db;
 
 use crate::chests::{gear, open, pickup};
 use crate::common::{
-    Client, Frame, enter_field, field_chests, game_data, give, login, next_named, reply_named,
-    server_on_settings, settings,
+    Client, enter_field, field_chests, game_data, give, login, next_named, reply_named,
+    server_on_settings, settings, until_quiet,
 };
 
 const KILL_POINTS: u32 = 116;
@@ -108,15 +108,6 @@ async fn pick_one(c: &mut Client, index: u32, pick_index: i32) {
     .await;
     let r: pb::TreasureBoxPickupRsp = next_named(c, "TreasureBoxPickupRsp").await.msg();
     assert_eq!(r.status, Status::Ok as i32);
-}
-
-/// The frames that come until the server goes quiet.
-async fn until_quiet(c: &mut Client) -> Vec<Frame> {
-    let mut got = Vec::new();
-    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
-        got.push(f);
-    }
-    got
 }
 
 /// Into the plaza; the mails the trip delivered.

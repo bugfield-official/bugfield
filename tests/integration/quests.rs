@@ -7,8 +7,8 @@ use bugfield::proto::{Message, Status, pb};
 use bugfield::store::{Db, PlayerRow, System};
 
 use crate::common::{
-    Client, explored, finish_story, game_data, give, in_progress, login, login_main, next_named,
-    server, server_with, try_named,
+    Client, before_the_story, explored, finish_story, game_data, give, in_progress, login,
+    login_main, next_named, server, server_with, try_named,
 };
 
 const IN_PROGRESS: i32 = pb::QuestStatus::InProgress as i32;
@@ -49,7 +49,7 @@ async fn notice(c: &mut Client) -> Vec<pb::Quest> {
 
 #[tokio::test]
 async fn a_story_quest_finishes_on_its_talk_and_starts_the_next() {
-    let (srv, players) = server(&["a"]).await;
+    let (srv, players) = server_with(&["a"], |db, p| before_the_story(db, p[0].player_id)).await;
     let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
 
     let r = accept(&mut c, FIRST_STORY_QUEST).await;

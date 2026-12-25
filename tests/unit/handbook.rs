@@ -1,4 +1,4 @@
-//! The handbook's places and the dungeon entrances each field shows (gamedata::handbook).
+//! The handbook's places and each field's dungeon entrances (gamedata::handbook).
 
 use bugfield::gamedata::handbook::Place;
 
@@ -11,10 +11,9 @@ fn entrances(scene: u32) -> Vec<u32> {
     game_data().handbook.entrances(scene).collect()
 }
 
-/// Each field shows every entrance whose dungeon is entered from a field, found or not
-/// (SceneData.flagIds).
+/// Each field has every entrance whose dungeon is entered from a field.
 #[test]
-fn a_field_shows_every_entrance_found_or_not() {
+fn a_field_has_every_entrance_of_its_dungeons() {
     let field_1: Vec<u32> = (15001..=15015)
         .chain(15101..=15106)
         .chain([15301, 25101])
@@ -49,19 +48,6 @@ fn abyss_menu_and_plaza_event_stages_have_no_entrance() {
 }
 
 #[test]
-fn field_2_never_shows_four_of_its_entrances() {
-    let field_2 = entrances(2);
-    assert_eq!(field_2.len(), 21, "25 entrances, 4 never shown");
-    for flag in [25014, 25017, 25018, 25019] {
-        assert!(!field_2.contains(&flag), "{flag}");
-        assert!(
-            game_data().handbook.place(flag).is_some(),
-            "{flag} is still a place"
-        );
-    }
-}
-
-#[test]
 fn a_place_is_its_entrance_in_its_field_paying_the_found_reward() {
     let h = &game_data().handbook;
     let sequence = Place {
@@ -86,12 +72,10 @@ fn a_place_is_its_entrance_in_its_field_paying_the_found_reward() {
     assert_eq!(h.place(10001), None, "a scenic spot's flag is no place");
 }
 
-/// Every place is an entrance its own field shows (but the four never shown), and every
-/// entrance of a field with handbook places is one of them.
+/// Every place is an entrance of its own field, and every entrance of a field with handbook places is one of them.
 #[test]
 fn places_and_entrances_agree() {
     let data = game_data();
-    let never = [25014, 25017, 25018, 25019];
     for scene in [1, 2, 3, 4, 5, 1001, 1002] {
         for flag in entrances(scene) {
             let place = data.handbook.place(flag);
@@ -102,7 +86,6 @@ fn places_and_entrances_agree() {
     let shown: Vec<u32> = [1, 2, 3, 4, 5, 1001, 1002]
         .into_iter()
         .flat_map(entrances)
-        .chain(never)
         .collect();
     assert_eq!(shown.len(), 117, "every place of Manual and ManualDungeon");
 }

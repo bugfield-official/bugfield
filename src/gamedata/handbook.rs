@@ -4,7 +4,7 @@
 //! whose missions are all dungeons entered from a field: Aberrant Fields (NewMissionType 5) or
 //! resource stages (7) whose dungeon has a WorldID. The client builds an entrance's object only
 //! while its flag is in the scene's SceneData.flagIds, so every entrance of a field is listed
-//! there, found or not. Abyss stages and other dungeons without a WorldID are entered from menus
+//! there, found or not, save one a quest leads to and has not shown yet (gamedata::gates). Abyss stages and other dungeons without a WorldID are entered from menus
 //! and have no entrance, and neither does the plaza, whose event stages are entered from an NPC
 //! (gamedata::dungeons::Event).
 //!
@@ -26,8 +26,6 @@ const FIELD: u32 = 1;
 const EVENT_MAP: u32 = 3;
 const ABERRANT_FIELD: u32 = 5;
 const RESOURCE_STAGE: u32 = 7;
-/// Field 2 entrances that are never shown.
-const NEVER_SHOWN: [u32; 4] = [25014, 25017, 25018, 25019];
 
 /// A place in the handbook.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +42,7 @@ pub struct Place {
 pub struct Handbook {
     /// Entrance flag -> its place.
     places: HashMap<u32, Place>,
-    /// Scene -> the entrance flags its field shows.
+    /// Scene -> its field's entrance flags.
     entrances: HashMap<u32, BTreeSet<u32>>,
 }
 
@@ -75,7 +73,7 @@ impl Handbook {
             {
                 aberrant.insert(f.id, m.relation_id);
             }
-            if outdoors.contains(&f.scene_id) && !NEVER_SHOWN.contains(&f.id) {
+            if outdoors.contains(&f.scene_id) {
                 entrances.entry(f.scene_id).or_default().insert(f.id);
             }
         }
@@ -109,7 +107,7 @@ impl Handbook {
         self.places.get(&flag)
     }
 
-    /// The entrance flags a field shows, in id order.
+    /// A field's entrance flags, in id order.
     pub fn entrances(&self, scene_id: u32) -> impl Iterator<Item = u32> + '_ {
         self.entrances.get(&scene_id).into_iter().flatten().copied()
     }

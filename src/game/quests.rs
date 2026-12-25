@@ -62,7 +62,9 @@
 use std::collections::BTreeSet;
 
 use super::stamina::{ENERGY, VITALITY};
-use super::{Ctx, HandlerResult, PlayerState, abyss, explore, inventory, refuse, rolls, side_jobs};
+use super::{
+    Ctx, HandlerResult, PlayerState, abyss, explore, gates, inventory, refuse, rolls, side_jobs,
+};
 use crate::ensure;
 use crate::gamedata::items::story_gift;
 use crate::gamedata::quests::{Condition, Flag, QuestCfg, Story, kind};
@@ -1158,9 +1160,9 @@ pub fn open_flags(p: &PlayerState, data: &GameData) -> BTreeSet<Flag> {
     open
 }
 
-/// A field's open flags, added to its SceneData.flagIds: its scenic spots' and dungeon
-/// entrances' (always open, gamedata::scenic and gamedata::handbook) and those of the quests
-/// in progress.
+/// A field's open flags, added to its SceneData.flagIds: its scenic spots' (always open,
+/// gamedata::scenic), its dungeon entrances' (gamedata::handbook; one a quest leads to once the
+/// quest shows it, game::gates) and those of the quests in progress.
 pub fn show_flags(p: &PlayerState, data: &GameData, scene_id: u32, flag_ids: &mut Vec<u32>) {
     let quest = open_flags(p, data)
         .into_iter()
@@ -1170,7 +1172,7 @@ pub fn show_flags(p: &PlayerState, data: &GameData, scene_id: u32, flag_ids: &mu
         .flags(scene_id)
         .iter()
         .copied()
-        .chain(data.handbook.entrances(scene_id))
+        .chain((data.handbook.entrances(scene_id)).filter(|&f| gates::entrance_open(p, data, f)))
         .chain(quest.map(|f| f.id))
     {
         if !flag_ids.contains(&id) {
@@ -1190,11 +1192,19 @@ pub fn announce_flags(ctx: &mut Ctx) {
     }
 }
 
-/// The flags this request's quest changes closed or opened.
+/// The flags this request's quest changes closed or opened. An entrance its quest still shows
+/// once it is done stays open.
 fn update_flags(ctx: &mut Ctx) {
     let now = open_flags(ctx.player, ctx.data());
     let before = std::mem::replace(&mut ctx.session.flags, now.clone());
-    for f in before.difference(&now) {
+    let closed: Vec<Flag> = (before.difference(&now))
+        .filter(|f| {
+            let stays = ctx.data().gates.entrances.contains_key(&f.id);
+            !(stays && gates::entrance_open(ctx.player, ctx.data(), f.id))
+        })
+        .copied()
+        .collect();
+    for f in closed {
         ctx.notify(&pb::FlagUnLockRemoveNotice {
             status: Status::Ok as i32,
             flag_ids: vec![f.id],

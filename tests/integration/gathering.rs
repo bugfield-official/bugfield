@@ -13,7 +13,7 @@ use crate::common::{
     server, server_with,
 };
 
-fn node(index: u32, reward: i32, is_lucky: bool) -> pb::GatherReq {
+pub(crate) fn node(index: u32, reward: i32, is_lucky: bool) -> pb::GatherReq {
     pb::GatherReq {
         gather_item: Some(pb::GatherItem {
             index,
@@ -23,7 +23,7 @@ fn node(index: u32, reward: i32, is_lucky: bool) -> pb::GatherReq {
     }
 }
 
-async fn gather(c: &mut Client, req: &pb::GatherReq) -> pb::GatherRsp {
+pub(crate) async fn gather(c: &mut Client, req: &pb::GatherReq) -> pb::GatherRsp {
     c.send(req).await;
     reply_named(c, "GatherRsp").await.msg()
 }
@@ -182,7 +182,7 @@ async fn unknown_rewards_and_empty_requests_are_refused() {
 
 /// Put the stock gathering tool on the team's leader, as the client does
 /// (CharacterGatherWeaponUpdateReq{character, tool instance}).
-async fn wear_tool(c: &mut Client) {
+pub(crate) async fn wear_tool(c: &mut Client) {
     c.send(&pb::CharacterGatherWeaponUpdateReq {
         character_id: CHAR,
         weapon_id: GATHER_TOOL_INSTANCE,

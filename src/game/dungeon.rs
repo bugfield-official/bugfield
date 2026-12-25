@@ -9,6 +9,8 @@
 //!     DungeonRepeatEnterRsp: the same dungeon from its start, as entering it does; what the
 //!     run before still held is handed over as on leaving, the field spot stays. Outside a
 //!     dungeon PLAYER_NOT_IN_DUNGEON.
+//!     An entrance a quest leads to, not shown yet: DUNGEON_UNLOCK (game::gates). A Resource
+//!     Field costs a key and lists what is left to gather in it (game::field_keys).
 //!   DungeonExitReq -> DungeonExitRsp (the field's scene id), then the field entry
 //!     (scene::enter) at the spot the dungeon was entered from.
 //! While in a dungeon the client's position updates are dungeon coordinates; they are not kept
@@ -70,8 +72,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::world::vector;
 use super::{
-    Ctx, HandlerResult, aberrant, abyss, character, chests, inventory, kill_drops, play_rewards,
-    quests, refuse, rolls, scene, snowmen, stamina,
+    Ctx, HandlerResult, aberrant, abyss, character, chests, field_keys, gates, gathering,
+    inventory, kill_drops, play_rewards, quests, refuse, rolls, scene, snowmen, stamina,
 };
 use crate::ensure;
 use crate::gamedata::GameData;
@@ -176,9 +178,10 @@ fn opened_chests(ctx: &Ctx, dungeon_id: u32) -> HashSet<u32> {
 const FINAL_BOX_IDS: u32 = 3_000_000;
 
 /// A resource stage may be played: its field opens it, the player has its level, and the stage
-/// before it was cleared. An event's dungeon: while it runs. An abyss stage: game::abyss. Other
-/// dungeons are not checked here.
+/// before it was cleared. An event's dungeon: while it runs. An abyss stage: game::abyss. One a
+/// quest leads to: while the quest shows its entrance (game::gates).
 fn check_unlocked(ctx: &Ctx, d: &Dungeon) -> HandlerResult {
+    gates::check_dungeon(ctx, d.id)?;
     if let Some(event) = d.event {
         ensure!(
             event.open_at(unix_now()),
@@ -256,21 +259,35 @@ pub fn new_events(ctx: &mut Ctx) {
 /// Where in the field a dungeon was entered from: position and rotation.
 type Spot = (Option<pb::Vector3>, Option<pb::Vector3>);
 
+/// The way into a run: through the dungeon's entrance, with the key it may cost, or once more
+/// from within.
+enum Way {
+    Entrance { spot: Spot, key: u32 },
+    Again,
+}
+
 /// What a run starts with, as both ways into a dungeon tell it.
 struct Started {
     team: pb::SceneTeam,
     data: pb::DungeonData,
     chests: Vec<pb::TreasureBoxData>,
+    gather_limits: Vec<pb::GatherLimit>,
 }
 
 pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
     let team = [req.char1, req.char2, req.char3];
-    let run = start(ctx, req.dungeon_id, team, Some((req.pos, req.rot)))?;
+    let from = Way::Entrance {
+        spot: (req.pos, req.rot),
+        key: req.cost_item_id,
+    };
+    let run = start(ctx, req.dungeon_id, team, from)?;
+    let gather_limits = run.gather_limits;
     ctx.reply(&pb::DungeonEnterRsp {
         status: Status::Ok as i32,
         team: Some(run.team),
         dungeon_data: Some(run.data),
         treasure_boxes: run.chests,
+        gather_limits,
         ..Default::default()
     });
     Ok(())
@@ -279,7 +296,7 @@ pub fn enter(ctx: &mut Ctx, req: pb::DungeonEnterReq) -> HandlerResult {
 pub fn enter_again(ctx: &mut Ctx, req: pb::DungeonRepeatEnterReq) -> HandlerResult {
     let here = ctx.session.dungeon_id;
     ensure!(here != 0, Status::PlayerNotInDungeon, "not in a dungeon");
-    let run = start(ctx, here, [req.char1, req.char2, req.char3], None)?;
+    let run = start(ctx, here, [req.char1, req.char2, req.char3], Way::Again)?;
     ctx.reply(&pb::DungeonRepeatEnterRsp {
         status: Status::Ok as i32,
         team: Some(run.team),
@@ -290,13 +307,13 @@ pub fn enter_again(ctx: &mut Ctx, req: pb::DungeonRepeatEnterReq) -> HandlerResu
     Ok(())
 }
 
-/// A new run of a dungeon, from the field (`from`) or from within the dungeon: the field spot
-/// kept then is the one the player first came from.
+/// A new run of a dungeon. Started again from within, it keeps the field spot the player first
+/// came from.
 fn start(
     ctx: &mut Ctx,
     dungeon_id: u32,
     team: [u32; 3],
-    from: Option<Spot>,
+    way: Way,
 ) -> Result<Started, super::Refused> {
     let Some(dungeon) = ctx.data().dungeons.get(&dungeon_id).cloned() else {
         return refuse(Status::CfgNotFound, format!("no dungeon {dungeon_id}"));
@@ -304,6 +321,11 @@ fn start(
     let (max_chars, level) = (dungeon.max_chars, dungeon.scene_id);
     check_unlocked(ctx, &dungeon)?;
     character::check_team(ctx.player, team, max_chars, Status::DungeonTeamError)?;
+    let (spot, key) = match way {
+        Way::Entrance { spot, key } => (Some(spot), key),
+        Way::Again => (None, 0),
+    };
+    field_keys::pay(ctx, &dungeon, key)?;
     hand_over_left(ctx)?; // A run left without DungeonExitReq, or ended by this one
     start_over(ctx, &dungeon);
     // A multiplier asked for counts for this entry only, and only for its own stage.
@@ -313,8 +335,8 @@ fn start(
         .map(|t| t.times);
     scene::save_position(ctx); // The field spot, before dungeon updates start
     let mut d = ctx.player.dungeon(dungeon_id);
-    let again = from.is_none();
-    if let Some(spot) = from {
+    let again = spot.is_none();
+    if let Some(spot) = spot {
         (d.pos, d.rot) = spot;
     }
     d.enter_times += 1;
@@ -342,6 +364,7 @@ fn start(
         team: scene_team,
         data: d,
         chests: chests_of(ctx, &dungeon),
+        gather_limits: gathering::limits_in(ctx, &dungeon),
     })
 }
 

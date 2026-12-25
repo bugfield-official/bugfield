@@ -15,6 +15,8 @@
 //!     a Monthly Pass Activation Card (bag tag MonthlyCard): its days (game::month_card);
 //!     a Pass Activation Card (bag tag BattlePassCard): one opens the pass's paid track
 //!       (game::battle_pass).
+//!     a Resource Field's key: the field it leads to, the key kept until the player enters
+//!       (game::field_keys).
 //!     Any other item cannot be used: SYS_ERR, nothing spent (a cooked ingredient, say).
 //!   UseItemFriendIntimacyReq{item_id, friend_id} -> {friend_id, intimacy}: a gift (bag tag
 //!     IntimacyGift) for a friend: their intimacy + RelateID (item 1502: +10), at most
@@ -29,8 +31,8 @@
 use super::periods::{Period, PeriodCount};
 use super::stamina::{ENERGY, VITALITY};
 use super::{
-    Ctx, HandlerResult, battle_pass, buffs, friendship, inventory, month_card, quests, refuse,
-    rolls, stamina,
+    Ctx, HandlerResult, battle_pass, buffs, field_keys, friendship, inventory, month_card, quests,
+    refuse, rolls, stamina,
 };
 use crate::ensure;
 use crate::gamedata::gift_bags::GiftBag;
@@ -61,6 +63,9 @@ pub fn use_item(ctx: &mut Ctx, req: pb::ItemUseReq) -> HandlerResult {
     }
     if cfg.tag == Tag::BattlePassCard as i32 {
         return battle_pass::activate(ctx, id);
+    }
+    if ctx.data().field_keys.place(id).is_some() {
+        return field_keys::use_key(ctx, id);
     }
     if cfg.tag == Tag::Food as i32 {
         // Checked before the reply, since a food the table gives no buff would be refused after it.
