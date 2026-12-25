@@ -1,12 +1,12 @@
 //! New weapons and armor, rolled as the game rolls them (see gamedata::equipment): a level
 //! for the player's and world level (`new_level`), each stat a roll of 1-100 the client
-//! scales, star 1, a tool's durability.
+//! scales, random properties, star 1, a tool's durability.
 
-use rand::seq::SliceRandom;
+use rand::seq::IndexedRandom;
 
-use super::Ctx;
+use super::{Ctx, temp_pack};
 use crate::gamedata::GameData;
-use crate::gamedata::equipment::{self as cfg, ARMOR_MAIN};
+use crate::gamedata::equipment::{self as cfg, ARMOR_RANDOM};
 use crate::log;
 use crate::proto::pb::{self, item_info::Item as Kind};
 
@@ -39,8 +39,72 @@ pub fn mend_tools(ctx: &mut Ctx) {
     }
 }
 
+/// Give the armor made before it came with random properties those it should have had, once; at
+/// login, before the bag is sent. What waits in the exploration bag too; everything else of a
+/// piece stays as it is.
+pub fn mend_armor(ctx: &mut Ctx) {
+    if ctx.player.counter(ARMOR_MENDED) != 0 {
+        return;
+    }
+    let data = ctx.shared.data.clone();
+    let mend = |info: &mut pb::ItemInfo| match info.item.as_mut() {
+        Some(Kind::Armor(a)) if a.random_property.is_empty() => {
+            a.random_property = armor_random(&data, a.armor_id, a.level);
+            !a.random_property.is_empty()
+        }
+        _ => false,
+    };
+    let mended: Vec<(i64, pb::ItemInfo)> = (ctx.player.items.iter())
+        .filter_map(|it| {
+            let mut info = it.info.clone();
+            mend(&mut info).then_some((it.row_id, info))
+        })
+        .collect();
+    let mut pieces = temp_pack::change_each(ctx, mend);
+    for (row_id, info) in mended {
+        pieces += usize::from(ctx.player.set_item_info(row_id, info, &mut ctx.uow));
+    }
+    ctx.player.set_counter(ARMOR_MENDED, 1, &mut ctx.uow);
+    if pieces > 0 {
+        log!(
+            ctx.shared.log,
+            "armor-mended",
+            player = ctx.player.id(),
+            pieces = pieces
+        );
+    }
+}
+
+/// Counter: whether the player's armor was given its random properties (`mend_armor`).
+const ARMOR_MENDED: &str = "armor_mended";
+
 fn roll() -> u32 {
     rand::random_range(1..=100)
+}
+
+fn random_property(kind: i32) -> pb::RandomProperty {
+    pb::RandomProperty {
+        property_type: kind,
+        value: roll(),
+    }
+}
+
+/// How many random properties a new weapon or armor piece gets.
+fn random_count(data: &GameData, item_id: u32, level: u32) -> usize {
+    let (count, one_more) = cfg::random_count(data.items.quality(item_id), level);
+    count + usize::from(roll() <= one_more)
+}
+
+/// The random properties of a piece of armor of this level.
+fn armor_random(data: &GameData, armor_id: u32, level: u32) -> Vec<pb::RandomProperty> {
+    (0..random_count(data, armor_id, level))
+        .filter_map(|_| {
+            ARMOR_RANDOM
+                .choose_weighted(&mut rand::rng(), |(_, weight)| *weight)
+                .ok()
+        })
+        .map(|(kind, _)| random_property(*kind as i32))
+        .collect()
 }
 
 /// The level of a new weapon or armor piece a player gets.
@@ -57,26 +121,24 @@ fn level_in(bands: &cfg::Bands, level: u32) -> Option<(u32, u32)> {
 /// A new weapon (instance id 0: the bag gives it one); None for an unknown weapon.
 pub fn weapon(data: &GameData, weapon_id: u32, level: u32) -> Option<pb::WeaponInstance> {
     let (property_index, level) = level_in(data.equipment.weapon_bands(weapon_id)?, level)?;
-    let mut kinds = data.equipment.weapon_random.clone();
-    kinds.shuffle(&mut rand::rng());
-    let n = rand::random_range(cfg::weapon_random_count(data.items.quality(weapon_id)));
+    let durability = data.equipment.durability(weapon_id);
+    let random = match durability {
+        0 => random_count(data, weapon_id, level),
+        _ => 0, // A tool
+    };
     Some(pb::WeaponInstance {
         weapon_id,
         attack: roll(),
         damage_balance: roll(),
         critical_ratio: roll(),
-        random_property: kinds
-            .into_iter()
-            .take(n)
-            .map(|kind| pb::RandomProperty {
-                property_type: kind,
-                value: roll(),
-            })
+        random_property: (0..random)
+            .filter_map(|_| data.equipment.weapon_random.choose(&mut rand::rng()))
+            .map(|&kind| random_property(kind))
             .collect(),
         level,
         star: 1,
         property_index,
-        durability: data.equipment.durability(weapon_id),
+        durability,
         ..Default::default()
     })
 }
@@ -84,10 +146,12 @@ pub fn weapon(data: &GameData, weapon_id: u32, level: u32) -> Option<pb::WeaponI
 /// A new armor piece (instance id 0: the bag gives it one); None for an unknown piece.
 pub fn armor(data: &GameData, armor_id: u32, level: u32) -> Option<pb::ArmorInstance> {
     let (property_index, level) = level_in(data.equipment.armor_bands(armor_id)?, level)?;
+    let main = data.equipment.armor_main(armor_id);
     Some(pb::ArmorInstance {
         armor_id,
-        main_property_type: ARMOR_MAIN[rand::random_range(0..ARMOR_MAIN.len())],
+        main_property_type: *main.choose(&mut rand::rng())? as i32,
         main_property_val: roll(),
+        random_property: armor_random(data, armor_id, level),
         level,
         property_index,
         ..Default::default()

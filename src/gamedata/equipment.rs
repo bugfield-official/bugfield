@@ -4,11 +4,12 @@
 //! ranges for its level band:
 //!   - level band: `propertyIndex` is the 1-based group of the item's property row
 //!     (WeaponProperty / ArmorProperty), and `level` lies in that group's MinLevel..MaxLevel
-//!   - weapon: attack, damage balance and critical ratio each 1-100; random properties of
-//!     distinct WeaponRandomProperty types, values 1-100: quality 1-2 none, 3 one or two,
-//!     4 and up two or three
-//!   - armor: a main property, one of the kinds ArmorProperty ranges over, value 1-100; random
-//!     properties come with strengthening
+//!   - weapon: attack, damage balance and critical ratio each 1-100
+//!   - armor: a main property of a kind its slot and set allow (`armor_main`), value 1-100
+//!   - both: random properties from the start, as many as the quality and level say
+//!     (`random_count`), each drawn on its own, so a kind can come twice, value 1-100: a
+//!     weapon's of the WeaponRandomProperty types alike, armor's as `ARMOR_RANDOM` weighs them;
+//!     strengthening adds none
 //!   - star 1
 //!   - durability: the weapon's Durability (tools only: gathering tools 100, rods 1000 or
 //!     1500; combat weapons none); a tool without it shows locked in the client's gathering
@@ -30,12 +31,47 @@ use anyhow::Result;
 use serde::Deserialize;
 
 use super::rows;
-use crate::proto::pb;
+use crate::proto::pb::{self, EEquipType as Slot, EPropertyType as Prop};
 
-/// EPropertyType of the kinds an armor piece's main property can be (ArmorProperty's columns:
-/// ExtHp, MaxHPPercent, ExtAttack, AttackPercent, ExtDefense, DefensePercent, CriticalRatio,
-/// CriticalDamagePercent, RecoverPercent).
-pub const ARMOR_MAIN: [i32; 9] = [41, 1, 39, 3, 40, 6, 7, 8, 34];
+/// The kinds of an armor piece's random properties, and how often each comes against the others.
+pub const ARMOR_RANDOM: [(Prop, u32); 8] = [
+    (Prop::Attack, 25),
+    (Prop::AttackPercent, 20),
+    (Prop::CriticalDamagePercent, 20),
+    (Prop::MaxHp, 15),
+    (Prop::MaxHpPercent, 15),
+    (Prop::Defense, 15),
+    (Prop::DefensePercent, 15),
+    (Prop::RecoverPercent, 15),
+];
+
+/// The set (SuitIndex) whose pieces are all for attacking, and the one all for defending.
+const ATTACK_SET: u32 = 4;
+const DEFENSE_SET: u32 = 5;
+
+/// The kinds an armor piece's main property can be, each as often, by its slot and its set.
+fn armor_main(slot: Slot, set: u32) -> &'static [Prop] {
+    use Prop::{
+        AttackPercent, CriticalDamagePercent, CriticalRatio, DefensePercent, ExtHp, MaxHpPercent,
+        RecoverPercent,
+    };
+    match (set, slot) {
+        (ATTACK_SET, Slot::Head) => &[ExtHp, AttackPercent, CriticalRatio, CriticalDamagePercent],
+        (ATTACK_SET, _) => &[AttackPercent, CriticalRatio, CriticalDamagePercent],
+        (DEFENSE_SET, Slot::Head) => &[ExtHp, MaxHpPercent, DefensePercent, RecoverPercent],
+        (DEFENSE_SET, _) => &[MaxHpPercent, DefensePercent, RecoverPercent],
+        (_, Slot::Head) => &[ExtHp],
+        (_, Slot::Chest) => &[MaxHpPercent, AttackPercent, DefensePercent, RecoverPercent],
+        _ => &[
+            MaxHpPercent,
+            AttackPercent,
+            DefensePercent,
+            CriticalRatio,
+            CriticalDamagePercent,
+            RecoverPercent,
+        ],
+    }
+}
 
 #[derive(Deserialize)]
 struct LevelGroup {
@@ -86,6 +122,8 @@ struct ArmorRow {
     /// EEquipType; the export leaves out 0 (head).
     #[serde(rename = "NewEquipType", default)]
     slot: i32,
+    #[serde(rename = "SuitIndex", default)]
+    set: u32,
 }
 
 #[derive(Deserialize)]
@@ -126,6 +164,8 @@ pub struct Equipment {
     armor: HashMap<u32, Bands>,
     /// Armor id -> the slot it is worn in (EEquipType: head, chest, hand).
     armor_slots: HashMap<u32, i32>,
+    /// Armor id -> its set (SuitIndex).
+    armor_sets: HashMap<u32, u32>,
     /// The property types a weapon's random properties are drawn from.
     pub weapon_random: Vec<i32>,
     /// (player level, monster level), by level.
@@ -162,6 +202,7 @@ impl Equipment {
             .collect();
         let armor_rows = rows::<ArmorRow>(dir, "Armor.json", "Armor")?;
         let armor_slots = armor_rows.iter().map(|r| (r.id, r.slot)).collect();
+        let armor_sets = armor_rows.iter().map(|r| (r.id, r.set)).collect();
         let armor = armor_rows
             .into_iter()
             .filter_map(|r| Some((r.id, armor_bands.get(&r.property)?.clone())))
@@ -193,6 +234,7 @@ impl Equipment {
             weapon_types,
             armor,
             armor_slots,
+            armor_sets,
             weapon_random,
             by_player,
             by_world,
@@ -231,6 +273,14 @@ impl Equipment {
         pb::EEquipType::try_from(*self.armor_slots.get(&armor_id)?).ok()
     }
 
+    /// The kinds a piece's main property can be; none for an unknown piece.
+    pub fn armor_main(&self, armor_id: u32) -> &'static [Prop] {
+        match (self.armor_slot(armor_id), self.armor_sets.get(&armor_id)) {
+            (Some(slot), Some(&set)) => armor_main(slot, set),
+            _ => &[],
+        }
+    }
+
     pub fn weapon_bands(&self, weapon_id: u32) -> Option<&Bands> {
         self.weapons.get(&weapon_id)
     }
@@ -247,11 +297,15 @@ pub fn band(bands: &Bands, level: u32) -> Option<(u32, &RangeInclusive<u32>)> {
     Some((i as u32 + 1, &bands[i]))
 }
 
-/// How many random properties a new weapon of this quality has.
-pub fn weapon_random_count(quality: u32) -> RangeInclusive<usize> {
-    match quality {
-        0..=2 => 0..=0,
-        3 => 1..=2,
-        _ => 2..=3,
+/// How many random properties a weapon or armor piece of this quality and level has: so many,
+/// and the chance in percent of one more. None below level 10.
+pub fn random_count(quality: u32, level: u32) -> (usize, u32) {
+    match (quality, level) {
+        (0, _) | (_, 0..10) => (0, 0),
+        (1, _) => (0, 75),
+        (2, 10..80) => (1, 25),
+        (2, _) => (1, 50),
+        (3, _) => (1, 75),
+        _ => (2, 75),
     }
 }

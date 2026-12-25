@@ -4,7 +4,7 @@
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::System;
 
-use crate::common::{Client, Frame, give, give_weapon, login, next_named, server_with};
+use crate::common::{Client, Frame, give, give_weapon, item, login, next_named, server_with};
 
 async fn use_item(c: &mut Client, item_id: u32, num: u32) -> pb::ItemUseRsp {
     c.send(&pb::ItemUseReq {
@@ -163,6 +163,107 @@ async fn quick_obtaining_spends_vitality_and_gives_exp() {
             "{count} of {item_id}"
         );
     }
+}
+
+/// Armor made without random properties gets those it should have had at the next login, in the
+/// inventory and in the exploration bag, and keeps the rest of itself; low pieces and those of the
+/// lowest quality get none, one that has some keeps them. Once: a piece without any that comes
+/// later stays so.
+#[tokio::test]
+async fn armor_without_random_properties_is_mended_once() {
+    let piece = |armor_id, instance_id, level| pb::ArmorInstance {
+        armor_id,
+        instance_id,
+        main_property_type: pb::EPropertyType::CriticalRatio as i32,
+        main_property_val: 42,
+        level,
+        strength_level: 3,
+        property_index: 11,
+        wearer_id: 0,
+        ..Default::default()
+    };
+    let own = vec![pb::RandomProperty {
+        property_type: pb::EPropertyType::Defense as i32,
+        value: 7,
+    }];
+    let whole = pb::ArmorInstance {
+        random_property: own.clone(),
+        ..piece(2_115_002, 9_004, 100)
+    };
+    let info = |a: &pb::ArmorInstance| pb::ItemInfo {
+        item_id: a.armor_id,
+        item_tag: pb::EBagItemTag::Armor as i32,
+        item: Some(pb::item_info::Item::Armor(a.clone())),
+        ..Default::default()
+    };
+    let bag = [
+        piece(2_115_001, 9_001, 100), // The highest quality: two or three
+        piece(2_115_001, 9_002, 9),   // Below level 10
+        piece(2_111_001, 9_003, 100), // The lowest quality
+        whole,
+    ];
+    let waiting = piece(2_114_001, 9_005, 50);
+    let (srv, players) = server_with(&["a"], |db, ps| {
+        let pid = ps[0].player_id;
+        for a in &bag {
+            item(db, pid, info(a), a.instance_id);
+        }
+        db.put_record(pid, System::TempPack, 0, 0, &info(&waiting).encode_to_vec())
+            .unwrap();
+    })
+    .await;
+    let pid = players[0].0.player_id;
+    let armor = |info: pb::ItemInfo| match info.item {
+        Some(pb::item_info::Item::Armor(a)) if a.instance_id > 9_000 => Some(a),
+        _ => None,
+    };
+    let stored = async || {
+        let (items, slots) = (srv.store)
+            .call(move |db| {
+                let items = db.load_player_data(pid)?.items;
+                Ok((items, db.records(pid, System::TempPack)?))
+            })
+            .await
+            .unwrap();
+        let rows = items.into_iter().map(|i| i.data);
+        let mut all: Vec<pb::ArmorInstance> = (rows.chain(slots.into_iter().map(|s| s.2)))
+            .map(|b| pb::ItemInfo::decode(b.as_slice()).unwrap())
+            .filter_map(armor)
+            .collect();
+        all.sort_by_key(|a| a.instance_id);
+        all
+    };
+
+    drop(login(srv.gate, &players[0].0, &players[0].1).await);
+    let mended = stored().await;
+    let counts: Vec<usize> = mended.iter().map(|a| a.random_property.len()).collect();
+    assert!((2..=3).contains(&counts[0]), "{counts:?}");
+    assert_eq!(counts[1..4], [0, 0, 1]);
+    assert!(
+        (1..=2).contains(&counts[4]),
+        "in the exploration bag: {counts:?}"
+    );
+    assert_eq!(mended[3].random_property, own);
+    for (now, before) in mended.iter().zip(bag.iter().chain([&waiting])) {
+        let but_random = |a: &pb::ArmorInstance| pb::ArmorInstance {
+            random_property: vec![],
+            ..a.clone()
+        };
+        assert_eq!(but_random(now), but_random(before), "the rest stays");
+    }
+
+    let late = info(&piece(2_115_001, 9_006, 100));
+    (srv.store)
+        .call(move |db| {
+            item(db, pid, late, 9_006);
+            Ok(())
+        })
+        .await
+        .unwrap();
+    drop(login(srv.gate, &players[0].0, &players[0].1).await);
+    let again = stored().await;
+    assert_eq!(again[..5], mended, "once");
+    assert!(again[5].random_property.is_empty(), "once");
 }
 
 /// Tools made before durability was set (0, shown locked in the client's gathering menu) get

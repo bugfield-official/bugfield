@@ -353,3 +353,19 @@ fn mail_lost_items(ctx: &mut Ctx, tell: bool) {
         );
     }
 }
+
+/// Offers everything waiting here to `change`, which says whether it changed it; how many it did.
+pub fn change_each(ctx: &mut Ctx, change: impl Fn(&mut pb::ItemInfo) -> bool) -> usize {
+    let mut changed = 0;
+    for index in ctx.player.record_ids(System::TempPack, SLOTS) {
+        let Some(mut info) = ctx.player.record(System::TempPack, SLOTS, index) else {
+            continue;
+        };
+        if change(&mut info) {
+            ctx.player
+                .put_record(System::TempPack, SLOTS, index, &info, &mut ctx.uow);
+            changed += 1;
+        }
+    }
+    changed
+}

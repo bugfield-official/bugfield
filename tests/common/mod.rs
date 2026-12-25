@@ -175,7 +175,7 @@ pub fn insert_named_player(db: &Db, name: &str) -> PlayerRow {
     p
 }
 
-fn item(db: &Db, pid: u32, info: pb::ItemInfo, instance: u32) {
+pub fn item(db: &Db, pid: u32, info: pb::ItemInfo, instance: u32) {
     db.add_item(
         pid,
         info.item_id,
