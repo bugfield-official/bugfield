@@ -2,8 +2,9 @@
 //!
 //! Each chest that appears for a player spends one Treasure Chest Spawn Point (item 115): a
 //! field chest opened for the first time, a won fight's dropped chest and a finished
-//! challenge's chest (a fight that drops none, and opening a dropped chest, take none). Each
-//! monster kill that drops items (game::kill_drops) spends one Combat Drop Point (item 116).
+//! challenge's chest (a fight that drops none, and opening a dropped chest, take none). A
+//! monster kill that drops items spends Combat Drop Points (item 116): one, or one for each
+//! group of an elite's or a boss's list (game::kill_drops), as far as they last.
 //!
 //! A drop rate is its points times the ratio (TreasureDrop_Decay_Ratio, BattleDrop_Decay_Ratio:
 //! 0.01, 1% a point), at most 100% and at least the lower limit (TreasureDrop_Decay_LowerLimit,
@@ -83,22 +84,23 @@ pub fn refill(ctx: &mut Ctx) -> HandlerResult {
 
 /// A chest appeared for the player: a chest point spent.
 pub fn chest_appeared(ctx: &mut Ctx) -> HandlerResult {
-    spend_point(ctx, CHEST_POINTS)
+    spend_points(ctx, CHEST_POINTS, 1)
 }
 
-/// A kill dropped items: a kill point spent.
-pub fn kill_dropped(ctx: &mut Ctx) -> HandlerResult {
-    spend_point(ctx, KILL_POINTS)
+/// A kill dropped items: this many kill points spent.
+pub fn kill_dropped(ctx: &mut Ctx, points: i64) -> HandlerResult {
+    spend_points(ctx, KILL_POINTS, points)
 }
 
-/// One point spent (none once they are gone), and the new rates told if they changed.
-fn spend_point(ctx: &mut Ctx, points: u32) -> HandlerResult {
+/// So many points spent (what is left of them, if fewer), and the new rates told if they changed.
+fn spend_points(ctx: &mut Ctx, points: u32, n: i64) -> HandlerResult {
     refill(ctx)?;
-    if ctx.player.count(points) == 0 {
+    let n = n.min(ctx.player.count(points));
+    if n == 0 {
         return Ok(());
     }
     let before = rates(ctx);
-    inventory::spend(ctx, &[(points, 1)])?;
+    inventory::spend(ctx, &[(points, n)])?;
     if rates(ctx) != before {
         ctx.notify(&pb::PlayerTiredDropNotice {
             status: Status::Ok as i32,

@@ -2,12 +2,14 @@
 //!
 //!   MonsterDeadReq{monsterId} in a field -> MonsterDeadRsp{dropItem {index, items}} for a kill
 //!     that drops: [battle] kill_drop_percent times in 100, scaled by the kill drop rate
-//!     (game::fatigue), for a monster of the Monster table.  The items are one draw of a random
-//!     group of the kill drop pool (KILL_DROP_POOL, a world-level pool: a weapon, an armor
-//!     piece or materials) for the player (game::rolls), shown whole (TempStorageArea, not yet
-//!     in the bag); a drop that draws nothing is no drop.  Each drop spends a Combat Drop Point
-//!     and takes the next index of the player's drops (kept across sessions).  In a dungeon a
-//!     kill drops nothing.
+//!     (game::fatigue), for a monster of the Monster table.  Each kind of monster has its drop
+//!     list (`pool`, a world-level pool) for the player (game::rolls).  A normal one drops one
+//!     draw of a random group of its list: a weapon, an armor piece or materials.  An elite or a
+//!     boss drops one of every group: a weapon, two armor pieces, better materials and a Crescent
+//!     Stone; three weapons, four armor pieces and a skill manual.  The items are shown whole
+//!     (TempStorageArea, not yet in the bag); a drop that draws nothing is no drop.  Each group
+//!     drawn from spends a Combat Drop Point, and the drop takes the next index of the player's
+//!     drops (kept across sessions).  In a dungeon a kill drops nothing.
 //!   PickupReq{dropItemIndex, pickIndex} -> PickupRsp{items}: the drop's items (pickIndex -1: all,
 //!     else that one) picked up as a chest's are (currency into the bag, the rest into the
 //!     exploration bag: TEMP_PACK_IS_FULL without room); what is left stays on the ground.  A
@@ -21,10 +23,18 @@ use std::collections::BTreeMap;
 use super::{Ctx, HandlerResult, Refused, chests, fatigue, rolls};
 use crate::ensure;
 use crate::log;
+use crate::proto::pb::EMonsterTag;
 use crate::proto::{Status, pb};
 
-/// The world-level reward pool kills drop from.
-pub const KILL_DROP_POOL: u32 = 1_011_010;
+/// The world-level reward pool a monster of this kind drops from.
+pub fn pool(kind: EMonsterTag) -> u32 {
+    match kind {
+        EMonsterTag::Elite => 1_011_020,
+        EMonsterTag::Boss => 1_011_030,
+        _ => 1_011_010,
+    }
+}
+
 /// Counter: the index of the player's last drop.
 const LAST_INDEX: &str = "kill_drop_index";
 
@@ -34,19 +44,23 @@ pub struct Held(BTreeMap<u32, Vec<pb::ItemDetail>>);
 
 /// A monster killed in a field: what it drops, if anything.
 pub fn killed(ctx: &mut Ctx, monster_id: u32) -> Result<Option<pb::DropItem>, Refused> {
-    if ctx.session.dungeon_id != 0 || ctx.data().monsters.tag(monster_id).is_none() {
+    let tag = ctx.data().monsters.tag(monster_id);
+    let (0, Some(tag)) = (ctx.session.dungeon_id, tag) else {
         return Ok(None);
-    }
+    };
+    let kind = EMonsterTag::try_from(tag as i32).unwrap_or(EMonsterTag::Normal);
     fatigue::refill(ctx)?;
     let chance = ctx.shared.settings.battle.kill_drop_percent * fatigue::kill_rate(ctx);
     if rand::random_range(0..100 * 100) >= chance {
         return Ok(None);
     }
-    let Some(gain) = draw(ctx) else {
+    let groups = groups(ctx, kind);
+    let gains = draw(ctx, &groups);
+    if gains.is_empty() {
         return Ok(None);
-    };
-    let items = chests::show(ctx, vec![gain])?;
-    fatigue::kill_dropped(ctx)?;
+    }
+    let items = chests::show(ctx, gains.clone())?;
+    fatigue::kill_dropped(ctx, groups.len() as i64)?;
     let index = u32::try_from(ctx.player.counter(LAST_INDEX) + 1).unwrap_or(1);
     ctx.player
         .set_counter(LAST_INDEX, i64::from(index), &mut ctx.uow);
@@ -57,20 +71,31 @@ pub fn killed(ctx: &mut Ctx, monster_id: u32) -> Result<Option<pb::DropItem>, Re
         player = ctx.player.id(),
         monster = monster_id,
         index = index,
-        item = gain
+        items = format!("{gains:?}")
     );
     Ok(Some(pb::DropItem { index, items }))
 }
 
-/// One draw of a random group of the kill drop pool, for the player.
-fn draw(ctx: &Ctx) -> Option<(u32, i64)> {
+/// The groups of its list a monster of this kind drops from: one at random for a normal one, all
+/// of them for an elite or a boss.
+fn groups(ctx: &Ctx, kind: EMonsterTag) -> Vec<u32> {
+    let world = ctx.player.profile.world_level;
+    let all = ctx.data().items.pool_groups(pool(kind), world);
+    match kind {
+        EMonsterTag::Elite | EMonsterTag::Boss => all.to_vec(),
+        _ => (all.get(rand::random_range(0..all.len().max(1))).copied())
+            .into_iter()
+            .collect(),
+    }
+}
+
+/// One draw of each of these groups, for the player.
+fn draw(ctx: &Ctx, groups: &[u32]) -> Vec<(u32, i64)> {
     let (p, data) = (&*ctx.player, ctx.data());
-    let groups = data
-        .items
-        .pool_groups(KILL_DROP_POOL, p.profile.world_level);
-    let group = *groups.get(rand::random_range(0..groups.len().max(1)))?;
     let allowed = |item| rolls::may_get(p, data, item);
-    data.items.roll_group(group, p.row.level, &allowed)
+    (groups.iter())
+        .filter_map(|&g| data.items.roll_group(g, p.row.level, &allowed))
+        .collect()
 }
 
 pub fn pickup(ctx: &mut Ctx, req: pb::PickupReq) -> HandlerResult {

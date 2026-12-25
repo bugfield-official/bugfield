@@ -173,32 +173,39 @@ fn each_world_level_needs_a_player_level_and_its_battle() {
     assert_eq!(levels.all_goals().count(), 10);
 }
 
-/// The kill drop pool is a world-level pool with a pool for every world level, each drawing a
-/// weapon, an armor piece or materials.
+/// Each kind of monster has a drop list of its own for every world level: what its groups hold.
 #[test]
-fn the_kill_drop_pool_has_a_pool_for_every_world_level() {
-    use bugfield::game::kill_drops::KILL_DROP_POOL;
-    let items = &game_data().items;
+fn each_kind_of_monster_has_its_drop_list_at_every_world_level() {
+    use EBagItemTag::{Armor, Material, Weapon};
+    use bugfield::game::kill_drops::pool;
+    use bugfield::proto::pb::EMonsterTag;
+    let data = game_data();
+    let items = &data.items;
+    let crescent = items.tag(1101).unwrap();
     for world in 0..=5 {
-        let groups = items.pool_groups(KILL_DROP_POOL, world);
-        assert_eq!(groups.len(), 3, "world level {world}");
-        let tags: Vec<Option<i32>> = (groups.iter())
-            .map(|&g| {
-                let tags: std::collections::BTreeSet<_> = (items.group_items(g, 50).iter())
-                    .map(|i| items.tag(i.item_id))
-                    .collect();
-                assert_eq!(tags.len(), 1, "group {g} holds one kind");
-                tags.into_iter().next().unwrap()
-            })
-            .collect();
-        let want = [
-            EBagItemTag::Weapon,
-            EBagItemTag::Armor,
-            EBagItemTag::Material,
-        ]
-        .map(|t| Some(t as i32));
-        assert_eq!(tags, want, "world level {world}");
+        let kinds = |kind: EMonsterTag| -> Vec<i32> {
+            (items.pool_groups(pool(kind), world).iter())
+                .map(|&g| {
+                    let tags: std::collections::BTreeSet<i32> = (items.group_items(g, 50).iter())
+                        .map(|i| items.tag(i.item_id).unwrap())
+                        .collect();
+                    assert_eq!(tags.len(), 1, "group {g} holds one kind");
+                    tags.into_iter().next().unwrap()
+                })
+                .collect()
+        };
+        let [w, a, m] = [Weapon, Armor, Material].map(|t| t as i32);
+        assert_eq!(kinds(EMonsterTag::Normal), [w, a, m], "{world}");
+        assert_eq!(kinds(EMonsterTag::Elite), [w, a, a, m, crescent], "{world}");
+        assert_eq!(
+            kinds(EMonsterTag::Boss),
+            [w, w, w, a, a, a, a, m],
+            "{world}"
+        );
     }
+    assert_eq!(pool(EMonsterTag::Special), pool(EMonsterTag::Normal));
+    let of_kind = |kind| data.monsters.tag(kind);
+    assert_eq!([1009, 1203, 1010].map(of_kind), [Some(1), Some(2), Some(3)]);
 }
 
 /// The stars a poster can have are those the table lists an effect for.

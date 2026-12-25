@@ -1,15 +1,15 @@
 //! Monster kill drops.
 //!
-//! A kill in a field drops one draw of the kill drop pool ([battle] kill_drop_percent, scaled by
-//! the kill drop rate) and spends a Combat Drop Point. PickupReq puts a drop into the
+//! A kill in a field drops one draw of its list, an elite's or a boss's one of every group
+//! ([battle] kill_drop_percent, scaled by the kill drop rate), for a Combat Drop Point each. PickupReq puts a drop into the
 //! exploration bag, and drops left on the ground come home by mail.
 
 use std::collections::HashSet;
 
 use bugfield::config::{BattleSettings, FatigueSettings, Settings};
-use bugfield::game::kill_drops::KILL_DROP_POOL;
+use bugfield::game::kill_drops::pool;
 use bugfield::gamedata::PLAZA;
-use bugfield::proto::pb::{self, item_detail::PackType};
+use bugfield::proto::pb::{self, EMonsterTag, item_detail::PackType};
 use bugfield::proto::{Message, Status};
 use bugfield::store::{Db, System};
 
@@ -22,6 +22,11 @@ use crate::common::{
 const KILL_POINTS: u32 = 116;
 /// A normal monster of the Garden (EMonsterTag Normal).
 const MONSTER: u32 = 1009;
+/// An elite and a boss, with the size of their lists.
+const ELITE: u32 = 1203;
+const BOSS: u32 = 1010;
+const ELITE_LIST: i64 = 5;
+const BOSS_LIST: i64 = 8;
 
 /// Kills drop `percent` times in 100 at the full rate; no game day refills the points.
 fn drops(percent: u32) -> Settings {
@@ -111,7 +116,7 @@ async fn every_kill_drops_one_draw_of_the_kill_pool() {
     enter_field(&mut c).await;
     let data = game_data();
     let items = &data.items;
-    let groups = items.pool_groups(KILL_DROP_POOL, 0);
+    let groups = items.pool_groups(pool(EMonsterTag::Normal), 0);
     let pool: HashSet<u32> = (groups.iter())
         .flat_map(|&g| items.group_items(g, 10))
         .map(|i| i.item_id)
@@ -155,6 +160,109 @@ async fn every_kill_drops_one_draw_of_the_kill_pool() {
     .map(|t| t as i32)
     .into();
     assert_eq!(kinds, want, "each of the pool's groups comes up");
+}
+
+/// A server at 100% and a player in a field with this many points.
+async fn in_a_field(
+    points: i64,
+) -> (
+    crate::common::TestServer,
+    bugfield::store::PlayerRow,
+    String,
+    Client,
+) {
+    let db = Db::open_in_memory().unwrap();
+    let (srv, mut players) = server_on_settings(db, &["a"], drops(100), |db, rows| {
+        give(db, rows[0].player_id, KILL_POINTS, points);
+    })
+    .await;
+    let (row, token) = players.remove(0);
+    let (mut c, _) = login(srv.gate, &row, &token).await;
+    enter_field(&mut c).await;
+    (srv, row, token, c)
+}
+
+/// An elite and a boss drop one item of every group of their own list, in one drop, for a point
+/// a group.
+#[tokio::test]
+async fn an_elite_and_a_boss_drop_their_whole_list() {
+    let (srv, row, token, mut c) = in_a_field(10_000).await;
+    let items = &game_data().items;
+    let kinds = [
+        (ELITE, EMonsterTag::Elite, ELITE_LIST),
+        (BOSS, EMonsterTag::Boss, BOSS_LIST),
+    ];
+    for (monster, kind, size) in kinds {
+        let groups = items.pool_groups(pool(kind), 0);
+        assert_eq!(groups.len() as i64, size);
+        for _ in 0..20 {
+            let dropped = kill(&mut c, monster).await.1.drop_item.expect("a drop");
+            assert_eq!(dropped.items.len() as i64, size, "{kind:?}");
+            for (d, &g) in dropped.items.iter().zip(groups) {
+                assert_eq!(d.pack_type, PackType::TempStorageArea as i32);
+                let item = d.main_item.as_ref().unwrap().item_id;
+                let mut of_group = items.group_items(g, 10).into_iter();
+                assert!(of_group.any(|i| i.item_id == item), "{item} of group {g}");
+                let family = game_data().weapon_locks.family(item);
+                assert!(family.is_none(), "{item} is a locked weapon");
+            }
+        }
+    }
+    let next = kill(&mut c, MONSTER).await.1.drop_item.unwrap();
+    assert_eq!((next.index, next.items.len()), (41, 1), "one index a drop");
+    drop(c);
+    let spent = 20 * (ELITE_LIST + BOSS_LIST) + 1;
+    assert_eq!(points(srv.gate, &row, &token).await, 10_000 - spent);
+}
+
+/// With fewer points than a list costs, what is left is spent and the drop stays whole.
+#[tokio::test]
+async fn a_whole_list_costs_no_more_points_than_are_left() {
+    let (srv, row, token, mut c) = in_a_field(3).await;
+    // At 3 points the rate is at its floor: 1 kill in 10 drops.
+    let mut dropped = None;
+    for _ in 0..600 {
+        dropped = kill(&mut c, ELITE).await.1.drop_item;
+        if dropped.is_some() {
+            break;
+        }
+    }
+    assert_eq!(dropped.unwrap().items.len() as i64, ELITE_LIST);
+    drop(c);
+    assert_eq!(points(srv.gate, &row, &token).await, 0);
+}
+
+/// Below 100 points an elite's drop lowers the rate by its whole cost.
+#[tokio::test]
+async fn an_elites_drop_lowers_the_rate_by_its_cost() {
+    let (_srv, _, _, mut c) = in_a_field(102).await;
+    let (before, rsp) = kill(&mut c, ELITE).await;
+    assert!(rsp.drop_item.is_some());
+    assert_eq!(told(&before), Some(97), "102 -> 97 points");
+}
+
+/// An elite's drop is picked up one item at a time or whole; what is left comes in one mail.
+#[tokio::test]
+async fn an_elites_drop_is_picked_up_in_parts() {
+    let (_srv, _, _, mut c) = in_a_field(1_000).await;
+    let dropped = kill(&mut c, ELITE).await.1.drop_item.unwrap();
+    let one = pick(&mut c, dropped.index, 1).await;
+    assert_eq!(ids(&one.items), ids(&dropped.items[1..2]));
+    let past = pick(&mut c, dropped.index, 4).await;
+    assert_eq!(past.status, Status::BadReq as i32, "four are left");
+    let mut left = dropped.items.clone();
+    left.remove(1);
+    let rest = pick(&mut c, dropped.index, -1).await;
+    assert_eq!(ids(&rest.items), ids(&left));
+    until_quiet(&mut c).await;
+
+    let behind = kill(&mut c, ELITE).await.1.drop_item.unwrap();
+    c.send(&pb::ChangeSceneChannelReq {
+        scene_id: PLAZA,
+        ..Default::default()
+    })
+    .await;
+    assert_eq!(mailed(&until_quiet(&mut c).await), [ids(&behind.items)]);
 }
 
 /// A drop spends a Combat Drop Point; below 100 points the kill drop rate falls with them,
@@ -228,8 +336,8 @@ async fn at_0_percent_nothing_drops() {
     let (row, token) = &players[0];
     let (mut c, _) = login(srv.gate, row, token).await;
     enter_field(&mut c).await;
-    for _ in 0..50 {
-        assert_eq!(kill(&mut c, MONSTER).await.1.drop_item, None);
+    for monster in [MONSTER, ELITE, BOSS].repeat(20) {
+        assert_eq!(kill(&mut c, monster).await.1.drop_item, None);
     }
     drop(c);
     assert_eq!(points(srv.gate, row, token).await, 150);
@@ -257,6 +365,8 @@ async fn a_dungeon_kill_or_an_unknown_monster_drops_nothing() {
             None,
             "in a dungeon"
         );
+        assert_eq!(kill(&mut c, ELITE).await.1.drop_item, None);
+        assert_eq!(kill(&mut c, BOSS).await.1.drop_item, None);
     }
     exit(&mut c).await;
     assert_eq!(
