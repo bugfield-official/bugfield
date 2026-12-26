@@ -41,7 +41,7 @@ use crate::proto::{Status, pb};
 use crate::store::System;
 
 /// Records CollectedItems of this kind: every item the player ever had (id = the item).
-const EVER: i64 = 0;
+pub const EVER: i64 = 0;
 
 /// Whether the player ever had an item (holds it, or it is among the items ever collected).
 pub fn ever_had(p: &PlayerState, item: u32) -> bool {

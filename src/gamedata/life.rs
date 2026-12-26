@@ -77,6 +77,8 @@ pub struct Recipe {
     pub result: u32,
     /// Handbook rewards: (condition, RewardPool).
     pub handbook: Vec<(u32, u32)>,
+    /// It processes a material (New..Type 1) instead of making a thing: other skills count for it.
+    pub processing: bool,
     /// Cooking: the tool it is cooked with (NewCookToolType; condition kind 21's parameter).
     pub tool: Option<u32>,
     /// The item that opens it once the player gets it (NeedFormulaItemID, else
@@ -363,6 +365,13 @@ struct RecipeRow {
     /// Crafted things' GetItemID; caught and gathered ones' ItemID.
     #[serde(rename = "GetItemID", alias = "ItemID", default)]
     get_item_id: u32,
+    #[serde(
+        default,
+        alias = "NewCookFoodType",
+        alias = "NewHandicraftType",
+        alias = "NewSpinType"
+    )]
+    kind: u32,
     #[serde(rename = "NewCookToolType")]
     new_cook_tool_type: Option<u32>,
     #[serde(rename = "NeedFormulaItemID")]
@@ -382,6 +391,10 @@ struct RecipeRow {
     )]
     handbook: Vec<HandbookRow>,
 }
+
+/// The recipe type of the processed materials (ECookFoodType CookingMaterial, ESpinType Process,
+/// EHandicraftType Progress).
+const PROCESSING: u32 = 1;
 
 fn always() -> f64 {
     1.0
@@ -414,6 +427,7 @@ impl RecipeRow {
                 .into_iter()
                 .map(|h| (h.achieve_condition_id, h.reward_id))
                 .collect(),
+            processing: self.kind == PROCESSING,
             tool: self.new_cook_tool_type,
             needs: self.need_formula_item_id.or(self.need_showbook_item_id),
             opens: when(&self.opening_time),

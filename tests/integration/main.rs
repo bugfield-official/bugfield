@@ -64,6 +64,7 @@ mod jobs;
 mod keychain;
 mod kill_drops;
 mod life;
+mod life_skills;
 mod likes;
 mod login;
 mod lost_items;

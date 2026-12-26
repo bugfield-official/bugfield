@@ -20,7 +20,7 @@
 //! Not built: global buffs 1001/1002, and what a buff does on the server side (the client
 //! applies the effects it knows).
 
-use super::{Ctx, Game, HandlerResult, inventory, outfit, quests, refuse, scene};
+use super::{Ctx, Game, HandlerResult, crafting, inventory, outfit, quests, refuse, scene};
 use crate::log::unix_now;
 use crate::proto::Status;
 use crate::proto::pb::{self, SceneActionType, player_buff::BuffSystemType};
@@ -99,7 +99,7 @@ pub fn eat(ctx: &mut Ctx, food: u32) -> HandlerResult {
     inventory::spend(ctx, &[(food, 1)])?;
     let buff = pb::Buff {
         buff_id: f.buff_id,
-        end_time: unix_now() + f.seconds,
+        end_time: unix_now() + crafting::food_time(ctx, f.seconds),
     };
     ctx.player
         .put_record(System::Buffs, LIFE, f.buff_id.into(), &buff, &mut ctx.uow);

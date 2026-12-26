@@ -2,10 +2,11 @@
 //! the answers.
 
 use bugfield::log::unix_now;
+use bugfield::proto::pb::LifeType;
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::System;
 
-use crate::common::{Client, give, login, login_main, server_with, update};
+use crate::common::{Client, game_data, give, login, login_main, server_with, update};
 
 /// 900 s (as most foods).
 const FOOD: u32 = 5_013_023;
@@ -135,4 +136,54 @@ async fn a_buff_ends_with_remove_food_buff() {
     drop(c);
     let (_, main, _) = login_main(srv.gate, &players[0].0, &players[0].1).await;
     assert!(flat(&main.player_buffs).is_empty());
+}
+
+/// The cooking skill that makes food last longer (level 10: 55% more) counts for the player's own
+/// meals, whatever the food.
+#[tokio::test]
+async fn food_lasts_longer_with_the_cooking_skill() {
+    const LONGER: u32 = 2;
+    let table = &game_data().life.skill(LifeType::Cooking).unwrap().skills;
+    let (id, _) = (table.iter())
+        .find(|(_, levels)| levels[0].effect == LONGER)
+        .unwrap();
+    let (srv, players) = server_with(&["skilled", "not"], |db, rows| {
+        for row in rows {
+            give(db, row.player_id, FOOD, 1);
+            give(db, row.player_id, SHORT, 1);
+        }
+        let skills = pb::LifeSkill {
+            life_type: LifeType::Cooking as i32,
+            life_skill_info: vec![pb::SingleLifeSkillInfo {
+                skill_id: *id,
+                lv: 10,
+                start_study_time: -1,
+            }],
+        };
+        let (kind, bytes) = (bugfield::game::life::SKILLS, skills.encode_to_vec());
+        db.put_record(
+            rows[0].player_id,
+            System::Life,
+            kind,
+            LifeType::Cooking as i64,
+            &bytes,
+        )
+        .unwrap();
+    })
+    .await;
+    for ((row, token), times) in players.iter().zip([[1395, 93], [900, 60]]) {
+        let (mut c, _) = login(srv.gate, row, token).await;
+        for (food, seconds) in [FOOD, SHORT].into_iter().zip(times) {
+            let before = unix_now();
+            let got = eat(&mut c, food).await;
+            assert_eq!(got.status, Status::Ok as i32);
+            let end = before + seconds;
+            let ends = |b: &(i32, u32, i64)| (end..=end + 2).contains(&b.2);
+            assert!(
+                got.buffs.iter().any(ends),
+                "{food}: {:?}, not {end}",
+                got.buffs
+            );
+        }
+    }
 }

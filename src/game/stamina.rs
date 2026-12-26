@@ -123,6 +123,15 @@ pub fn refill_energy(ctx: &mut Ctx) -> HandlerResult {
     Ok(())
 }
 
+/// Energy given back by a life skill: no more than there is room for below the cap.
+pub fn restore_energy(ctx: &mut Ctx, n: i64) -> HandlerResult {
+    let gain = n.min(caps(ctx).1 - ctx.player.count(ENERGY));
+    if gain > 0 {
+        inventory::grant(ctx, &[(ENERGY, gain)])?;
+    }
+    Ok(())
+}
+
 /// The n-th buy's price from a GlobalConfig list of "item:cost:gain".
 fn price(ctx: &Ctx, key: &str, n: i64) -> Option<(u32, i64, i64)> {
     let list = ctx.data().items.globals.get(key)?;

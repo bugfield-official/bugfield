@@ -230,6 +230,13 @@ fn shown_only(s: &pb::LifeSkill, ids: &[u32]) -> pb::LifeSkill {
 /// The learned skills' effects (NewLifeSpellEffectType, Param1): a level still being studied
 /// does not count yet, the one below it does.
 pub fn skill_effects(p: &PlayerState, data: &GameData, t: LifeType) -> Vec<(u32, f64)> {
+    (skill_params(p, data, t).into_iter())
+        .map(|(effect, params)| (effect, params[0]))
+        .collect()
+}
+
+/// The same with both of an effect's parameters.
+pub fn skill_params(p: &PlayerState, data: &GameData, t: LifeType) -> Vec<(u32, [f64; 2])> {
     let Some(table) = data.life.skill(t) else {
         return vec![];
     };
@@ -247,7 +254,7 @@ pub fn skill_effects(p: &PlayerState, data: &GameData, t: LifeType) -> Vec<(u32,
                 .get(&i.skill_id)?
                 .iter()
                 .find(|l| l.level == lv)?;
-            Some((row.effect, row.params[0]))
+            Some((row.effect, row.params))
         })
         .collect()
 }
