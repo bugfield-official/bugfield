@@ -19,6 +19,12 @@ git clone https://github.com/bugfield-official/bugfield ~/Bugfield
 cd ~/Bugfield
 ```
 
+If you want to use OF build, switch the branch to `archive`:
+
+```sh
+git checkout archive
+```
+
 ### 2. Build it
 
 ```sh
