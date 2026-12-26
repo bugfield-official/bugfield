@@ -25,7 +25,8 @@
 //! Counts: a character's level, stars and level caps lifted (CharacterLv, CharacterStar,
 //! CharacterLvBreak) are read from the character; battles won with it in the team, and as its
 //! captain (CharacterVictory, CaptainVictory: a field mission or encounter won, a dungeon
-//! cleared) are counted. Each stops at its achievement's count.
+//! cleared, a quick raid as game::dungeon has it) are counted. Each stops at its achievement's
+//! count; those that moved are told after the reply (AchieveNotice).
 //! Records CharacterAchievements: see migration 0028.
 
 use std::collections::BTreeSet;
@@ -351,6 +352,7 @@ pub fn buy_paid_set(
 /// CharacterVictory and the captain's CaptainVictory.
 pub fn won(ctx: &mut Ctx, team: &[u32]) {
     let data = ctx.shared.data.clone();
+    let mut achieves = vec![];
     for (i, &char_id) in team.iter().enumerate().filter(|(_, c)| **c != 0) {
         let Some(track) = data.character_achievements.tracks.get(&char_id) else {
             continue;
@@ -380,6 +382,8 @@ pub fn won(ctx: &mut Ctx, team: &[u32]) {
                 &a,
                 &mut ctx.uow,
             );
+            achieves.push(a);
         }
     }
+    ctx.goals.add(achieves);
 }

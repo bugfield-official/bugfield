@@ -38,6 +38,7 @@
 //!     Leaving the dungeon hands over what is left of a paid box.
 //!   DungeonSweepReq{dungeon_id} -> the box's pool straight into the bag for its cost, without
 //!     the run: only a stage that can be swept (IsCanSweep) and was cleared before (else FAIL).
+//!     It counts as a battle won for the team only while its leader led the stage's last battle.
 //!     It counts as a clear for quests, not as a finish.
 //!
 //! Aberrant Fields (EMissionType Dungeon; their chests and Yellow Stars: gamedata::dungeons):
@@ -1005,6 +1006,12 @@ pub fn sweep(ctx: &mut Ctx, req: pb::DungeonSweepReq) -> HandlerResult {
         dungeon = id,
         pool = pool
     );
+    // A win for the team of the moment, though nobody fought, but only while its leader is the one
+    // who led the stage's last battle.
+    let team = ctx.player.row.team;
+    if team[0] != 0 && team[0] == ctx.player.dungeon(id).char1 {
+        super::character_achievements::won(ctx, &team);
+    }
     quests::on(
         ctx,
         quests::Event::Dungeon {

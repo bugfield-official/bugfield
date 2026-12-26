@@ -7,8 +7,8 @@ use bugfield::proto::{Message, MsgId, Status, pb};
 use bugfield::store::Db;
 
 use crate::common::{
-    CHAR, Client, SECOND, enter_field, game_data, give, held, login, next_named, reply_named,
-    server_with,
+    CHAR, Client, Frame, SECOND, enter_field, game_data, give, held, login, next_named,
+    reply_named, server_with,
 };
 
 const MEDALLION: u32 = 51_101;
@@ -392,5 +392,145 @@ async fn won_battles_count_for_the_team_and_its_captain() {
     assert!(
         !got.iter().any(|(id, _)| *id == of_kind(SECOND, 89)),
         "not the captain: {got:?}"
+    );
+}
+
+/// A stage of a Sequence Field that can be swept, and one more.
+const STAGE: u32 = 120_101;
+const OTHER_STAGE: u32 = 120_201;
+
+/// The battle goals a frame moved: (achievement, count).
+fn moved(frames: &[Frame]) -> Vec<(u32, u64)> {
+    let mut all: Vec<(u32, u64)> = (frames.iter())
+        .filter(|f| f.name == "AchieveNotice")
+        .flat_map(|f| f.msg::<pb::AchieveNotice>().achieves)
+        .filter(|a| {
+            let goal = game_data()
+                .character_achievements
+                .conditions
+                .get(&a.achieve_id);
+            goal.is_some_and(|g| [88, 89].contains(&g.kind))
+        })
+        .map(|a| (a.achieve_id, a.count))
+        .collect();
+    all.sort_unstable();
+    all
+}
+
+/// Every battle goal of a character: those won together, and those as captain.
+fn goals(char_id: u32, kinds: &[u32]) -> Vec<u32> {
+    let a = &game_data().character_achievements;
+    (a.tracks[&char_id].achieves.iter())
+        .map(|(id, _)| *id)
+        .filter(|id| kinds.contains(&a.conditions[id].kind))
+        .collect()
+}
+
+async fn after<Q: MsgId>(c: &mut Client, req: &Q, reply: &str) -> Vec<Frame> {
+    c.send(req).await;
+    let mut frames = vec![next_named(c, reply).await];
+    while let Some(f) = c.try_recv(std::time::Duration::from_millis(300)).await {
+        frames.push(f);
+    }
+    frames
+}
+
+/// A quick raid is a win of the team of the moment, though nobody fought, but only while its
+/// leader led the stage's last battle: the leader's as captain too, the others' together.
+#[tokio::test]
+async fn a_quick_raid_counts_while_the_leader_led_the_stages_last_battle() {
+    let cases = [
+        // The team now, who led the stage last, whether it counts
+        ("led it", [CHAR, SECOND, 0], CHAR, true),
+        ("alone", [CHAR, 0, 0], CHAR, true),
+        ("fought beside", [SECOND, CHAR, 0], CHAR, false),
+        ("another led", [CHAR, SECOND, 0], SECOND, false),
+        ("not known", [CHAR, SECOND, 0], 0, false),
+    ];
+    let names: Vec<String> = (0..cases.len()).map(|i| format!("p{i}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (srv, players) = server_with(&names, |db, rows| {
+        for (row, (_, team, led, _)) in rows.iter().zip(cases) {
+            let p = row.player_id;
+            db.set_team(p, team).unwrap();
+            give(db, p, 10, 200);
+            let fought = pb::DungeonData {
+                dungeon_id: STAGE,
+                finish_times: 1,
+                char1: led,
+                char2: if led == CHAR { SECOND } else { CHAR },
+                ..Default::default()
+            };
+            db.put_dungeon(p, STAGE, &fought.encode_to_vec()).unwrap();
+        }
+    })
+    .await;
+    for ((name, token), (case, team, _, counts)) in players.iter().zip(cases) {
+        let (mut c, _) = login(srv.gate, name, token).await;
+        for time in 1..=2 {
+            let raid = pb::DungeonSweepReq { dungeon_id: STAGE };
+            let frames = after(&mut c, &raid, "DungeonSweepRsp").await;
+            let r: pb::DungeonSweepRsp = frames[0].msg();
+            assert_eq!(r.status, Status::Ok as i32, "{case}");
+            let mut want: Vec<(u32, u64)> = vec![];
+            if counts {
+                want.extend(goals(team[0], &[88, 89]).iter().map(|g| (*g, time)));
+                if team[1] != 0 {
+                    want.extend(goals(team[1], &[88]).iter().map(|g| (*g, time)));
+                }
+                want.sort_unstable();
+            }
+            assert_eq!(moved(&frames), want, "{case}, raid {time}");
+        }
+        // One that is refused counts for nobody: a stage never cleared
+        let raid = pb::DungeonSweepReq {
+            dungeon_id: OTHER_STAGE,
+        };
+        let frames = after(&mut c, &raid, "DungeonSweepRsp").await;
+        let r: pb::DungeonSweepRsp = frames[0].msg();
+        assert_eq!(r.status, Status::Fail as i32, "{case}");
+        assert_eq!(moved(&frames), [], "{case}");
+    }
+}
+
+/// A stage fought tells the goals it moved, and makes its leader the one quick raids go by.
+#[tokio::test]
+async fn a_stage_fought_counts_and_sets_the_leader_for_quick_raids() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let p = rows[0].player_id;
+        db.set_team(p, [CHAR, SECOND, 0]).unwrap();
+        give(db, p, 10, 200);
+        let before = pb::DungeonData {
+            dungeon_id: STAGE,
+            finish_times: 1,
+            char1: SECOND,
+            ..Default::default()
+        };
+        db.put_dungeon(p, STAGE, &before.encode_to_vec()).unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let raid = pb::DungeonSweepReq { dungeon_id: STAGE };
+    let frames = after(&mut c, &raid, "DungeonSweepRsp").await;
+    assert_eq!(moved(&frames), [], "SECOND led the last battle");
+    let enter = pb::DungeonEnterReq {
+        dungeon_id: STAGE,
+        char1: CHAR,
+        ..Default::default()
+    };
+    after(&mut c, &enter, "DungeonEnterRsp").await;
+    let frames = after(&mut c, &pb::DungeonFinishReq::default(), "DungeonFinishRsp").await;
+    let mut first: Vec<(u32, u64)> = goals(CHAR, &[88, 89]).iter().map(|g| (*g, 1)).collect();
+    first.sort_unstable();
+    assert_eq!(moved(&frames), first, "CHAR fought it alone");
+    after(&mut c, &pb::DungeonExitReq::default(), "DungeonExitRsp").await;
+    let frames = after(&mut c, &raid, "DungeonSweepRsp").await;
+    let mut second: Vec<(u32, u64)> = goals(CHAR, &[88, 89]).iter().map(|g| (*g, 2)).collect();
+    second.extend(goals(SECOND, &[88]).iter().map(|g| (*g, 1)));
+    second.sort_unstable();
+    assert_eq!(
+        moved(&frames),
+        second,
+        "now CHAR's, with the team of the moment"
     );
 }
