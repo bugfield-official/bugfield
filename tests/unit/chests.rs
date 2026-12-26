@@ -11,7 +11,7 @@ use crate::common::game_data;
 /// Scene 1's first field chest pool (its gold group is every field chest's).
 const FIELD_POOL: u32 = 1_012_010;
 
-/// A pool of every world level; the event map's is the one most chests were seen of.
+/// The event map's pool, which has rows for every world level.
 const HOT_POT: u32 = 1_522_010;
 const DRINKS: [u32; 3] = [190, 191, 192];
 
@@ -55,7 +55,7 @@ fn field_chest_gold_follows_player_and_world_level() {
     }
 }
 
-/// Times the chest drop rate, rounded down: what chests of three world levels gave.
+/// The gold is multiplied by the chest drop rate and rounded down, at every world level.
 #[test]
 fn field_chest_gold_falls_with_the_drop_rate() {
     for (world, rates) in [
@@ -160,7 +160,7 @@ fn every_field_chests_groups_have_a_chance() {
     }
 }
 
-/// The energy drinks many chests gave: (item, most of it at once).
+/// The energy drinks in many chests: item -> (fewest, most) at once.
 fn drinks(level: u32, world_level: u32) -> BTreeMap<u32, (i64, i64)> {
     let mut seen = BTreeMap::new();
     for _ in 0..4_000 {
@@ -231,7 +231,7 @@ fn materials_come_by_one_to_three_and_two_kinds_are_rarer() {
     }
 }
 
-/// The rarity of every module many chests gave a player, one chest after another.
+/// The rarity of every module in many chests, opened by one player one after another.
 fn modules(chests: usize, mut opener: Opener) -> Vec<u32> {
     let items = &game_data().items;
     let mut out = vec![];
