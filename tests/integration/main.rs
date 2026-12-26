@@ -19,6 +19,7 @@ mod board;
 mod buffs;
 mod campfires;
 mod carousel;
+mod certificates;
 mod chairs;
 mod challenge;
 mod character_achievements;

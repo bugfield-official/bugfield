@@ -18,8 +18,8 @@
 
 use super::state::Item;
 use super::{
-    Ctx, HandlerResult, Refused, ability, actions, attachments, collection, dye, equipment, quests,
-    refuse,
+    Ctx, HandlerResult, Refused, ability, actions, attachments, certificates, collection, dye,
+    equipment, quests, refuse,
 };
 use crate::gamedata::GameData;
 use crate::gamedata::gacha::Duplicate;
@@ -210,7 +210,7 @@ pub const STACK_MAX: i64 = i32::MAX as i64;
 /// the rest is lost (logged "stack-full") and the reply lists only what was added (nothing for
 /// a stack already full).
 pub fn grant(ctx: &mut Ctx, gains: &[(u32, i64)]) -> Result<Vec<pb::ItemDetail>, Refused> {
-    let gains = merged(gains)?;
+    let gains = merged(&certificates::instead(ctx, gains))?;
     if gains.is_empty() {
         return Ok(vec![]);
     }

@@ -107,6 +107,8 @@ pub struct Gacha {
     pub tutorial: Option<TutorialPull>,
     /// What a duplicate pays, by kind and quality.
     duplicates: HashMap<(Duplicate, u32), (u32, i64)>,
+    /// What a Promotion Certificate is worth past the last star, by the Salvager's quality.
+    certificates: HashMap<u32, (u32, i64)>,
     /// The buff an SSR Salvager gives the players near its puller.
     pub luck: Option<Luck>,
     /// Gacha_OptionalUp_Param: the percent a wish on Rota Featured starts with, and what each
@@ -159,6 +161,12 @@ impl Gacha {
     /// What a duplicate of this kind and quality pays (item, count).
     pub fn duplicate_pay(&self, kind: Duplicate, quality: u32) -> Option<(u32, i64)> {
         self.duplicates.get(&(kind, quality)).copied()
+    }
+
+    /// What a Promotion Certificate of a Salvager of this quality is worth past the last star
+    /// (item, count).
+    pub fn certificate_pay(&self, quality: u32) -> Option<(u32, i64)> {
+        self.certificates.get(&quality).copied()
     }
 
     pub fn banner(&self, id: u32) -> Option<&Banner> {
@@ -245,6 +253,12 @@ impl Gacha {
                 Some(((k, q), pay))
             })
             .collect();
+        let certificates = (0..=MAX_QUALITY)
+            .filter_map(|q| {
+                let pay = items.global_cost(&format!("Character_FullStarQuality{q}_Exchange"))?;
+                Some((q, pay))
+            })
+            .collect();
         let luck = match items.global_numbers("Player_GachaRate_Up").as_deref() {
             Some(&[buff, metres, seconds, ..]) => {
                 let buff = u32::try_from(buff)?;
@@ -271,6 +285,7 @@ impl Gacha {
             reward_pools,
             tutorial,
             duplicates,
+            certificates,
             luck,
         })
     }

@@ -25,7 +25,7 @@
 //!     books and gold).  CharacterSkillLvIsMax at its last level, ITEM_NOT_ENOUGH short of the
 //!     cost, CharNotExist; BAD_REQ for a skill the character does not have.
 
-use super::{Ctx, HandlerResult, inventory, mail, quests, refuse, scene};
+use super::{Ctx, HandlerResult, certificates, inventory, mail, quests, refuse, scene};
 use crate::ensure;
 use crate::gamedata::characters::CharacterCfg;
 use crate::gamedata::{GOLD, GameData};
@@ -233,11 +233,12 @@ pub fn star_up(ctx: &mut Ctx, req: pb::CharacterStarUpReq) -> HandlerResult {
         let gift = [(MASCOT_COUPON, 1)];
         mail::send_template(ctx, cfg.id * 10 + 1, &gift, unix_now());
     }
+    let items = certificates::settle(ctx, cfg.id)?;
     ctx.reply(&pb::CharacterStarUpRsp {
         status: Status::Ok as i32,
         char_id: cfg.id,
         star,
-        items: vec![],
+        items,
     });
     Ok(())
 }

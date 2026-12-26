@@ -12,7 +12,7 @@ use crate::common::{
     next_named, queue_items, server, server_with,
 };
 
-async fn operate(c: &mut Client, op: Op, mail_id: u32) -> pb::OperateMailsRsp {
+pub async fn operate(c: &mut Client, op: Op, mail_id: u32) -> pb::OperateMailsRsp {
     c.send(&pb::OperateMailsReq {
         operate_type: op as i32,
         mail_id,

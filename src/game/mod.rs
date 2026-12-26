@@ -24,6 +24,7 @@ pub mod bless_trees;
 pub mod buffs;
 pub mod campfires;
 pub mod carousel;
+pub mod certificates;
 pub mod chairs;
 pub mod challenge;
 pub mod character;
