@@ -323,25 +323,24 @@ mod event_dungeons {
         }
     }
 
-    /// The Christmas event's parts run at the same time, long enough for every day of the
-    /// check-in, whose tickets pay for about what the tree costs.
+    /// The Christmas event's parts open together, the check-in for as many days as it has rewards
+    /// and more; its tickets pay for about what the tree costs.
     #[test]
     fn the_christmas_event_runs_as_one() {
         let data = game_data();
         let event = data.dungeons[&GINGERBREAD_HOUSE].event.unwrap();
-        let (opens, closes) = (Some(event.opens), Some(event.closes));
         let check_in = data.sign_ins.get(CHECK_IN).unwrap();
         let workshop = data.sign_ins.get(WORKSHOP).unwrap();
         let tree = &data.bless_trees.trees[&TREE];
-        assert_eq!((check_in.opens, check_in.closes), (opens, closes));
-        assert_eq!((workshop.opens, workshop.closes), (opens, closes));
-        assert_eq!((tree.opens, tree.closes), (opens, closes));
-        let days = (event.closes + 1 - event.opens) / 86_400;
-        assert_eq!(days, 27, "December 23 to January 18");
-        assert!(
-            days > check_in.days.len() as i64,
-            "every day of the check-in"
-        );
+        let days = |opens: Option<i64>, closes: Option<i64>| {
+            assert_eq!(opens, Some(event.opens), "December 18, 2025");
+            (closes.unwrap() + 1 - opens.unwrap()) / 86_400
+        };
+        assert_eq!(days(Some(event.opens), Some(event.closes)), 22);
+        assert_eq!(days(check_in.opens, check_in.closes), 22);
+        assert_eq!(days(workshop.opens, workshop.closes), 11);
+        assert_eq!(days(tree.opens, tree.closes), 21);
+        assert!(check_in.days.len() < 22, "every day of the check-in");
         let tickets: i64 = (check_in.days.values().flatten())
             .filter(|(item, _)| *item == TICKET)
             .map(|(_, n)| n)

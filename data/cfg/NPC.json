@@ -1265,8 +1265,8 @@
 },
 {
 "ID": 10271,
-"OpeningTime": "2026-12-23 00:00:00",
-"ClosingTime": "2027-01-18 23:59:59",
+"OpeningTime": "2025-12-18 00:00:00",
+"ClosingTime": "2026-01-08 23:59:59",
 "Funcs": [
 {
 "NewNPCFunction": 21,

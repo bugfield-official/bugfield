@@ -119,23 +119,6 @@ impl Member {
     }
 }
 
-/// A piece of furniture: its item, and where it stands (its foot).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Piece {
-    pub item: u32,
-    pub at: Vec3,
-}
-
-impl From<&pb::FurnitureDetailsInfo> for Piece {
-    fn from(piece: &pb::FurnitureDetailsInfo) -> Self {
-        let at = piece.pos.unwrap_or_default();
-        Self {
-            item: piece.furniture_item_id,
-            at: (at.x, at.y, at.z),
-        }
-    }
-}
-
 pub fn vector(v: Vec3) -> pb::Vector3 {
     pb::Vector3 {
         x: v.0,
@@ -164,8 +147,8 @@ struct Channel {
     rides: HashMap<Ride, u32>,
     /// Seats the plaza owner's placed characters have (game::garden).
     placed: HashSet<Seat>,
-    /// The plaza owner's furniture by its instance (game::music, game::furniture).
-    furniture: HashMap<i64, Piece>,
+    /// The plaza owner's furniture: instance -> item (game::music, game::furniture).
+    furniture: HashMap<i64, u32>,
     /// Furniture each player holds here (game::furniture).
     hands: HashMap<u32, pb::FurnitureDetailsInfo>,
     /// What visitors put down in a plaza not theirs, until they leave: id -> (player, piece).
@@ -270,8 +253,6 @@ pub struct World {
     pub chat: super::chat::History,
     /// Paired actions waiting for a partner, by the player who started each.
     pub paired: super::actions::PairedOffers,
-    /// Who started a Hug Slam that was joined in, until it is counted (game::watch_step).
-    pub hug_slams: Vec<u32>,
     /// Wrong plaza passwords, by visitor and plaza.
     pub tries: super::visits::PasswordTries,
     /// The Game Hall's parties.
@@ -666,7 +647,7 @@ impl World {
     pub fn set_furniture(
         &mut self,
         key: ChannelKey,
-        furniture: impl IntoIterator<Item = (i64, Piece)>,
+        furniture: impl IntoIterator<Item = (i64, u32)>,
     ) {
         if let Some(ch) = self.channels.get_mut(&key) {
             ch.furniture = furniture.into_iter().collect();
@@ -674,21 +655,13 @@ impl World {
     }
 
     /// The owner put a piece of their furniture down in their plaza channel (or took it up).
-    pub fn put_furniture(&mut self, key: ChannelKey, id: i64, piece: Option<Piece>) {
+    pub fn put_furniture(&mut self, key: ChannelKey, id: i64, item: Option<u32>) {
         if let Some(ch) = self.channels.get_mut(&key) {
-            match piece {
-                Some(piece) => ch.furniture.insert(id, piece),
+            match item {
+                Some(item) => ch.furniture.insert(id, item),
                 None => ch.furniture.remove(&id),
             };
         }
-    }
-
-    /// The furniture that stands in the plaza a player is in, its owner's and visitors'.
-    pub fn pieces_beside(&self, player_id: u32) -> impl Iterator<Item = Piece> + '_ {
-        (self.channel_of(player_id).into_iter()).flat_map(|ch| {
-            let lent = ch.lent.values().map(|(_, piece)| Piece::from(piece));
-            ch.furniture.values().copied().chain(lent)
-        })
     }
 
     fn channel_of(&self, player_id: u32) -> Option<&Channel> {
@@ -921,7 +894,7 @@ impl World {
         self.channel_of(player_id)?
             .furniture
             .get(&instance)
-            .map(|piece| piece.item)
+            .copied()
     }
 
     /// The seat a player sits on in their channel.

@@ -1,5 +1,5 @@
 //! The Game Hall (gamedata::game_hall): a party gathers at its leader's beacon in a plaza and
-//! plays a minigame together there (balloons, platform parkour, a collapsing floor).
+//! plays a minigame together there (balloons, platform parkour).
 //!
 //! Parties
 //!   The Game Hall opens with its unlock held (PlayerUnlock TeamGamePlayer, item 100000043):
@@ -69,15 +69,11 @@
 //!     TeamPlayPlatformFinishDelay later.
 //!     Balloons 0..n-1: DestroyObject{id} (with who), each balloon once; the results follow
 //!     the last.
-//!     A collapsing floor (collapse.rs): CollapseFailReq -> OK, and whoever is off the floor
-//!     during the play, said so or seen there, is out for good: CollapseFailNotice{player_id}
-//!     to the room; the results follow once one is left. Outside a game on one
-//!     MP_PLAYER_NOT_IN_ROOM.
 //!   The map's time limit ends a game anyway. MPPlayRoomSettlementNotice to each player still in
-//!     the room: rank{star, finish times, balloons or seconds per player}, gameplayId, rewards and
+//!     the room: rank{star, finish times or balloons per player}, gameplayId, rewards and
 //!     extraRewards (Game Points), total_consume_time; then its PackNotice. Stars: the map's
-//!     thresholds, of balloons burst, of the percent of players who finished or of the percent
-//!     of a collapsing floor's time everyone lasted. Game Points: 50 a star, at most GameCredits_WeekMax a week; the day's first game adds
+//!     thresholds, of balloons burst or of the percent of players who finished. Game Points: 50
+//!     a star, at most GameCredits_WeekMax a week; the day's first game adds
 //!     GameCredits_DayBonus.
 //!   MPPlayRoomExitReq -> {team_id}: leaving the game leaves its party, forfeits the results and
 //!     keeps the player out of parties until the game ends (MP_TEAM_GAME_STARTED); going offline
@@ -94,14 +90,13 @@
 //! use the code whose client text says so (MsgCodeTips). A party name with control characters
 //! is MP_TEAM_NAME_INVALID, as player names are ILLEGAL_CHAR; one with a listed word BAD_WORD.
 
-pub mod collapse;
 mod party;
 mod play;
 pub mod room;
 
 use party::{Beacon, Member, Party};
 pub use party::{Lock, Parties};
-pub use play::{collapse_fail, due, moved, reward_info, room_event, room_exit, room_ready, start};
+pub use play::{due, reward_info, room_event, room_exit, room_ready, start};
 
 use super::{Ctx, HandlerResult, Refused, friend, friendship, refuse, words, world};
 use crate::ensure;

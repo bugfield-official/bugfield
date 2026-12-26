@@ -7,12 +7,10 @@ use super::{
     not_in_party, party_of, party_of_mut, refuse, sub_mode, tell, tell_party,
 };
 use crate::game::periods::{Period, PeriodCount};
-use crate::game::watch_step::{self, Round};
 use crate::game::{Game, game_coins, inventory};
 use crate::log::{unix_ms, unix_now};
 use crate::proto::Status;
 use crate::proto::pb::{self, MpPlayRoomEventType as Ev};
-use crate::store::Vec3;
 use crate::{ensure, log};
 
 /// Game Points per star the team earned.
@@ -83,11 +81,9 @@ pub fn start(ctx: &mut Ctx, _req: pb::MpGameStartReq) -> HandlerResult {
         inventory::flush(ctx); // The coin's PackNotice goes before the reply
     }
     let free = room::maps_left(&sub.maps, &maps_beside(ctx, team_id));
-    let free = room::clearest(free, |map| furniture_near(ctx, map));
     let gameplay_id = free[rand::random_range(0..free.len())];
     let map = (ctx.data().game_hall.map(gameplay_id).cloned()).expect("checked at load");
-    let mut room = Room::new(map, sub.play_mode, players, unix_ms());
-    room.started_by = me;
+    let room = Room::new(map, sub.play_mode, players, unix_ms());
     let enter = pb::MpRoomEnterNotice {
         status: Status::Ok as i32,
         room_info: Some(room.info()),
@@ -128,13 +124,6 @@ fn maps_beside(ctx: &Ctx, team_id: u32) -> Vec<u32> {
         .filter(|p| p.ids().iter().any(|&m| ctx.world.location(m) == here))
         .filter_map(|p| p.room.as_ref().map(|r| r.map.gameplay_id))
         .collect()
-}
-
-/// How many pieces of furniture in this plaza may be in the way of a map's floor.
-fn furniture_near(ctx: &Ctx, map: u32) -> usize {
-    let floor = ctx.data().game_hall.map(map).and_then(|m| m.floor);
-    let pieces = ctx.world.pieces_beside(ctx.player.id());
-    floor.map_or(0, |f| pieces.filter(|p| f.is_near(p.at)).count())
 }
 
 /// Whether the leader holds what starting costs (the call-in checks it: "Not enough {0} ({1}
@@ -253,48 +242,6 @@ pub fn room_event(ctx: &mut Ctx, req: pb::MpPlayRoomEventReq) -> HandlerResult {
     Ok(())
 }
 
-/// CollapseFailReq: the player fell off the collapsing floor.
-pub fn collapse_fail(ctx: &mut Ctx, _req: pb::CollapseFailReq) -> HandlerResult {
-    let me = ctx.player.id();
-    if ctx.world.halls.of(me).is_none() {
-        return not_in_party::<pb::CollapseFailReq>(ctx);
-    }
-    let on_floor = |id: &u32| (party_of(ctx, *id).room.as_ref()).is_some_and(Room::collapsing);
-    let Some(team_id) = in_room(ctx).filter(on_floor) else {
-        return refuse(Status::MpPlayerNotInRoom, "on no collapsing floor");
-    };
-    ctx.reply(&pb::CollapseFailRsp {
-        status: Status::Ok as i32,
-    });
-    if room_mut(ctx, team_id).fell(me, unix_ms()) {
-        tell_out(ctx, team_id, me);
-    }
-    Ok(())
-}
-
-/// The player is at `at`: off a collapsing floor they are out.
-pub fn moved(ctx: &mut Ctx, at: Vec3) {
-    let me = ctx.player.id();
-    if let Some(team_id) = in_room(ctx)
-        && room_mut(ctx, team_id).seen(me, at, unix_ms())
-    {
-        tell_out(ctx, team_id, me);
-    }
-}
-
-/// CollapseFailNotice to the room: the player is out.
-fn tell_out(ctx: &mut Ctx, team_id: u32, player: u32) {
-    let players = room_mut(ctx, team_id).players.clone();
-    tell(ctx, players, &out_notice(player));
-}
-
-fn out_notice(player: u32) -> pb::CollapseFailNotice {
-    pb::CollapseFailNotice {
-        status: Status::Ok as i32,
-        player_id: player.into(),
-    }
-}
-
 /// MPPlayRoomExitReq: leaving the game (and its party) before the end forfeits the rewards and
 /// keeps the player out of parties until the game ends. After the results it is only answered.
 pub fn room_exit(ctx: &mut Ctx, _req: pb::MpPlayRoomExitReq) -> HandlerResult {
@@ -349,7 +296,7 @@ pub(super) fn leave_game(ctx: &mut Ctx, team_id: u32, offline: bool) {
     room.ready.remove(&me);
     let events = match &mut room.course {
         Course::Platforms(p) => p.left(me, now),
-        Course::Balloons(_) | Course::Collapse(_) => vec![],
+        Course::Balloons(_) => vec![],
     };
     if let Some(started) = room
         .started_ms()
@@ -394,13 +341,11 @@ pub(super) fn leave_game(ctx: &mut Ctx, team_id: u32, offline: bool) {
 }
 
 /// Handles the rooms whose clock brought something due: GameReady after the wait for players,
-/// GameStart after the countdown, platforms going, players standing beside a collapsing floor as
-/// the play begins, the time limit, the results.
+/// GameStart after the countdown, platforms going, the time limit, the results.
 pub fn due(game: &mut Game) {
     let now = unix_ms();
     let data = game.shared.data.clone();
     for team_id in game.world.halls.playing() {
-        beside_the_floor(game, team_id, now);
         let room = game.world.halls.room_mut(team_id);
         let (events, settle) = room.tick(&data.game_hall, now);
         if !events.is_empty() {
@@ -411,25 +356,6 @@ pub fn due(game: &mut Game) {
         }
         if settle {
             results(game, team_id, now);
-        }
-    }
-}
-
-/// Puts out who is off a collapsing floor without having moved (`moved` sees the others).
-fn beside_the_floor(game: &mut Game, team_id: u32, now: i64) {
-    let room = game.world.halls.room_mut(team_id);
-    if !room.collapsing() {
-        return;
-    }
-    let players = room.players.clone();
-    for &player in &players {
-        let Some(at) = game.world.member(player).and_then(|m| m.pos) else {
-            continue;
-        };
-        if game.world.halls.room_mut(team_id).seen(player, at, now) {
-            for &id in &players {
-                game.world.tell(id, &out_notice(player));
-            }
         }
     }
 }
@@ -450,14 +376,6 @@ fn results(game: &mut Game, team_id: u32, now: i64) {
     };
     let rank = room.rank();
     let stars = rank.star;
-    let round = room.falls().map(|(fell, ended)| Round {
-        map: room.map.gameplay_id,
-        stars: stars as u32,
-        leader: room.started_by,
-        players: room.players.clone(),
-        fell: fell.clone(),
-        ended,
-    });
     for &player in &room.players {
         let Some(sid) = game.session_of(player) else {
             continue;
@@ -465,9 +383,6 @@ fn results(game: &mut Game, team_id: u32, now: i64) {
         game.with_ctx(sid, None, |ctx| {
             ctx.request = "MPPlayRoomSettlement";
             let (rewards, extra_rewards) = pay(ctx, stars);
-            if let Some(r) = &round {
-                watch_step::round(ctx, r);
-            }
             ctx.notify(&pb::MpPlayRoomSettlementNotice {
                 status: Status::Ok as i32,
                 rank: Some(rank.clone()),

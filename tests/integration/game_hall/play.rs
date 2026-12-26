@@ -15,7 +15,7 @@ const COIN: u32 = 117;
 const POINTS: u32 = 121;
 
 /// Puts players 0..size of the hall in a party of `mode` led by player 0, called in and confirmed.
-pub async fn call_in(h: &mut Hall, size: usize, mode: (u32, u32)) {
+async fn call_in(h: &mut Hall, size: usize, mode: (u32, u32)) {
     h.create(0, mode).await;
     for i in 1..size {
         h.join(i, 0).await;
@@ -35,14 +35,14 @@ pub async fn call_in(h: &mut Hall, size: usize, mode: (u32, u32)) {
 }
 
 /// Everyone of `names` in player 0's plaza, in a party ready to start.
-pub async fn ready_to_start(names: &[&str], mode: (u32, u32)) -> Hall {
+async fn ready_to_start(names: &[&str], mode: (u32, u32)) -> Hall {
     let mut h = hall(names, true).await;
     call_in(&mut h, names.len(), mode).await;
     h
 }
 
 /// The leader starts the game; returns each player's MPRoomEnterNotice.
-pub async fn started(h: &mut Hall) -> Vec<pb::MpRoomEnterNotice> {
+async fn started(h: &mut Hall) -> Vec<pb::MpRoomEnterNotice> {
     let got = h.act(0, &pb::MpGameStartReq::default()).await;
     assert_eq!(reply::<pb::MpGameStartRsp>(&got).status, Status::Ok as i32);
     let mut heard = h.heard().await;
@@ -54,7 +54,7 @@ pub async fn started(h: &mut Hall) -> Vec<pb::MpRoomEnterNotice> {
 
 /// Every player in the room loads, through the countdown and into the game; returns its start
 /// time.
-pub async fn playing(h: &mut Hall, room: &[usize]) -> i64 {
+async fn playing(h: &mut Hall, room: &[usize]) -> i64 {
     for &i in room {
         h.act(i, &pb::MpPlayRoomReadyReq { ready: true }).await;
     }
@@ -129,7 +129,7 @@ fn map_of(enter: &pb::MpRoomEnterNotice) -> Map {
 }
 
 /// (item, amount) of reward details.
-pub fn amounts(d: &[pb::ItemDetail]) -> Vec<(u32, i64)> {
+fn amounts(d: &[pb::ItemDetail]) -> Vec<(u32, i64)> {
     (d.iter())
         .filter_map(|d| d.main_item.as_ref())
         .map(|m| match &m.item {
@@ -442,6 +442,63 @@ async fn a_balloon_game_ends_with_the_last_balloon() {
         assert_eq!(s.gameplay_id, map.gameplay_id);
         assert_eq!(amounts(&s.rewards), [(POINTS, 150)]);
         assert!(s.total_consume_time > 0);
+    }
+}
+
+/// Two parties in one plaza at the same time: each on a map of its own, and neither hears of the
+/// other's start, balloons or results.
+#[tokio::test]
+async fn two_parties_play_beside_each_other() {
+    let names = ["leader", "b", "c", "second", "e", "f"];
+    let mut h = hall(&names, true).await;
+    let mut maps = vec![];
+    for leader in [0, 3] {
+        h.create(leader, BALLOONS).await;
+        for i in [leader + 1, leader + 2] {
+            h.join(i, leader).await;
+        }
+        h.placed(leader, 100).await;
+        let r = h.beacon(leader, pb::MpBeaconAction::CallIn, None).await;
+        assert_eq!(r.status, Status::Ok as i32);
+        for i in [leader + 1, leader + 2] {
+            h.ready(i, leader).await;
+        }
+        h.quiet().await;
+        h.confirm(leader, true).await;
+        h.quiet().await;
+        let got = h.act(leader, &pb::MpGameStartReq::default()).await;
+        assert_eq!(reply::<pb::MpGameStartRsp>(&got).status, Status::Ok as i32);
+        let mut heard = h.heard().await;
+        heard[leader].splice(0..0, got);
+        for (i, got) in heard.iter().enumerate() {
+            let enter: Vec<pb::MpRoomEnterNotice> = notices(got);
+            let own = (leader..leader + 3).contains(&i);
+            assert_eq!(enter.len(), usize::from(own), "player {i}");
+            if i == leader {
+                maps.push(map_of(&enter[0]));
+            }
+        }
+    }
+    assert_ne!(maps[0].gameplay_id, maps[1].gameplay_id, "a map for each");
+    playing(&mut h, &[0, 1, 2]).await;
+    playing(&mut h, &[3, 4, 5]).await;
+    let burst = |id| ev(Ev::MpPlayRoomEventDestroyObject, id);
+    let results = |got: &[Frame]| notices::<pb::MpPlayRoomSettlementNotice>(got).len();
+    for (party, map) in [0, 3].into_iter().zip(&maps) {
+        let own = |i: usize| (party..party + 3).contains(&i);
+        let heard = moves(&mut h, party, vec![burst(0)]).await;
+        for (i, got) in heard.iter().enumerate() {
+            assert_eq!(events(got).len(), usize::from(own(i)), "player {i}");
+        }
+        let rest = (1..map.pieces as i32).map(burst).collect();
+        let mut heard = moves(&mut h, party, rest).await;
+        tokio::time::sleep(Duration::from_millis(800)).await;
+        for (got, more) in heard.iter_mut().zip(h.heard().await) {
+            got.extend(more);
+        }
+        for (i, got) in heard.iter().enumerate() {
+            assert_eq!(results(got), usize::from(own(i)), "player {i}");
+        }
     }
 }
 

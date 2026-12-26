@@ -2,22 +2,16 @@
 //! and the requests as the client shapes them.
 
 mod coins;
-mod collapse;
 mod parties;
 mod play;
-mod watch_step;
 
-use std::sync::Arc;
 use std::time::Duration;
 
-use bugfield::gamedata::GameData;
 use bugfield::proto::{MsgId, Status, pb};
+
 use bugfield::store::{Db, PlayerRow};
 
-use crate::common::{
-    CHAR, Client, Frame, TestServer, game_data, give, login, moving, server_on_data, settings,
-    shared_data,
-};
+use crate::common::{CHAR, Client, Frame, TestServer, game_data, give, login, moving, server_with};
 
 const BALLOONS: (u32, u32) = (1001, 100_101);
 const PARKOUR: (u32, u32) = (1002, 100_201);
@@ -62,24 +56,14 @@ async fn hall(names: &[&str], together: bool) -> Hall {
     hall_with(names, together, |_, _| {}).await
 }
 
-/// A hall whose database `prepare` fills further before the server starts.
+/// A hall whose database `prepare` fills further before the server starts. Everyone holds the
+/// Game Hall's unlock.
 async fn hall_with(
     names: &[&str],
     together: bool,
     prepare: impl FnOnce(&Db, &[PlayerRow]),
 ) -> Hall {
-    hall_on(shared_data(), names, together, prepare).await
-}
-
-/// The same on this game data. Everyone holds the Game Hall's unlock.
-async fn hall_on(
-    data: Arc<GameData>,
-    names: &[&str],
-    together: bool,
-    prepare: impl FnOnce(&Db, &[PlayerRow]),
-) -> Hall {
-    let db = Db::open_in_memory().unwrap();
-    let (srv, players) = server_on_data(db, names, settings(), data, |db, rows| {
+    let (srv, players) = server_with(names, |db, rows| {
         for r in rows {
             give(db, r.player_id, hall_unlock(), 1);
         }

@@ -4,7 +4,7 @@
 use bugfield::game::game_hall::room::{
     Balloons, COUNTDOWN_MS, Course, Phase, Platforms, Room, Shown,
 };
-use bugfield::gamedata::game_hall::{BALLOONS, Floor, Map, PLATFORMS};
+use bugfield::gamedata::game_hall::{BALLOONS, Map, PLATFORMS};
 use bugfield::proto::pb::{self, MpPlayRoomEventType as Ev};
 
 use crate::common::game_data;
@@ -15,7 +15,6 @@ fn map(pieces: u32, stars: &[u32], time_limit_s: i64) -> Map {
         time_limit_s,
         stars: stars.to_vec(),
         pieces,
-        floor: None,
     }
 }
 
@@ -402,36 +401,37 @@ fn a_party_gets_a_map_nobody_plays_on_beside_it() {
     assert_eq!(maps_left(&maps, &[1, 2, 3]), maps, "all taken: any again");
 }
 
+/// The clients' clock counts down from what GameReady says: in every game of the hall.
 #[test]
-fn a_party_gets_a_map_with_nothing_in_its_way() {
-    use bugfield::game::game_hall::room::clearest;
-    let pieces = |of: [usize; 4]| move |map: u32| of[map as usize];
-    let maps = || vec![1, 2, 3];
-    assert_eq!(clearest(maps(), pieces([9, 0, 0, 0])), [1, 2, 3]);
-    assert_eq!(clearest(maps(), pieces([9, 0, 5, 0])), [1, 3]);
-    assert_eq!(clearest(maps(), pieces([0, 4, 2, 2])), [2, 3], "the least");
-    assert!(clearest(vec![], pieces([0; 4])).is_empty());
+fn the_ready_event_says_how_long_every_map_lasts() {
+    let hall = &game_data().game_hall;
+    let mut seen = 0;
+    for (mode, sub_mode) in [(1001, 100_101), (1002, 100_201)] {
+        let sub = hall.sub_mode(mode, sub_mode).unwrap();
+        for id in &sub.maps {
+            let map = hall.map(*id).unwrap();
+            let mut r = Room::new(map.clone(), sub.play_mode, vec![1, 2, 3], 0);
+            r.ready = r.players.iter().copied().collect();
+            let (events, _) = r.tick(hall, 0);
+            assert_eq!(
+                (events.len(), events[0].time),
+                (1, map.time_limit_s),
+                "{id}"
+            );
+            assert!(events[0].time >= 60, "{id}");
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 20, "ten maps each");
 }
 
-/// Furniture counts from 3 m beside the floor's reach, 6 m below it (a tall piece) and 11 m above.
+/// The game hall's other games are in the tables, but no mode offers them.
 #[test]
-fn furniture_is_near_a_floor() {
-    let floor = Floor {
-        x: 1_000,
-        z: -2_000,
-        lowest: 840,
-        reach: 1_200,
-    };
-    for (at, near) in [
-        ((1_000, 1_000, -2_000), true),
-        ((2_500, 840, -500), true),
-        ((2_501, 840, -2_000), false),
-        ((1_000, 840, -3_501), false),
-        ((1_000, 240, -2_000), true),
-        ((1_000, 239, -2_000), false),
-        ((1_000, 1_940, -2_000), true),
-        ((1_000, 1_941, -2_000), false),
-    ] {
-        assert_eq!(floor.is_near(at), near, "{at:?}");
+fn only_platforms_and_balloons_are_offered() {
+    let hall = &game_data().game_hall;
+    assert!(hall.sub_mode(1001, 100_101).is_some());
+    assert!(hall.sub_mode(1002, 100_201).is_some());
+    for n in 3..=6 {
+        assert!(hall.sub_mode(1000 + n, 100_001 + n * 100).is_none(), "{n}");
     }
 }

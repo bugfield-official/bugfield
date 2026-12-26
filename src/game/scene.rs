@@ -385,7 +385,7 @@ pub fn scene_data_notice(
         ctx.world.set_placed(key, seats);
         let furniture = (data.scene_garden_data.iter())
             .flat_map(|g| g.garden_furniture_info_map.values())
-            .map(|f| (f.furniture_id, f.into()));
+            .map(|f| (f.furniture_id, f.furniture_item_id));
         ctx.world.set_furniture(key, furniture);
         furniture::show(ctx, key, data.scene_garden_data.get_or_insert_default());
     }
@@ -539,10 +539,6 @@ pub fn record(ctx: &mut Ctx, req: pb::PlayerSceneRecordReq, body: &[u8]) {
     }
     if let Some(records) = super::world::sync::records(body) {
         ctx.world.record(ctx.player.id(), &records, at);
-    }
-    if let Some((p, _)) = at {
-        super::game_hall::moved(ctx, p);
-        super::watch_step::moved(ctx, p);
     }
 }
 
