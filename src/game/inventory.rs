@@ -473,6 +473,9 @@ pub fn spend_runs(ctx: &mut Ctx, costs: &[(u32, i64)], runs: u32) -> HandlerResu
     if costs.iter().any(|c| c.0 == super::stamina::ENERGY) {
         super::stamina::refill_energy(ctx)?; // A player online across the reset
     }
+    if costs.iter().any(|c| c.0 == super::stamina::VITALITY) {
+        super::stamina::recover(ctx); // What has come, and at the cap its clock starts here
+    }
     let costs = merged(costs)?;
     for &(item_id, n) in &costs {
         let (_, way) = way(ctx.data(), item_id)?;

@@ -221,6 +221,7 @@ async fn what_gaps_refuse() {
     let (srv, players) = server_with(&names, |db, p| {
         ready(db, &p[..4]);
         give(db, p[5].player_id, UNLOCK, 1);
+        give(db, p[5].player_id, STAMINA, 1);
         for friend in &p[1..3] {
             befriend(db, p[0].player_id, friend.player_id, 0);
         }

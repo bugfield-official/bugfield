@@ -102,6 +102,8 @@ pub struct Session {
     pub study_due: Option<i64>,
     /// When the player's next buff ends, unix s (game::buffs).
     pub buff_due: Option<i64>,
+    /// When the player's next vitality recovers, unix s (game::stamina).
+    pub vitality_due: Option<i64>,
     /// The field flags the client was told are open (game::quests).
     pub flags: std::collections::BTreeSet<crate::gamedata::quests::Flag>,
     /// Main data was sent: the client has its state (later pushes, such as game::wishing's
@@ -155,6 +157,7 @@ impl Session {
             fallen: Default::default(),
             study_due: None,
             buff_due: None,
+            vitality_due: None,
             flags: Default::default(),
             main_data_sent: false,
             closing: None,

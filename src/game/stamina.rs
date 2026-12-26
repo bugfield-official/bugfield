@@ -4,7 +4,10 @@
 //! 600-800), not by GlobalConfig's Player_{Vitality,Energy}_Max_Count (100 / 600). Potions and
 //! buying may take either above its cap, and a player above it keeps what they have.
 //!
-//! Vitality recovers 1 every Player_Recover_Vitality_Second (600 s) while below its cap.
+//! A new player has their level's cap of vitality (the first login, vitality_at still 0). Below
+//! the cap 1 recovers every Player_Recover_Vitality_Second (600 s): what came while away is in
+//! the bag at login, and online each one is told in the second it comes, as two PackNotices, the
+//! one recovered and then the new total (`recover_due`). The clock starts when vitality is spent.
 //! Energy fully recovers once a game day (the game's text: "Each craft consumes Energy (Energy
 //! fully recovers daily at 20:00 UTC)", and the same for fishing): raised to its cap the first
 //! time it is looked at or spent that day (main data, PlayerEnergyInfoReq, a fishing cast, any
@@ -19,17 +22,20 @@
 //!   PlayerEnergyInfoReq  -> {energyBuyNum, energyItem: the energy held}
 //!   PlayerEnergyBuyReq   -> {energyBuyNum, items}; EnergyBuyTimesLimit likewise
 //!
-//! Counters: vitality_at (last recovery tick, unix s), vitality_day / vitality_buys,
+//! Counters: vitality_at (last recovery tick, unix s; 0: never logged in), vitality_day /
+//! vitality_buys,
 //! energy_day / energy_buys, energy_refilled (the start of the day energy was last refilled).
 
 use super::periods::{Period, PeriodCount};
-use super::{Ctx, HandlerResult, inventory, quests, refuse};
+use super::{Ctx, Game, HandlerResult, inventory, quests, refuse};
 use crate::ensure;
 use crate::log::unix_now;
 use crate::proto::{Status, pb};
 
 pub const VITALITY: u32 = 10;
 pub const ENERGY: u32 = 11;
+/// Counter: the last recovery tick of vitality.
+const RECOVERED_AT: &str = "vitality_at";
 /// Counter: the start of the game day energy was last refilled.
 const ENERGY_REFILLED: &str = "energy_refilled";
 /// Today's buys of each.
@@ -53,29 +59,54 @@ fn global(ctx: &Ctx, key: &str, or: i64) -> i64 {
     ctx.data().items.global_number(key).unwrap_or(or)
 }
 
-/// Add the vitality recovered since the last tick. Returns what was added, for a reply.
+/// Add the vitality recovered since the last tick, for a new player all of it. Returns what was
+/// added, for a reply.
 pub fn recover(ctx: &mut Ctx) -> Vec<pb::ItemDetail> {
     let now = unix_now();
     let every = global(ctx, "Player_Recover_Vitality_Second", 600).max(1);
-    let max = caps(ctx).0;
-    let have = ctx.player.count(VITALITY);
-    let at = ctx.player.counter("vitality_at");
-    if at == 0 || have >= max {
-        ctx.player.set_counter("vitality_at", now, &mut ctx.uow);
-        return vec![];
-    }
-    let ticks = (now - at) / every;
-    if ticks == 0 {
-        return vec![];
-    }
-    let gain = ticks.min(max - have);
-    let next = if have + gain >= max {
-        now
+    let short = caps(ctx).0 - ctx.player.count(VITALITY);
+    let last = ctx.player.counter(RECOVERED_AT);
+    let ticks = if last == 0 {
+        short
     } else {
-        at + ticks * every
+        (now - last) / every
     };
-    ctx.player.set_counter("vitality_at", next, &mut ctx.uow);
+    let gain = ticks.min(short).max(0);
+    let at = if gain >= short {
+        now // At the cap: the clock starts when some is spent.
+    } else {
+        last + ticks.max(0) * every
+    };
+    if at != last {
+        ctx.player.set_counter(RECOVERED_AT, at, &mut ctx.uow);
+    }
+    ctx.session.vitality_due = Some(at + every);
+    if gain == 0 {
+        return vec![];
+    }
     inventory::grant(ctx, &[(VITALITY, gain)]).unwrap_or_default()
+}
+
+/// Each round: the players online whose next vitality has come, told as the game tells it.
+pub fn recover_due(game: &mut Game) {
+    let now = unix_now();
+    let due: Vec<_> = (game.sessions.iter())
+        .filter(|(_, s)| s.vitality_due.is_some_and(|at| at <= now))
+        .map(|(id, _)| *id)
+        .collect();
+    for sid in due {
+        game.with_ctx(sid, None, |ctx| {
+            ctx.request = "VitalityRecovery";
+            let items = recover(ctx);
+            if !items.is_empty() {
+                ctx.notify(&pb::PackNotice {
+                    status: Status::Ok as i32,
+                    items,
+                    ..Default::default()
+                });
+            }
+        });
+    }
 }
 
 /// Energy back to full, once a game day (a player above the cap keeps theirs).

@@ -458,6 +458,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     actions::owed(ctx); // Stickers whose items came before getting one unlocked it
     super::world_level::owed(ctx); // The world-level goals as they stand, untold
     super::stamina::refill_energy(ctx)?; // The game: energy fully recovers daily
+    super::stamina::recover(ctx); // And the vitality that came while away
     super::game_coins::refill(ctx); // Game Coins back at login, on a 3 h clock
     super::wishing::new_day(ctx); // The day's wishing tasks, in main data and its QuestNotice
     super::side_jobs::new_day(ctx); // The day's Side Jobs, likewise

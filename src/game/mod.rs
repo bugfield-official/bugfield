@@ -473,6 +473,7 @@ impl Game {
         fishing::finish_due(self);
         life::finish_due(self);
         buffs::end_due(self);
+        stamina::recover_due(self);
         game_hall::due(self);
         watch_step::due(self);
         if self.rounds.is_multiple_of(mail_rounds) {

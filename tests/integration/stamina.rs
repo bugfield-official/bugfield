@@ -31,7 +31,8 @@ async fn vitality_recovers_and_is_bought_until_full() {
             .unwrap(); // 3 recoveries due
     })
     .await;
-    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&frames, 10), 23, "what came while away is in the bag");
 
     c.send(&pb::PlayerVitalityReq {}).await;
     let r = next_named(&mut c, "PlayerVitalityRsp")
@@ -39,7 +40,7 @@ async fn vitality_recovers_and_is_bought_until_full() {
         .msg::<pb::PlayerVitalityRsp>();
     assert_eq!(
         (r.status, r.vitality_buy_num, total(&r.items, 10)),
-        (Status::Ok as i32, 0, 3)
+        (Status::Ok as i32, 0, 0)
     );
 
     // 23 -> 83 -> 143: then it is at or above the level 1 cap (120), full.
@@ -98,16 +99,6 @@ async fn energy(c: &mut Client) -> i64 {
         .await
         .msg::<pb::PlayerEnergyInfoRsp>();
     total(&[r.energy_item.unwrap()], 11)
-}
-
-/// What a PlayerVitalityReq recovered.
-async fn recovered(c: &mut Client) -> i64 {
-    c.send(&pb::PlayerVitalityReq {}).await;
-    let r = next_named(c, "PlayerVitalityRsp")
-        .await
-        .msg::<pb::PlayerVitalityRsp>();
-    assert_eq!(r.status, Status::Ok as i32);
-    total(&r.items, 10)
 }
 
 /// The start of today's and yesterday's game day.
@@ -210,11 +201,87 @@ async fn vitality_recovers_one_per_ten_minutes_up_to_the_levels_cap() {
         ("not yet ten minutes", 1, 50, ago(590), 0),
         ("from zero", 1, 0, ago(1_200), 2),
     ];
-    each_case(10, &cases, |mut c| async move { recovered(&mut c).await }).await;
+    let setup = cases.to_vec();
+    let (srv, players) = server_with(&cases.map(|c| c.0), move |db, rows| {
+        for (row, &(_, level, had, counter, _)) in rows.iter().zip(&setup) {
+            db.set_level_exp(row.player_id, level, 0).unwrap();
+            if had > 0 {
+                give(db, row.player_id, 10, had);
+            }
+            if let Some((name, value)) = counter {
+                db.put_counter(row.player_id, name, value).unwrap();
+            }
+        }
+    })
+    .await;
+    for ((row, token), case) in players.iter().zip(&cases) {
+        let (_c, frames) = login(srv.gate, row, token).await;
+        assert_eq!(held(&frames, 10) - case.2, case.4, "{}", case.0);
+    }
 }
 
-/// Levelling up raises the cap at once: a level 19 player at 120 recovers toward 130 once
-/// EXP (here by mail) makes them level 20; one left at 19 recovers nothing.
+/// A new player starts with their level's cap of vitality, as new players of the game do.
+#[tokio::test]
+async fn a_new_player_has_the_caps_vitality_and_no_second_time() {
+    let (srv, players) = server_with(&["new"], |_, _| ()).await;
+    let (row, token) = &players[0];
+    for time in ["first login", "again"] {
+        let (_c, frames) = login(srv.gate, row, token).await;
+        assert_eq!(held(&frames, 10), 120, "{time}");
+    }
+}
+
+/// Online, a point is told when it comes, without being asked for: first the point, then the
+/// total, as the game does.
+#[tokio::test]
+async fn vitality_that_comes_online_is_told_at_once() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        give(db, rows[0].player_id, 10, 31);
+        db.put_counter(rows[0].player_id, "vitality_at", unix_now() - 597)
+            .unwrap();
+    })
+    .await;
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(held(&frames, 10), 31, "not yet");
+    for want in [1, 32] {
+        let told: pb::PackNotice = next_named(&mut c, "PackNotice").await.msg();
+        assert_eq!(told.items.len(), 1);
+        assert_eq!(total(&told.items, 10), want);
+    }
+}
+
+/// At the cap the clock stands: time spent there is not paid once vitality is spent.
+#[tokio::test]
+async fn the_clock_starts_when_vitality_is_spent() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        give(db, rows[0].player_id, 10, 120);
+        db.put_counter(rows[0].player_id, "vitality_at", unix_now() - 60_000)
+            .unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    c.send(&pb::ItemSweepReq {
+        item_id: 190,
+        count: 30,
+        is_sweep: true,
+    })
+    .await;
+    let r: pb::ItemSweepRsp = next_named(&mut c, "ItemSweepRsp").await.msg();
+    assert_eq!(r.status, Status::Ok as i32);
+    c.send(&pb::PlayerVitalityReq {}).await;
+    let r: pb::PlayerVitalityRsp = next_named(&mut c, "PlayerVitalityRsp").await.msg();
+    assert_eq!(total(&r.items, 10), 0);
+}
+
+/// The answer to buying vitality.
+async fn buys(c: &mut Client) -> Status {
+    c.send(&pb::PlayerVitalityBuyReq {}).await;
+    let r: pb::PlayerVitalityBuyRsp = next_named(c, "PlayerVitalityBuyRsp").await.msg();
+    Status::try_from(r.status).unwrap()
+}
+
+/// Levelling up raises the cap at once: a level 19 player at 120 is below it and can buy once
+/// EXP (here by mail) makes them level 20; one left at 19 is full.
 #[tokio::test]
 async fn a_level_up_raises_the_vitality_cap() {
     let need = game_data().items.exp_to_next(19).unwrap();
@@ -222,8 +289,7 @@ async fn a_level_up_raises_the_vitality_cap() {
         for r in rows {
             db.set_level_exp(r.player_id, 19, 0).unwrap();
             give(db, r.player_id, 10, 120);
-            db.put_counter(r.player_id, "vitality_at", unix_now() - 60_000)
-                .unwrap();
+            give(db, r.player_id, 102, 1000);
         }
     })
     .await;
@@ -255,16 +321,20 @@ async fn a_level_up_raises_the_vitality_cap() {
         .await
         .msg::<pb::OperateMailsRsp>();
     assert_eq!(r.claim_result.len(), 1);
-    assert_eq!(recovered(&mut up).await, 10, "level 20: up to 130");
+    assert_eq!(buys(&mut up).await, Status::Ok, "level 20: up to 130");
 
     let (mut stays, _) = login(srv.gate, &players[1].0, &players[1].1).await;
-    assert_eq!(recovered(&mut stays).await, 0, "level 19: 120 is the cap");
+    assert_eq!(
+        buys(&mut stays).await,
+        Status::VitalityFull,
+        "level 19: 120"
+    );
 }
 
 /// Buying is refused at or above the level's cap (VITALITY_FULL), allowed one below.
 #[tokio::test]
 async fn vitality_is_bought_only_below_the_levels_cap() {
-    let fresh = Some(("vitality_at", 0));
+    let fresh = None;
     #[rustfmt::skip]
     let cases: [Case; 4] = [
         ("level 1, one below", 1, 119, fresh, Status::Ok as i64),
@@ -309,6 +379,7 @@ async fn vitality_is_bought_six_times_a_day() {
             db.put_counter(row.player_id, "vitality_buys", bought)
                 .unwrap();
             db.put_counter(row.player_id, "vitality_day", day).unwrap();
+            (db.put_counter(row.player_id, "vitality_at", unix_now())).unwrap();
         }
     })
     .await;

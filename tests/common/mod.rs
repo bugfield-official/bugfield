@@ -856,8 +856,12 @@ pub fn befriend(db: &Db, a: u32, b: u32, intimacy: u32) {
     }
 }
 
-/// Put `num` of a stackable item in a player's bag (in `server_with`'s prepare).
+/// Put `num` of a stackable item in a player's bag (in `server_with`'s prepare). Vitality runs
+/// from now on: a player whose clock never ran is new and gets all of it at login.
 pub fn give(db: &Db, player_id: u32, item_id: u32, num: i64) {
+    if item_id == bugfield::game::stamina::VITALITY {
+        (db.put_counter(player_id, "vitality_at", unix_now())).unwrap();
+    }
     let tag = game_data().items.tag(item_id).expect("a known item");
     let info = pb::ItemInfo {
         item_id,

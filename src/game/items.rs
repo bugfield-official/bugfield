@@ -32,7 +32,7 @@ use super::periods::{Period, PeriodCount};
 use super::stamina::{ENERGY, VITALITY};
 use super::{
     Ctx, HandlerResult, battle_pass, buffs, field_keys, friendship, inventory, month_card, quests,
-    refuse, rolls, stamina,
+    refuse, rolls,
 };
 use crate::ensure;
 use crate::gamedata::gift_bags::GiftBag;
@@ -215,7 +215,6 @@ pub fn quick_obtain(ctx: &mut Ctx, req: pb::ItemSweepReq) -> HandlerResult {
     let batches = i64::from(count / price.num);
     let mut gains = vec![(id, i64::from(count))];
     let cost = if req.is_sweep {
-        stamina::recover(ctx);
         let vitality = batches * i64::from(price.vitality);
         gains.push((PLAYER_EXP, vitality * EXP_PER_VITALITY));
         vec![(VITALITY, vitality)]
