@@ -32,7 +32,7 @@ use super::{
 };
 use crate::gamedata::GOLD;
 use crate::gamedata::challenges::{FIRST_CHEST_BOX, FIRST_REWARD, REPEAT_CHEST_BOX};
-use crate::gamedata::chests::{self as cfg, DROP_BOX};
+use crate::gamedata::chests::{self as cfg, DROP_BOX, Opener};
 use crate::gamedata::pets::Trait;
 use crate::log;
 use crate::log::unix_ms;
@@ -40,6 +40,8 @@ use crate::proto::Status;
 use crate::proto::pb::{self, TreasureBoxLocType, TreasureBoxState, TreasureBoxType};
 use prost::Message;
 
+/// Counter: the modules field chests gave the player since the last gold one.
+const SINCE_GOLD: &str = "chest_modules_since_gold";
 /// The first index of a dropped chest in a session.
 const FIRST_DROP_INDEX: u32 = 1000;
 
@@ -54,6 +56,8 @@ pub struct Drops {
 struct Drop {
     scene_id: u32,
     holds: Holds,
+    /// The chest drop rate as it dropped, in percent.
+    rate: u32,
     /// As shown, once opened.
     contents: Option<Vec<pb::ItemDetail>>,
 }
@@ -85,6 +89,7 @@ impl Holds {
 /// A won fight, a finished challenge or a won puzzle drops a chest; the reply carries it. A field
 /// drop, a challenge's or a puzzle's chest takes a chest point (game::fatigue).
 pub fn drop_chest(ctx: &mut Ctx, holds: Holds) -> Result<pb::DynamicTreasureBoxBaseData, Refused> {
+    let rate = fatigue::next_chest_rate(ctx)?;
     if matches!(
         holds,
         Holds::FieldDrop | Holds::FirstFinish | Holds::FieldGold
@@ -100,6 +105,7 @@ pub fn drop_chest(ctx: &mut Ctx, holds: Holds) -> Result<pb::DynamicTreasureBoxB
         Drop {
             scene_id,
             holds,
+            rate,
             contents: None,
         },
     );
@@ -120,7 +126,7 @@ pub fn take_dropped(ctx: &mut Ctx) -> Vec<Vec<pb::ItemDetail>> {
     for (index, d) in dropped {
         let items = match d.contents {
             Some(shown) => shown,
-            None => match roll_drop(ctx, d.holds, d.scene_id) {
+            None => match roll_drop(ctx, d.holds, d.scene_id, d.rate) {
                 Ok(rolled) => rolled,
                 Err(e) => {
                     log!(
@@ -166,8 +172,14 @@ fn scene_box(ctx: &Ctx, scene_id: u32, index: u32) -> Option<pb::TreasureBoxData
         .find(|b| b.index == index)
 }
 
-/// What an opening finds, as shown: its pools rolled, weapons and armor made whole.
-fn roll(ctx: &mut Ctx, box_id: u32, scene_id: u32) -> Result<Vec<pb::ItemDetail>, super::Refused> {
+/// What an opening finds at a chest drop rate (percent), as shown: its pools rolled, weapons and
+/// armor made whole.
+fn roll(
+    ctx: &mut Ctx,
+    box_id: u32,
+    scene_id: u32,
+    rate: u32,
+) -> Result<Vec<pb::ItemDetail>, super::Refused> {
     let items = &ctx.data().items;
     let pools = cfg::pools(items, box_id, scene_id);
     if pools.is_empty() {
@@ -176,22 +188,38 @@ fn roll(ctx: &mut Ctx, box_id: u32, scene_id: u32) -> Result<Vec<pb::ItemDetail>
     let (level, world) = (ctx.player.row.level, ctx.player.profile.world_level);
     let grantable = |id| inventory::grantable(ctx.data(), id);
     let allowed = |id| rolls::may_get(ctx.player, ctx.data(), id);
-    let open = |pool| match cfg::is_big(box_id) {
-        true => cfg::fixed(items, pool, level, world, grantable, &allowed),
-        false => cfg::roll(items, pool, level, world, grantable, &allowed),
-    };
-    let contents: Vec<(u32, i64)> = pools.into_iter().flat_map(open).collect();
+    let mut since_gold = ctx.player.counter(SINCE_GOLD) as u32;
+    let mut contents = vec![];
+    for pool in pools {
+        if cfg::is_big(box_id) {
+            contents.extend(cfg::fixed(items, pool, level, world, grantable, &allowed));
+            continue;
+        }
+        let opener = Opener {
+            level,
+            world_level: world,
+            rate,
+            since_gold,
+        };
+        let found = cfg::roll(items, pool, opener, grantable, &allowed);
+        contents.extend(found.items);
+        since_gold = found.since_gold;
+    }
+    if i64::from(since_gold) != ctx.player.counter(SINCE_GOLD) {
+        (ctx.player).set_counter(SINCE_GOLD, since_gold.into(), &mut ctx.uow);
+    }
     show(ctx, contents)
 }
 
-/// What a dropped chest's opening finds.
+/// What the opening of a chest dropped at this chest drop rate finds.
 fn roll_drop(
     ctx: &mut Ctx,
     holds: Holds,
     scene_id: u32,
+    rate: u32,
 ) -> Result<Vec<pb::ItemDetail>, super::Refused> {
     match holds {
-        Holds::FieldDrop => roll(ctx, DROP_BOX, scene_id),
+        Holds::FieldDrop => roll(ctx, DROP_BOX, scene_id, rate),
         Holds::Reward(pool) => reward(ctx, pool),
         Holds::FirstFinish => reward(ctx, FIRST_REWARD),
         Holds::FieldGold => {
@@ -259,11 +287,12 @@ pub fn open(ctx: &mut Ctx, req: pb::TreasureBoxOpenReq) -> HandlerResult {
         let Some(drop) = ctx.session.drops.chests.get(&index) else {
             return no_chest(format!("no dropped chest {index}"));
         };
-        let (scene_id, holds, held) = (drop.scene_id, drop.holds, drop.contents.clone());
+        let (scene_id, holds, rate) = (drop.scene_id, drop.holds, drop.rate);
+        let held = drop.contents.clone();
         let items = match held {
             Some(c) => c,
             None => {
-                let items = roll_drop(ctx, holds, scene_id)?;
+                let items = roll_drop(ctx, holds, scene_id, rate)?;
                 play_rewards::chest(ctx);
                 items
             }
@@ -284,7 +313,8 @@ pub fn open(ctx: &mut Ctx, req: pb::TreasureBoxOpenReq) -> HandlerResult {
             if !available(&b, now) {
                 return no_chest(format!("chest {index} is open"));
             }
-            let items = roll(ctx, b.box_id, scene_id)?;
+            let rate = fatigue::next_chest_rate(ctx)?;
+            let items = roll(ctx, b.box_id, scene_id, rate)?;
             first_open = true;
             let next = ctx
                 .data()
@@ -348,6 +378,7 @@ pub(super) fn left_behind(ctx: &mut Ctx, items: Vec<pb::ItemDetail>) {
         Drop {
             scene_id: ctx.player.row.scene_id,
             holds: Holds::FieldDrop,
+            rate: 100, // Rolled already
             contents: Some(items),
         },
     );

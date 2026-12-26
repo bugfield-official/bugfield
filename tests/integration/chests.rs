@@ -54,8 +54,8 @@ async fn a_field_chest_opens_once_and_its_contents_reach_the_bag() {
     assert_eq!(o.status, Status::Ok as i32);
     assert_eq!(ids(&o.items)[0], 101, "the currency first");
     assert!(
-        (1..=2).contains(&o.items.len()),
-        "and at most one more thing"
+        (1..=8).contains(&o.items.len()),
+        "and at most two modules, three materials, a weapon and drinks"
     );
     assert!(
         o.next_refresh_time > 0,
@@ -151,7 +151,7 @@ pub fn gear(d: &pb::ItemDetail) -> Option<(u32, u32, u32)> {
 /// Gear is rolled when the chest opens and shown whole; the pickup gives that piece.
 #[tokio::test]
 async fn chest_gear_is_shown_whole_and_picked_up_as_shown() {
-    const CHESTS: u32 = 60;
+    const CHESTS: u32 = 15; // Their things fit into the exploration bag
     let (srv, players) = server_with(&["a"], |db, rows| {
         field_chests(db, rows[0].player_id, 0..CHESTS)
     })
