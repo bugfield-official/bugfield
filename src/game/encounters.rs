@@ -1,4 +1,4 @@
-//! Field encounters: battles that appear in the fields (BattleEncounter table), each ready
+//! Field encounters: battles that appear in the fields (BattleEncounter table), each listed
 //! again its CD seconds after the player cleared it.
 //!
 //! Each time an encounter appears it carries a dropped chest or not: [battle]
@@ -7,10 +7,12 @@
 //!
 //!   BattleEncounterInfoReq{encounter_ids} -> each that may appear, with the chest it carries
 //!     (boxId: the dropped chest, or 0). One that cools down is left out: the client shows the
-//!     monsters of every encounter in the answer, whatever its state.
+//!     monsters of every encounter in the answer, whatever its state. It asks once the map's
+//!     EncounterTreasureTips are unlocked; before that it goes by its own timers, which a map
+//!     load clears.
 //!   BattleEncounterStateUpdateReq{encounter_id, battleState}, answered with the encounter's
 //!   state:
-//!     Start  -> {battleId, boxId}
+//!     Start  -> {battleId, boxId}, also while it cools down (the client may show it again)
 //!     Finish -> {battleId, state Finish} and, if it carries one, a dropped chest
 //!               (game::chests); the clear is saved (its cooldown starts, its next appearance
 //!               decides its chest anew), gives the team its EXP (game::growth; the same as a
@@ -74,10 +76,6 @@ pub fn update(ctx: &mut Ctx, req: pb::BattleEncounterStateUpdateReq) -> HandlerR
         return refuse(Status::CfgNotFound, format!("no encounter {id}"));
     }
     let state = BattleState::try_from(req.battle_state).unwrap_or(BattleState::Start);
-    let now = unix_now();
-    if state == BattleState::Start && cooling(ctx, id, now) {
-        return refuse(Status::BadReq, format!("encounter {id} is cooling down"));
-    }
     let (shown, box_id, chest) = match state {
         BattleState::Start => (BattleState::Start, chest(ctx, id), None),
         BattleState::Finish => {
@@ -87,7 +85,7 @@ pub fn update(ctx: &mut Ctx, req: pb::BattleEncounterStateUpdateReq) -> HandlerR
                 EncounterRow {
                     encounter_id: id,
                     state: BattleState::Finish as i32,
-                    finished_at: now,
+                    finished_at: unix_now(),
                 },
                 &mut ctx.uow,
             );

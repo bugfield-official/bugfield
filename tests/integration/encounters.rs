@@ -1,7 +1,8 @@
 //! Field encounters appear, cool down after a clear (left out of the list until then, for that
-//! player alone), and a failed one stays available. Each
-//! appearance carries a dropped chest or not ([battle] encounter_chest_percent), shown on the
-//! encounter (boxId) and dropped only by a won one that carries it.
+//! player alone), and a failed one stays available. One started while it cools down is a battle
+//! like any other. Each appearance carries a dropped chest or not ([battle]
+//! encounter_chest_percent), shown on the encounter (boxId) and dropped only by a won one that
+//! carries it.
 
 use std::collections::HashMap;
 
@@ -106,14 +107,51 @@ async fn a_cleared_encounter_cools_down() {
         info_boxes(&mut c, &[1001, 1002]).await,
         [(1002, start, DROP_BOX)]
     );
-    assert_eq!(
-        update(&mut c, 1001, BattleState::Start).await.0,
-        Status::BadReq as i32
-    );
 }
 
-/// The cooldown is the player's own, lasts over a new login and ends by itself: what is left
-/// out can't be started, what is listed can.
+/// A win while it cools down gives the EXP and the chest, and starts the cooldown anew.
+#[tokio::test]
+async fn an_encounter_started_while_it_cools_down_is_a_battle_like_any_other() {
+    const ID: u32 = 1001;
+    let half = i64::from(game_data().encounters[&ID]) / 2;
+    let (srv, players) = server_on_settings(
+        Db::open_in_memory().unwrap(),
+        &["a"],
+        chests(100),
+        |db, rows| {
+            let cleared = EncounterRow {
+                encounter_id: ID,
+                state: BattleState::Finish as i32,
+                finished_at: unix_now() - half,
+            };
+            db.put_encounter(rows[0].player_id, &cleared).unwrap();
+            give(db, rows[0].player_id, CHEST_POINTS, 120);
+        },
+    )
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(info(&mut c, &[ID]).await, [], "cooling down");
+
+    for _ in 0..2 {
+        let (_, r) = update_rsp(&mut c, ID, BattleState::Start).await;
+        assert_eq!(r.status, Status::Ok as i32);
+        let shown = r.encounter.unwrap();
+        assert_eq!(
+            (shown.state, shown.box_id),
+            (BattleState::Start as i32, DROP_BOX)
+        );
+        let (before, r) = update_rsp(&mut c, ID, BattleState::Finish).await;
+        assert_eq!(r.status, Status::Ok as i32);
+        assert!(r.dynamic_treasure_box_base_info.is_some(), "its chest");
+        assert!(
+            before.iter().any(|f| f.name == "TeamCharExpUpdateNotice"),
+            "the team's EXP"
+        );
+        assert_eq!(info(&mut c, &[ID]).await, [], "cooling down again");
+    }
+}
+
+/// The cooldown is the player's own, lasts over a new login and ends by itself.
 #[tokio::test]
 async fn a_cooldown_is_the_players_own_and_ends() {
     const COOLING: u32 = 1001;
@@ -136,11 +174,10 @@ async fn a_cooldown_is_the_players_own_and_ends() {
     )
     .await;
     let start = BattleState::Start as i32;
-    let (ok, refused) = (Status::Ok as i32, Status::BadReq as i32);
+    let ok = Status::Ok as i32;
 
     let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
     assert_eq!(info(&mut a, &[COOLING, OVER]).await, [(OVER, start)]);
-    assert_eq!(update(&mut a, COOLING, BattleState::Start).await.0, refused);
     assert_eq!(update(&mut a, OVER, BattleState::Start).await, (ok, start));
 
     let (mut b, _) = login(srv.gate, &players[1].0, &players[1].1).await;
