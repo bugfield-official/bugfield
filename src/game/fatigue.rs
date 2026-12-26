@@ -17,10 +17,11 @@
 //! theirs. It happens at login, with main data (the refilled points in the bag right after
 //! it), and before a point is spent for a player online across 04:00.
 //!
-//! Not built: how the chest drop rate shrinks a chest's contents.
+//! The chest drop rate shrinks what a field chest and a won fight's chest hold (gamedata::chests):
+//! the rate as the chest appears, before its own point is taken.
 
 use super::periods::Period;
-use super::{Ctx, HandlerResult, inventory};
+use super::{Ctx, HandlerResult, Refused, inventory};
 use crate::proto::{Status, pb};
 
 /// Treasure Chest Spawn Point.
@@ -80,6 +81,12 @@ pub fn refill(ctx: &mut Ctx) -> HandlerResult {
         inventory::grant(ctx, &short)?;
     }
     Ok(())
+}
+
+/// The chest drop rate for a chest that appears now, before `chest_appeared` takes its point.
+pub fn next_chest_rate(ctx: &mut Ctx) -> Result<u32, Refused> {
+    refill(ctx)?;
+    Ok(chest_rate(ctx))
 }
 
 /// A chest appeared for the player: a chest point spent.

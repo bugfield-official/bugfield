@@ -24,9 +24,15 @@
 //! listed count (`fixed`). The rest roll, as follows.
 //!
 //! One opening gives the pool's first item group (the currency: the player level's tier, 25%
-//! more per world level, see `pick`) and one more group drawn from the rest (a group listed
-//! twice is twice as likely). Each group gives one of its items for the player's level, so an
-//! opening gives the currency and at most one other thing.
+//! more per world level, see `pick`), times the chest drop rate, rounded down. Each other group
+//! listed is rolled on its own (`roll`), its chance times the chest drop rate:
+//!   - modules (armor), listed twice: MODULES; which rarity: RARITIES, and gold for certain once
+//!     SURE_GOLD - 1 in a row were not (player levels too low for gold ones count too);
+//!   - materials, listed three times: MATERIALS, 1 to 3 of a kind, equal ones added up;
+//!   - a weapon: WEAPONS;
+//!   - energy drinks: DRINKS, the size by the world level (`drink`).
+//!
+//! No client table holds the chances.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -36,6 +42,7 @@ use serde::Deserialize;
 
 use super::items::{Items, RewardItem};
 use super::{GOLD, rows};
+use crate::proto::pb::EBagItemTag;
 
 /// The chest a won field fight or mission drops (EncounterTreasureBox).
 pub const DROP_BOX: u32 = 300_000;
@@ -191,40 +198,198 @@ pub fn gold(items: &Items, pool: u32, level: u32, world_level: u32) -> Vec<(u32,
         .collect()
 }
 
+/// The chance of each module group a pool lists.
+const MODULES: [f64; 2] = [0.86, 0.18];
+/// The chance of each material group a pool lists.
+const MATERIALS: [f64; 3] = [0.70, 0.35, 0.10];
+const WEAPONS: [f64; 1] = [0.03];
+const DRINKS: [f64; 1] = [0.21];
+/// How often a module is white, green, blue, purple or gold, against the others.
+const RARITIES: [u32; 5] = [29, 24, 16, 21, 10];
+const GOLD_RARITY: u32 = 4;
+/// The module that is gold for certain, counted from the last gold one (Treasure_Armor_Rarity).
+const SURE_GOLD: u32 = 10;
+/// Materials half as likely as the others: Jar and alcohol.
+const RARE_MATERIALS: [u32; 2] = [3005, 3006];
+/// The first world level whose chests hold the larger energy drinks.
+const LARGER_DRINKS: u32 = 2;
+
+/// Who opens a field chest, as far as its contents go.
+#[derive(Debug, Clone, Copy)]
+pub struct Opener {
+    pub level: u32,
+    pub world_level: u32,
+    /// The chest drop rate, in percent (game::fatigue).
+    pub rate: u32,
+    /// The modules chests gave them since the last gold one.
+    pub since_gold: u32,
+}
+
+/// What a field chest holds.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    /// The currency first.
+    pub items: Vec<(u32, i64)>,
+    /// `Opener::since_gold` from now on.
+    pub since_gold: u32,
+}
+
+/// What a group of a pool holds, told by its items' bag tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Kind {
+    Module,
+    Material,
+    Weapon,
+    Drink,
+}
+
+impl Kind {
+    fn of(items: &Items, group: u32) -> Option<Kind> {
+        let first = items.reward_items.get(&group)?.first()?;
+        match EBagItemTag::try_from(items.tag(first.item_id)?).ok()? {
+            EBagItemTag::Armor => Some(Kind::Module),
+            EBagItemTag::Material => Some(Kind::Material),
+            EBagItemTag::Weapon => Some(Kind::Weapon),
+            EBagItemTag::ExpBook => Some(Kind::Drink),
+            _ => None,
+        }
+    }
+
+    /// The chances of its groups, in the order a pool lists them.
+    fn chances(self) -> &'static [f64] {
+        match self {
+            Kind::Module => &MODULES,
+            Kind::Material => &MATERIALS,
+            Kind::Weapon => &WEAPONS,
+            Kind::Drink => &DRINKS,
+        }
+    }
+}
+
+/// The groups of a pool that are rolled, each with its chance at the full drop rate; None for one
+/// no rule covers.
+pub fn chances(items: &Items, pool: u32, world_level: u32) -> Vec<(u32, Option<f64>)> {
+    let mut listed: HashMap<Kind, usize> = HashMap::new();
+    let groups = items.pool_groups(pool, world_level).iter().skip(1);
+    groups
+        .map(|&group| {
+            let chance = Kind::of(items, group).and_then(|kind| {
+                let nth = listed.entry(kind).or_default();
+                *nth += 1;
+                kind.chances().get(*nth - 1).copied()
+            });
+            (group, chance)
+        })
+        .collect()
+}
+
 /// What one opening of a chest with this pool gives (see the module notes).
 ///
-/// `grantable` says which items the bag can take: groups of others (characters, pets) are
-/// left out of the draw. A group draws among its items `allowed` for the player
-/// (Items::drawable), and a group with nothing to draw is left out of the choice.
+/// `grantable` says which items the bag can take, `allowed` which a random roll may give the
+/// player (Items::drawable); a group with nothing left to draw gives nothing.
 pub fn roll(
     items: &Items,
     pool: u32,
-    level: u32,
-    world_level: u32,
+    opener: Opener,
     grantable: impl Fn(u32) -> bool,
     allowed: &dyn Fn(u32) -> bool,
-) -> Vec<(u32, i64)> {
-    let groups = items.pool_groups(pool, world_level);
-    let Some((&first, rest)) = groups.split_first() else {
-        return vec![];
+) -> Found {
+    let rate = f64::from(opener.rate) / 100.0;
+    let mut found = Found {
+        items: gold(items, pool, opener.level, opener.world_level),
+        since_gold: opener.since_gold,
     };
-    let rest: Vec<u32> = rest
-        .iter()
-        .copied()
-        .filter(|&g| {
-            let all = items.group_items(g, level);
-            all.iter().all(|i| grantable(i.item_id))
-                && !items.drawable(g, level, allowed).is_empty()
-        })
-        .collect();
-    let mut picked = vec![first];
-    if !rest.is_empty() {
-        picked.push(rest[rand::random_range(0..rest.len())]);
+    for (_, n) in &mut found.items {
+        *n = *n * i64::from(opener.rate) / 100;
     }
-    picked
-        .into_iter()
-        .filter_map(|g| pick(&items.drawable(g, level, allowed), world_level))
-        .collect()
+    found.items.retain(|(_, n)| *n > 0);
+    for (group, chance) in chances(items, pool, opener.world_level) {
+        if rand::random::<f64>() >= chance.unwrap_or(0.0) * rate {
+            continue;
+        }
+        let mut fits = items.drawable(group, opener.level, allowed);
+        fits.retain(|i| grantable(i.item_id));
+        match Kind::of(items, group) {
+            Some(Kind::Module) => {
+                let Some(id) = module(items, &fits, found.since_gold + 1 >= SURE_GOLD) else {
+                    continue;
+                };
+                found.items.push((id, 1));
+                found.since_gold = match items.quality(id) {
+                    GOLD_RARITY => 0,
+                    _ => found.since_gold + 1,
+                };
+            }
+            Some(Kind::Material) => {
+                let of = |i: &RewardItem| {
+                    if RARE_MATERIALS.contains(&i.item_id) {
+                        1
+                    } else {
+                        2
+                    }
+                };
+                let Some((id, n)) = weighted(&fits, of).map(some_of) else {
+                    continue;
+                };
+                match found.items.iter_mut().find(|(held, _)| *held == id) {
+                    Some((_, held)) => *held += n,
+                    None => found.items.push((id, n)),
+                }
+            }
+            Some(Kind::Weapon) => found.items.extend(weighted(&fits, |_| 1).map(some_of)),
+            Some(Kind::Drink) => found.items.extend(drink(items, &fits, opener).map(some_of)),
+            None => {}
+        }
+    }
+    found
+}
+
+/// A module of a rarity drawn by RARITIES among those `fits` has (the first player levels get no
+/// blue, purple or gold ones yet), or a gold one for certain if it has any.
+fn module(items: &Items, fits: &[RewardItem], sure_gold: bool) -> Option<u32> {
+    let of = |rarity| {
+        let its = fits.iter().filter(|i| items.quality(i.item_id) == rarity);
+        its.collect::<Vec<_>>()
+    };
+    let mut by_rarity: Vec<(u32, Vec<&RewardItem>)> = (0..=GOLD_RARITY)
+        .map(|rarity| (rarity, of(rarity)))
+        .filter(|(_, its)| !its.is_empty())
+        .collect();
+    if sure_gold && by_rarity.last().is_some_and(|(r, _)| *r == GOLD_RARITY) {
+        by_rarity.drain(..by_rarity.len() - 1);
+    }
+    let (_, its) = weighted(&by_rarity, |(rarity, _)| RARITIES[*rarity as usize])?;
+    weighted(its, |_| 1).map(|i| i.item_id)
+}
+
+/// The energy drinks for a player. The group lists small ones for each of the first player levels,
+/// then larger ones for every level: one row for each world level from LARGER_DRINKS on.
+fn drink<'a>(items: &Items, fits: &'a [RewardItem], opener: Opener) -> Option<&'a RewardItem> {
+    let every_level = |i: &&RewardItem| i.max_level >= items.max_player_level();
+    if opener.world_level < LARGER_DRINKS {
+        return fits.iter().find(|i| !every_level(i));
+    }
+    let larger: Vec<&RewardItem> = fits.iter().filter(every_level).collect();
+    let row = (opener.world_level - LARGER_DRINKS) as usize;
+    larger.get(row).or(larger.last()).copied()
+}
+
+/// So many of an item as its row says.
+fn some_of(row: &RewardItem) -> (u32, i64) {
+    let n = rand::random_range(row.min..=row.max.max(row.min));
+    (row.item_id, i64::from(n))
+}
+
+/// One of `all`, each as likely as its weight.
+fn weighted<T>(all: &[T], weight: impl Fn(&T) -> u32) -> Option<&T> {
+    let total: u32 = all.iter().map(&weight).sum();
+    let mut at = (total > 0).then(|| rand::random_range(0..total))?;
+    all.iter().find(|&one| {
+        let its = weight(one);
+        let here = at < its;
+        at = at.saturating_sub(its);
+        here
+    })
 }
 
 /// One item of a group: for a tiered group (one item at several counts) the tier of the
