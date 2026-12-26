@@ -125,8 +125,10 @@ pub fn settings() -> Settings {
         fragments: bugfield::config::FragmentSettings::NONE,
         world: bugfield::config::WorldSettings {
             stage_always_open: true,
-            // No notices that depend on the time of the day (fireworks turns them on).
+            // No notices that depend on the time of the day (fireworks turns them on; the weather
+            // stays as it is).
             fireworks: false,
+            always_rain: true,
             // Fishing results at once (the next round), not 6-24 s later.
             fishing_ms_per_s: 0,
             ..Default::default()
