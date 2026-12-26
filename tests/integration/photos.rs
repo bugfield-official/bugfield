@@ -157,15 +157,26 @@ fn in_bucket(codes: &[i64]) -> Vec<String> {
     files.iter().map(|f| format!("photos/{f}")).collect()
 }
 
-/// Waits until the pictures kept are these: they are removed a moment after their photo.
-async fn files_become(var: &Path, wanted: &[String]) {
-    for _ in 0..100 {
-        if files(var) == wanted {
+/// Waits until something the server does a moment later is so, up to ten seconds on a busy
+/// computer.
+async fn becomes<T: PartialEq + std::fmt::Debug>(now: impl Fn() -> T, wanted: T) {
+    for _ in 0..500 {
+        if now() == wanted {
             return;
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
-    assert_eq!(files(var), wanted);
+    assert_eq!(now(), wanted);
+}
+
+/// Waits until the pictures kept are these: they are removed a moment after their photo.
+async fn files_become(var: &Path, wanted: &[String]) {
+    becomes(|| files(var), wanted.to_vec()).await;
+}
+
+/// Waits until every removed photo is done with, a moment after its pictures are gone.
+async fn trash_is_empty(var: &Path) {
+    becomes(|| rows(var, "photo_trash"), 0).await;
 }
 
 /// GET: the status line, the head and the body.
@@ -1086,7 +1097,7 @@ async fn a_deleted_photo_leaves_nothing() {
     assert_eq!(operate(&mut ann, code, Do::Del).await, Status::PsNotExist);
     assert_eq!(list(&mut ben, Tab::MyFavorite).await, NONE);
     files_become(var.path(), &[]).await;
-    assert_eq!(rows(var.path(), "photo_trash"), 0);
+    trash_is_empty(var.path()).await;
     let (status, ..) = get(srv.dispatch, &format!("/Photos/{code}")).await;
     assert_eq!(status, "HTTP/1.1 404 Not Found");
     assert!(upload(&mut ann, "next").await > code);
@@ -1188,15 +1199,7 @@ async fn pictures_can_be_kept_in_a_bucket() {
     })
     .await;
     let mut ann = log_in(&srv, &players[0]).await;
-    let become_these = async |wanted: Vec<String>| {
-        for _ in 0..100 {
-            if bucket.names() == wanted {
-                return;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-        assert_eq!(bucket.names(), wanted);
-    };
+    let become_these = async |wanted: Vec<String>| becomes(|| bucket.names(), wanted).await;
     become_these(vec![]).await;
 
     let code = upload(&mut ann, "photo").await;
@@ -1214,13 +1217,7 @@ async fn pictures_can_be_kept_in_a_bucket() {
     assert_eq!(rows(var.path(), "photos"), 1);
     become_these(in_bucket(&[code])).await;
     // Its other file is looked for as well before it is done with.
-    for _ in 0..100 {
-        if rows(var.path(), "photo_trash") == 0 {
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
-    assert_eq!(rows(var.path(), "photo_trash"), 0);
+    trash_is_empty(var.path()).await;
 
     bucket.state().failing = Some(("DELETE", ""));
     assert_eq!(operate(&mut ann, code, Do::Del).await, Status::Ok);
