@@ -359,18 +359,17 @@ pub fn boss_again_pool(dungeon_id: u32) -> Option<u32> {
     Some(pool_family(dungeon_id)? + 71)
 }
 
-/// Where the pools of an Aberrant Field start: 30 W II 00 for a main world's (W11II), 3 5W II 00
-/// for a season world's (5W11II).
+/// Where an Aberrant Field's pools start: 3 W II 00 for field W 11 II (W is the world's number,
+/// 1 to 5, or 51 and 52 for the season worlds Snowdome and Hot Pot).
 fn pool_family(dungeon_id: u32) -> Option<u32> {
     let (world, index) = (dungeon_id / 10_000, dungeon_id % 100);
     let field = dungeon_id / 100 % 100 == 11 && matches!(world, 1..=9 | 51..=59);
     field.then_some(3_000_000 + world * 10_000 + index * 100)
 }
 
-/// The reward pool a chest pays in an Aberrant Field of a main world (dungeon W11II: world W,
-/// index II) or of a season world (5W11II, W 1 for the Snowdome and 2 for Hot Pot: 5W is its W
-/// here). The field's pools are 30 W II S V: S is 2 for the boss chest (with V 1), 5 for a chest
-/// in the open and 6 for a sealed one (V is its variant). The hidden chest's pool is
+/// The reward pool a chest pays in Aberrant Field W 11 II (world W, index II; `pool_family`). The
+/// field's pools are 3 W II S V: S is 2 for the boss chest (with V 1), 5 for a chest in the open
+/// and 6 for a sealed one (V is its variant). The hidden chest's pool is
 /// 3000 + (W - 1) II, one specific item. None outside those fields, or for a variant no pool
 /// digit can hold.
 pub fn chest_pool(dungeon_id: u32, chest: DungeonChest) -> Option<u32> {
