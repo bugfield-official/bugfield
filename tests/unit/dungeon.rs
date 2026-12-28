@@ -142,7 +142,7 @@ mod aberrant_chests {
     }
 
     /// Each boss chest has a pool for the first time, with a ticket, and one for every later time
-    /// without; outside the main worlds there is none.
+    /// without; outside the Aberrant Fields there is none.
     #[test]
     fn a_boss_chest_pays_another_pool_from_the_second_time_on() {
         let data = game_data();
@@ -164,7 +164,7 @@ mod aberrant_chests {
             assert!(!ticket(boss_again_pool(d.id)), "field {}", d.id);
             fields += 1;
         }
-        assert_eq!(fields, 62);
+        assert_eq!(fields, 75);
     }
 
     #[test]
@@ -198,9 +198,28 @@ mod aberrant_chests {
         assert_eq!(chest_pool(21_114, Chest::Boss), Some(3_021_421));
     }
 
+    /// Hot Pot's fourth field (season world 1002, numbered 5 2 11 04): its pools are 3 52 04 S V,
+    /// its hidden chest's 3000 + 51 04.
     #[test]
-    fn only_main_world_fields_and_single_digit_variants_have_pools() {
-        assert_eq!(chest_pool(531_101, Chest::Boss), None, "an event dungeon");
+    fn a_season_worlds_field_pays_from_its_own_pools() {
+        const HOT_POT: u32 = 521_104;
+        let items = &game_data().items;
+        assert_eq!(chest_pool(HOT_POT, Chest::Boss), Some(3_520_421));
+        assert_eq!(boss_again_pool(HOT_POT), Some(3_520_471));
+        assert_eq!(chest_pool(HOT_POT, Chest::Normal(5)), Some(3_520_455));
+        assert_eq!(chest_pool(HOT_POT, Chest::Sealed(2)), Some(3_520_462));
+        assert_eq!(chest_pool(HOT_POT, Chest::Hidden), Some(3_005_104));
+        assert_eq!(items.reward_item_ids(3_005_104).len(), 1, "its one item");
+        assert_eq!(
+            chest_pool(511_101, Chest::Hidden),
+            Some(3_005_001),
+            "the Snowdome"
+        );
+    }
+
+    #[test]
+    fn only_aberrant_fields_and_single_digit_variants_have_pools() {
+        assert_eq!(chest_pool(9_600_102, Chest::Boss), None, "an event dungeon");
         assert_eq!(chest_pool(120_107, Chest::Boss), None, "a resource stage");
         assert_eq!(chest_pool(FIELD, Chest::Normal(0)), None);
         assert_eq!(chest_pool(FIELD, Chest::Sealed(10)), None);
@@ -234,6 +253,7 @@ mod aberrant_chests {
     }
 }
 
+/// Every Aberrant Field whose level was read: the main worlds' and the Snowdome's and Hot Pot's.
 #[test]
 fn every_chest_a_field_lists_pays_from_a_pool() {
     use bugfield::gamedata::dungeons::DungeonChest;
@@ -245,8 +265,8 @@ fn every_chest_a_field_lists_pays_from_a_pool() {
         .collect();
     assert_eq!(
         fields.len(),
-        62,
-        "the Global main fields whose level was read"
+        75,
+        "62 of the main worlds, 13 of the season worlds"
     );
     for d in fields {
         let kinds: Vec<_> = (d.chests.iter())

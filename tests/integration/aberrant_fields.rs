@@ -525,3 +525,49 @@ async fn a_field_challenged_again_brings_back_its_boss_chest_alone() {
     finish(&mut c).await;
     assert_eq!(open(&mut c, BOSS).await.status, Status::Ok as i32);
 }
+
+/// Hot Pot's fourth field (season world 1002): its nine chests are listed and open, the last one
+/// too; the hidden chest pays its field's own item; its five Yellow Stars are collected, no sixth.
+#[tokio::test]
+async fn a_hot_pot_fields_chests_and_yellow_stars_are_there() {
+    use bugfield::gamedata::dungeons::DungeonChest;
+    const HOT_POT: u32 = 521_104;
+    let data = game_data();
+    let chests = &data.dungeons[&HOT_POT].chests;
+    assert_eq!((chests.len(), data.dungeons[&HOT_POT].coins), (9, 5));
+    let hidden = (0..)
+        .zip(chests)
+        .find(|(_, b)| data.dungeon_chests.kind(**b) == Some(DungeonChest::Hidden))
+        .map(|(i, _)| i)
+        .unwrap();
+    let (srv, players) = server(&["a"]).await;
+    let (p, token) = &players[0];
+    let (mut c, _) = login(srv.gate, p, token).await;
+    let entered = enter(&mut c, HOT_POT).await;
+    assert_eq!(entered.status, Status::Ok as i32);
+    let want: Vec<_> = (0..).zip(chests).map(|(i, &b)| (i, b, false)).collect();
+    assert_eq!(listed(&entered), want);
+
+    let last = open(&mut c, 8).await;
+    assert_eq!(last.status, Status::Ok as i32);
+    assert!(!last.items.is_empty(), "chest 8 pays");
+    let paid = open(&mut c, hidden).await;
+    let own = data.items.reward_item_ids(3_005_104);
+    assert_eq!(paid.status, Status::Ok as i32);
+    assert!(
+        ids(&paid.items).iter().all(|i| own.contains(i)),
+        "pool 3005104"
+    );
+    for star in 0..5 {
+        assert_eq!(
+            collect(&mut c, star).await.status,
+            Status::Ok as i32,
+            "star {star}"
+        );
+    }
+    assert_eq!(
+        collect(&mut c, 5).await.status,
+        Status::CfgNotFound as i32,
+        "five stars"
+    );
+}
