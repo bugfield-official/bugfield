@@ -35,6 +35,11 @@
 //! level (each completion of a level quest pays its proficiency, `limit` completions at most;
 //! LifeProficiencyNotice before the reply) and for the thing's handbook conditions.
 //!
+//! The level quests are in the quest list too (`level_quests`): questId 0 and the condition,
+//! completeCount the completions so far, Finish at the limit. Main data lists the current
+//! level's; a completion goes out in the request's QuestNotice after the reply, and so do the
+//! next level's quests after a level up.
+//!
 //! Records of `System::Life`, by kind and life type: BASE, SKILLS, CONDITIONS (the game's own
 //! messages, as main data lists them), and per type BOOK + type (id = the item made).
 
@@ -42,6 +47,7 @@ use super::{Ctx, Game, HandlerResult, PlayerState, Refused, inventory, refuse, r
 use crate::ensure;
 use crate::gamedata::GameData;
 use crate::gamedata::fishing::LARGE;
+use crate::gamedata::life::Quest;
 use crate::gamedata::life::{Condition, Recipe, Skill};
 use crate::log::unix_now;
 use crate::proto::pb::LifeType;
@@ -428,6 +434,7 @@ pub fn on(ctx: &mut Ctx, t: LifeType, event: Event) {
     };
     let mut record = conditions(ctx.player, t);
     let mut gained = 0;
+    let mut moved = Vec::new();
     let ids = quests
         .iter()
         .map(|q| q.condition)
@@ -441,9 +448,15 @@ pub fn on(ctx: &mut Ctx, t: LifeType, event: Event) {
         }
         let before = bump(&mut record, id);
         if let Some(q) = quests.iter().find(|q| q.condition == id) {
-            let done = |n: u64| (n / u64::from(c.count)).min(u64::from(q.limit));
-            gained += (done(before + 1) - done(before)) as u32 * q.proficiency;
+            let more = completions(before + 1, c, q) - completions(before, c, q);
+            gained += more * q.proficiency;
+            if more > 0 {
+                moved.push(q);
+            }
         }
+    }
+    for q in moved {
+        ctx.quests.tell_also(level_quest(&record, &data, q));
     }
     ctx.player
         .put_record(System::Life, CONDITIONS, t as i64, &record, &mut ctx.uow);
@@ -465,6 +478,53 @@ pub fn on(ctx: &mut Ctx, t: LifeType, event: Event) {
             }),
         });
     }
+}
+
+/// How many times a level quest is completed at `count` of its condition: up to its limit.
+fn completions(count: u64, c: &Condition, q: &Quest) -> u32 {
+    (count / u64::from(c.count)).min(u64::from(q.limit)) as u32
+}
+
+/// A level quest as the quest list shows it: its completions so far, Finish at its limit.
+fn level_quest(record: &pb::LifeAchieve, data: &GameData, q: &Quest) -> pb::Quest {
+    let count = (record.life_achieve.iter())
+        .find(|a| a.achieve_id == q.condition)
+        .map_or(0, |a| a.count);
+    let done = (data.life.conditions.get(&q.condition)).map_or(0, |c| completions(count, c, q));
+    let status = match done >= q.limit {
+        true => pb::QuestStatus::Finish,
+        false => pb::QuestStatus::InProgress,
+    } as i32;
+    pb::Quest {
+        conditions: vec![pb::Condition {
+            condition_id: q.condition,
+            progress: u32::from(done >= q.limit),
+            status,
+        }],
+        status,
+        complete_count: done,
+        bonus_times: 1,
+        ..Default::default()
+    }
+}
+
+/// The quests of a skill's current level, as the quest list shows them.
+fn current_quests(p: &PlayerState, data: &GameData, t: LifeType) -> Vec<pb::Quest> {
+    let Some(level) = (data.life.skill(t)).and_then(|s| s.level(base(p, t).level)) else {
+        return vec![];
+    };
+    let record = conditions(p, t);
+    (level.quests.iter())
+        .map(|q| level_quest(&record, data, q))
+        .collect()
+}
+
+/// Every life skill's current level quests, as main data lists them.
+pub fn level_quests(p: &PlayerState, data: &GameData) -> Vec<pb::Quest> {
+    (LifeType::Cooking as i32..=LifeType::Gathering as i32)
+        .filter_map(|t| LifeType::try_from(t).ok())
+        .flat_map(|t| current_quests(p, data, t))
+        .collect()
 }
 
 /// One more for condition `id`; returns its count before.
@@ -567,6 +627,9 @@ pub fn level_up(ctx: &mut Ctx, req: pb::LifeLeveUpReq) -> HandlerResult {
         status: Status::Ok as i32,
         life_base_info: Some(base),
     });
+    for q in current_quests(ctx.player, ctx.data(), t) {
+        ctx.quests.tell_also(q);
+    }
     Ok(())
 }
 

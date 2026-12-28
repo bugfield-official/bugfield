@@ -6,7 +6,10 @@ use bugfield::proto::pb::LifeType;
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::{Db, System};
 
-use crate::common::{Client, Frame, game_data, give, login, server, server_with};
+use crate::common::{
+    Client, Frame, LOOSE_QUEST, game_data, give, login, login_main, next_named, server,
+    server_with, try_named,
+};
 
 /// Gold (level ups, skills) and the crafting coin every recipe costs (NeedItemID 11).
 const GOLD: u32 = 101;
@@ -786,4 +789,253 @@ async fn only_cooking_counts_for_the_story_cooking_step() {
         return;
     }
     panic!("40 cooks never made one");
+}
+
+/// Making level 8's quests: a decoration made, the Eco Chair, the Eco Picnic Mat and the Seaside
+/// Table made (Make.json MakeLevelAchieve).
+const MADE_ANY: u32 = 100_410_801;
+const LEVEL_8: [u32; 4] = [MADE_ANY, 100_410_802, 100_410_803, 100_410_804];
+/// A decoration that is none of those three (its recipe opens with the decoration had).
+const DECORATION: u32 = 5_042_604;
+
+/// The counts of a skill's conditions, as kept.
+fn counts(db: &Db, pid: u32, t: LifeType, counts: &[(u32, u64)]) {
+    let record = pb::LifeAchieve {
+        life_type: t as i32,
+        life_achieve: (counts.iter())
+            .map(|&(achieve_id, count)| pb::Achieve { achieve_id, count })
+            .collect(),
+        ..Default::default()
+    };
+    put(db, pid, CONDITIONS, t, &record);
+}
+
+/// What a decoration costs, `times` over, and the decoration that opens its recipe.
+fn decorations(db: &Db, pid: u32, times: i64) {
+    give(db, pid, DECORATION, 1);
+    give(db, pid, COIN, 50 * times);
+    give(db, pid, 20_500_002, 2 * times);
+    give(db, pid, 5_052_005, 4 * times);
+}
+
+/// The level quests in a list: condition -> (status, completions, the condition's progress).
+fn level_quests(quests: &[pb::Quest], of: &[u32]) -> Vec<(u32, i32, u32, u32)> {
+    let mut found: Vec<_> = (quests.iter())
+        .filter(|q| q.quest_id == 0 && q.activity_id == 0)
+        .filter_map(|q| {
+            let c = q.conditions.first()?;
+            of.contains(&c.condition_id).then_some((
+                c.condition_id,
+                q.status,
+                q.complete_count,
+                c.progress,
+            ))
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+const IN_PROGRESS: i32 = pb::QuestStatus::InProgress as i32;
+const FINISH: i32 = pb::QuestStatus::Finish as i32;
+
+/// Makes the decoration until one comes out; the frames from the request to its reply and the
+/// QuestNotice after it, if one comes.
+async fn make_one(c: &mut Client) -> (Vec<Frame>, Option<pb::QuestNotice>) {
+    for _ in 0..20 {
+        c.send(&pb::MakePropReq {
+            make_id: DECORATION,
+        })
+        .await;
+        let frames = until(c, "MakePropRsp").await;
+        let r = frames.last().unwrap().msg::<pb::MakePropRsp>();
+        assert_eq!(r.status, Status::Ok as i32);
+        if r.life_common_result.unwrap().is_success {
+            let notice = try_named(c, "QuestNotice", 300).await;
+            return (frames, notice.map(|f| f.msg()));
+        }
+    }
+    panic!("20 tries at 0.9");
+}
+
+/// The level quests are in main data's quest list with their completions, an import's stale
+/// entry replaced; each completion goes out in a QuestNotice after the reply, the others
+/// unchanged and not in it; and a new login shows the new count.
+#[tokio::test]
+async fn level_quests_show_their_completions_at_login_and_after_each_one() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        base(db, pid, LifeType::Making, 8, 600);
+        counts(
+            db,
+            pid,
+            LifeType::Making,
+            &[(MADE_ANY, 3), (100_410_802, 1)],
+        );
+        let stale = pb::Quest {
+            conditions: vec![pb::Condition {
+                condition_id: MADE_ANY,
+                status: IN_PROGRESS,
+                ..Default::default()
+            }],
+            status: IN_PROGRESS,
+            bonus_times: 1,
+            ..Default::default()
+        };
+        let key = i64::from(MADE_ANY);
+        (db.put_record(
+            pid,
+            System::Quests,
+            LOOSE_QUEST,
+            key,
+            &stale.encode_to_vec(),
+        ))
+        .unwrap();
+        decorations(db, pid, 20);
+    })
+    .await;
+    let (me, token) = &players[0];
+    let (mut c, main, _) = login_main(srv.gate, me, token).await;
+    let listed = main.quest_detail.unwrap().quests;
+    assert_eq!(
+        level_quests(&listed, &LEVEL_8),
+        [
+            (MADE_ANY, IN_PROGRESS, 3, 0),
+            (100_410_802, IN_PROGRESS, 1, 0),
+            (100_410_803, IN_PROGRESS, 0, 0),
+            (100_410_804, IN_PROGRESS, 0, 0),
+        ]
+    );
+    let once = |q: &&pb::Quest| {
+        q.conditions
+            .first()
+            .is_some_and(|c| c.condition_id == MADE_ANY)
+    };
+    assert_eq!(
+        listed.iter().filter(once).count(),
+        1,
+        "the import's entry is replaced"
+    );
+
+    let (frames, notice) = make_one(&mut c).await;
+    assert_eq!(proficiency(&frames), Some(800));
+    let notice = notice.expect("a QuestNotice after the reply");
+    assert_eq!(
+        level_quests(&notice.quests, &LEVEL_8),
+        [(MADE_ANY, IN_PROGRESS, 4, 0)]
+    );
+    let (_, notice) = make_one(&mut c).await;
+    let notice = notice.expect("a QuestNotice after the reply");
+    assert_eq!(
+        level_quests(&notice.quests, &LEVEL_8),
+        [(MADE_ANY, IN_PROGRESS, 5, 0)]
+    );
+
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, me, token).await;
+    let listed = main.quest_detail.unwrap().quests;
+    assert_eq!(
+        level_quests(&listed, &[MADE_ANY]),
+        [(MADE_ANY, IN_PROGRESS, 5, 0)]
+    );
+}
+
+/// The completion that reaches the limit pays and shows Finish (progress 1); one more pays
+/// nothing and tells nothing.
+#[tokio::test]
+async fn a_level_quest_at_its_limit_is_finished_and_moves_no_more() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        base(db, pid, LifeType::Making, 8, 0);
+        counts(db, pid, LifeType::Making, &[(MADE_ANY, 29)]);
+        decorations(db, pid, 20);
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let (frames, notice) = make_one(&mut c).await;
+    assert_eq!(proficiency(&frames), Some(200));
+    let notice = notice.expect("a QuestNotice after the reply");
+    assert_eq!(
+        level_quests(&notice.quests, &LEVEL_8),
+        [(MADE_ANY, FINISH, 30, 1)]
+    );
+    let (frames, notice) = make_one(&mut c).await;
+    assert_eq!(proficiency(&frames), None);
+    assert!(notice.is_none(), "{notice:?}");
+}
+
+/// A level up tells of the next level's quests, at none done, after its reply; the login
+/// after lists those, and the last level's no more.
+#[tokio::test]
+async fn a_level_up_shows_the_next_levels_quests() {
+    let making = game_data().life.skill(LifeType::Making).unwrap();
+    let level_8 = making.level(8).unwrap();
+    let level_9: Vec<u32> = (making.level(9).unwrap().quests.iter())
+        .map(|q| q.condition)
+        .collect();
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        base(db, pid, LifeType::Making, 8, level_8.need);
+        counts(db, pid, LifeType::Making, &[(MADE_ANY, 4)]);
+        give(db, pid, GOLD, 1_000_000);
+    })
+    .await;
+    let (me, token) = &players[0];
+    let (mut c, _) = login(srv.gate, me, token).await;
+    c.send(&pb::LifeLeveUpReq {
+        life_type: LifeType::Making as i32,
+    })
+    .await;
+    let r: pb::LifeLeveUpRsp = until(&mut c, "LifeLeveUpRsp").await.pop().unwrap().msg();
+    assert_eq!(r.status, Status::Ok as i32);
+    let notice: pb::QuestNotice = next_named(&mut c, "QuestNotice").await.msg();
+    let fresh: Vec<_> = (level_9.iter())
+        .map(|&id| (id, IN_PROGRESS, 0, 0))
+        .collect();
+    let mut want = fresh.clone();
+    want.sort();
+    assert_eq!(level_quests(&notice.quests, &level_9), want);
+
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, me, token).await;
+    let listed = main.quest_detail.unwrap().quests;
+    assert_eq!(level_quests(&listed, &level_9), want);
+    assert_eq!(
+        level_quests(&listed, &LEVEL_8),
+        [],
+        "the last level's are not listed"
+    );
+}
+
+/// A new player lists level 1's quests of every skill that has them, none done.
+#[tokio::test]
+async fn a_new_player_lists_level_ones_quests() {
+    let (srv, players) = server(&["a"]).await;
+    let (_c, main, _) = login_main(srv.gate, &players[0].0, &players[0].1).await;
+    let listed = main.quest_detail.unwrap().quests;
+    for t in [
+        LifeType::Cooking,
+        LifeType::Fishing,
+        LifeType::Making,
+        LifeType::Handicraft,
+        LifeType::Sewing,
+    ] {
+        let ids: Vec<u32> = (game_data()
+            .life
+            .skill(t)
+            .unwrap()
+            .level(1)
+            .unwrap()
+            .quests
+            .iter())
+        .map(|q| q.condition)
+        .collect();
+        assert!(!ids.is_empty(), "{t:?} has level 1 quests");
+        let found = level_quests(&listed, &ids);
+        assert_eq!(found.len(), ids.len(), "{t:?}");
+        assert!(
+            found.iter().all(|&(_, s, n, _)| (s, n) == (IN_PROGRESS, 0)),
+            "{t:?}: {found:?}"
+        );
+    }
 }

@@ -104,6 +104,7 @@ async fn moved(c: &mut Client) -> Vec<(u32, u32, i32)> {
         .iter()
         .filter(|f| f.name == "QuestNotice")
         .flat_map(|f| f.msg::<pb::QuestNotice>().quests)
+        .filter(|q| q.quest_id != 0) // Not the life skills' level quests, which life.rs tests
         .map(|q| (q.quest_id, q.conditions[0].progress, q.status))
         .collect();
     v.sort();

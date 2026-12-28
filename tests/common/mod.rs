@@ -469,6 +469,8 @@ pub fn no_pass_quests(db: &Db, player_id: u32) {
 
 /// The quest records' kind for event quests (game::quests).
 pub const EVENT_QUEST: i64 = 4;
+/// The quest records' kind for an import's quests without an id, kept by their condition.
+pub const LOOSE_QUEST: i64 = 1;
 
 /// A player without any event quest yet: their first login makes them.
 pub fn no_event_quests(db: &Db, player_id: u32) {
