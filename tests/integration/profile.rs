@@ -1,12 +1,13 @@
 //! The profile card: the pictures a player has (UnlockHeadListReq), choosing one
-//! (ChangeHeadReq), the status line (ChangeSignReq), background, phone case, gender and what is
-//! hidden, and how others see them afterwards.
+//! (ChangeHeadReq), the status line (ChangeSignReq), background, phone case, gender, a new name
+//! and what is hidden, and how others see them afterwards.
 
 use bugfield::proto::{Message, Status, pb};
 use bugfield::store::Db;
 
 use crate::common::{
-    SECOND, enter_field, game_data, give, login_main, next_named, server_with, try_named,
+    SECOND, enter_field, enter_field_seeing, game_data, give, login_main, next_named, server_with,
+    try_named,
 };
 
 /// The picture every account has (Head 41101, no condition).
@@ -585,6 +586,76 @@ async fn change_phone_case() {
     drop(c);
     let (_c, main, _) = login_main(srv.gate, me, token).await;
     assert_eq!(main.phone_case, OTHER_CASE);
+}
+
+async fn rename(c: &mut crate::common::Client, nick_name: &str) -> i32 {
+    c.send(&pb::ChangeNickNameReq {
+        nick_name: nick_name.into(),
+        birthday: String::new(),
+    })
+    .await;
+    let r: pb::ChangeNickNameRsp = next_named(c, "ChangeNickNameRsp").await.msg();
+    r.status
+}
+
+/// The next new name a player sees: whose, and which.
+async fn name_seen(c: &mut crate::common::Client) -> Option<(u32, String)> {
+    while let Some(f) = try_named(c, "ServerSceneSyncDataNotice", 300).await {
+        for d in f.msg::<pb::ServerSceneSyncDataNotice>().data {
+            for s in d.server_data {
+                if s.action_type == pb::SceneActionType::UpdateNickname as i32 {
+                    return Some((d.player_id, s.player.unwrap().player_name));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// A new name is seen at once by everyone around, by those who arrive later and after a new
+/// login; a player elsewhere is not told; a refused name changes nothing.
+#[tokio::test]
+async fn a_new_name_is_seen_at_once() {
+    let (item, cost) = game_data()
+        .new_player
+        .rename_cost
+        .expect("renaming has a cost");
+    let (srv, players) = server_with(&["me", "friend", "elsewhere", "later"], |db, ps| {
+        give(db, ps[0].player_id, item, cost);
+    })
+    .await;
+    let (me, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, me, token).await;
+    let (channel, _) = enter_field(&mut c).await;
+    let (mut f, _, _) = login_main(srv.gate, &players[1].0, &players[1].1).await;
+    assert_eq!(enter_field(&mut f).await.0, channel);
+    let (mut e, _, _) = login_main(srv.gate, &players[2].0, &players[2].1).await;
+
+    assert_eq!(rename(&mut c, "Renamed").await, Status::Ok as i32);
+    let seen = Some((me.player_id, "Renamed".to_string()));
+    assert_eq!(name_seen(&mut c).await, seen);
+    assert_eq!(name_seen(&mut f).await, seen);
+    assert_eq!(name_seen(&mut e).await, None);
+
+    let max = game_data().new_player.name_max;
+    for (name, status) in [
+        (players[1].0.name.clone(), Status::DuplicatedName),
+        ("x".repeat(max + 1), Status::IllegalLen),
+        (String::new(), Status::IllegalLen),
+        ("Again".to_string(), Status::ItemNotEnough),
+    ] {
+        assert_eq!(rename(&mut c, &name).await, status as i32, "{name:?}");
+    }
+    assert_eq!(name_seen(&mut f).await, None);
+
+    let (mut l, _, _) = login_main(srv.gate, &players[3].0, &players[3].1).await;
+    let (arrived, cards) = enter_field_seeing(&mut l).await;
+    assert_eq!(arrived, channel);
+    let card = cards.iter().find(|p| p.player_id == me.player_id);
+    assert_eq!(card.unwrap().player_name, "Renamed");
+    drop(c);
+    let (_c, main, _) = login_main(srv.gate, me, token).await;
+    assert_eq!(main.player_name, "Renamed");
 }
 
 #[tokio::test]
