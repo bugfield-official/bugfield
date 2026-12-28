@@ -62,7 +62,8 @@ use std::collections::BTreeSet;
 
 use super::stamina::{ENERGY, VITALITY};
 use super::{
-    Ctx, HandlerResult, PlayerState, abyss, explore, gates, inventory, refuse, rolls, side_jobs,
+    Ctx, HandlerResult, PlayerState, abyss, explore, gates, inventory, life, refuse, rolls,
+    side_jobs,
 };
 use crate::ensure;
 use crate::gamedata::items::story_gift;
@@ -553,13 +554,19 @@ pub(super) fn step(c: &Condition, ev: Event) -> u32 {
 }
 
 /// The quests a request changed (by record kind and id), sent as one QuestNotice after the
-/// reply, and the events waiting to be counted after it.
+/// reply, the events waiting to be counted after it, and changed quests kept elsewhere.
 #[derive(Debug, Default)]
-pub struct Changes(BTreeSet<(i64, u32)>, Vec<Event>);
+pub struct Changes(BTreeSet<(i64, u32)>, Vec<Event>, Vec<pb::Quest>);
 
 impl Changes {
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty() && self.1.is_empty()
+        self.0.is_empty() && self.1.is_empty() && self.2.is_empty()
+    }
+
+    /// Tell of a quest kept outside the quest records (a life skill's level quest) in the same
+    /// QuestNotice.
+    pub fn tell_also(&mut self, q: pb::Quest) {
+        self.2.push(q);
     }
 
     /// Count this after the request (`holding`).
@@ -1223,10 +1230,11 @@ pub fn flush(ctx: &mut Ctx) {
         return;
     }
     let ids = std::mem::take(&mut ctx.quests.0);
-    let quests = ids
+    let mut quests: Vec<pb::Quest> = ids
         .into_iter()
         .filter_map(|(kind, id)| ctx.player.record(System::Quests, kind, id.into()))
         .collect();
+    quests.append(&mut ctx.quests.2);
     tell(ctx, quests);
     update_flags(ctx);
 }
@@ -1250,14 +1258,23 @@ pub fn finished_before(p: &PlayerState, condition: u32) -> bool {
         .is_some_and(|q| q.status == FINISH)
 }
 
-/// The player's quests and chapters, as PlayerMainDataRsp lists them: those kept, and the abyss
-/// goals, of which an import's entries are not shown.
+/// The player's quests and chapters, as PlayerMainDataRsp lists them: those kept, the abyss
+/// goals and the life skills' level quests, of which an import's entries are not shown.
 pub fn shown(ctx: &Ctx) -> pb::QuestDetail {
     let mut d = detail(ctx.player);
     let goals = &ctx.data().abyss.conditions;
-    d.quests
-        .retain(|q| !(q.conditions.first()).is_some_and(|c| goals.contains_key(&c.condition_id)));
+    let life = life::level_quests(ctx.player, ctx.data());
+    let made: BTreeSet<u32> = (life.iter())
+        .filter_map(|q| q.conditions.first().map(|c| c.condition_id))
+        .collect();
+    d.quests.retain(|q| {
+        !(q.conditions.first()).is_some_and(|c| {
+            goals.contains_key(&c.condition_id)
+                || (q.quest_id == 0 && made.contains(&c.condition_id))
+        })
+    });
     d.quests.extend(abyss::goals(ctx));
+    d.quests.extend(life);
     d
 }
 
