@@ -10,7 +10,8 @@
 //!     characters, no listed word (BAD_WORD, game::words), and no other player's name
 //!     (DUPLICATED_NAME).  The birthday is kept with the first name; one that is not a
 //!     YYYY-MM-DD date is BAD_REQ.  The client asks for the first name itself (UILoginSystem
-//!     CheckNewNickName) when the login names none.
+//!     CheckNewNickName) when the login names none.  The new name goes on the player's card
+//!     in the scene, and everyone who sees the player gets UPDATE_NICKNAME with it.
 //!   TutorialReq{tutorial_id, tutorial_name} -> OK (tutorial steps; nothing kept)
 //!   GamePlayRewardReq{rewardId, num} -> a tutorial fight's reward in a dropped box
 //!     ({dynamicTreasureBoxInfo}; opened and picked up as any dropped chest, game::chests),
@@ -24,13 +25,14 @@
 
 use super::chests::{self, Holds};
 use super::world::Known;
-use super::{Ctx, HandlerResult, inventory, refuse, rolls, snowmen, words};
+use super::{Ctx, HandlerResult, inventory, refuse, rolls, scene, snowmen, words};
 use crate::ensure;
 use crate::gamedata::dungeons::snowman_drop;
 use crate::gamedata::new_player::PlayReward;
 use crate::gamedata::shop::days_from_civil;
 use crate::log;
 use crate::log::civil;
+use crate::proto::pb::SceneActionType;
 use crate::proto::{Status, pb};
 use crate::store::System;
 
@@ -147,10 +149,15 @@ pub fn change_nick_name(ctx: &mut Ctx, req: pb::ChangeNickNameReq) -> HandlerRes
     });
     ctx.reply(&pb::ChangeNickNameRsp {
         status: Status::Ok as i32,
-        nick_name: name,
+        nick_name: name.clone(),
         items: vec![],
         rename_allow_time: 0,
     });
+    let shown = pb::ScenePlayer {
+        player_name: name,
+        ..Default::default()
+    };
+    scene::announce_change(ctx, SceneActionType::UpdateNickname, shown);
     Ok(())
 }
 

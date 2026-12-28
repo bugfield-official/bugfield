@@ -1071,6 +1071,12 @@ pub async fn auto_join(c: &mut Client, on: bool) {
 /// Enter scene 1 without choosing a channel, with Auto-Join Popular Channel on (so players
 /// meet in a public channel); returns the channel and the players listed in SceneDataNotice.
 pub async fn enter_field(c: &mut Client) -> (u32, Vec<u32>) {
+    let (channel, players) = enter_field_seeing(c).await;
+    (channel, players.iter().map(|p| p.player_id).collect())
+}
+
+/// As `enter_field`, with the card of each player shown there.
+pub async fn enter_field_seeing(c: &mut Client) -> (u32, Vec<pb::ScenePlayer>) {
     auto_join(c, true).await;
     c.send(&pb::ChangeSceneChannelReq {
         scene_id: 1,
@@ -1079,15 +1085,8 @@ pub async fn enter_field(c: &mut Client) -> (u32, Vec<u32>) {
     .await;
     let got = c.recv(4).await;
     let channel = got[0].msg::<pb::ChangeSceneChannelRsp>().channel_id;
-    let players = got[1]
-        .msg::<pb::SceneDataNotice>()
-        .data
-        .unwrap()
-        .players
-        .iter()
-        .map(|p| p.player_id)
-        .collect();
-    (channel, players)
+    let data = got[1].msg::<pb::SceneDataNotice>().data.unwrap();
+    (channel, data.players)
 }
 
 /// Give a player a poster (`poster_id`: its Poster/Item id) as this instance.
