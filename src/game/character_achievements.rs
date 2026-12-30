@@ -20,6 +20,9 @@
 //!       already HasUnlocked; too few Rhombites ITEM_NOT_ENOUGH.
 //!   ShopBuyReq at the character's shop (game::shop) -> the same set bought, as the client's
 //!       button does; CharacterBpBuyNotice{characterId} opens it there.
+//! A bought set is also marked on the character (Character.isUnlockPayment), at the purchase
+//!   and at login for sets bought before: the page reads that mark for the set's price and its
+//!   red dot.
 //! Not owned, for any of them: CharNotExist.
 //!
 //! Counts: a character's level, stars and level caps lifted (CharacterLv, CharacterStar,
@@ -307,12 +310,33 @@ pub fn open_paid_set(ctx: &mut Ctx, id: u32) {
         &pb::Achieve::default(),
         &mut ctx.uow,
     );
+    mark_paid(ctx, id);
     log!(
         ctx.shared.log,
         "character-paid-set",
         player = ctx.player.id(),
         character = id
     );
+}
+
+/// The character's own mark that its paid set is bought (Character.isUnlockPayment): the
+/// achievement page shows the set's price and keeps its red dot without it.
+fn mark_paid(ctx: &mut Ctx, id: u32) {
+    if let Some(ch) = ctx.player.character(id).filter(|c| !c.is_unlock_payment) {
+        let mut ch = ch.clone();
+        ch.is_unlock_payment = true;
+        ctx.player.put_character(ch, &mut ctx.uow);
+    }
+}
+
+/// At login: every bought paid set marked on its character, for sets bought before the mark was
+/// kept.
+pub fn mark_bought_sets(ctx: &mut Ctx) {
+    for id in ids(ctx.player, PAID) {
+        if let Ok(id) = u32::try_from(id) {
+            mark_paid(ctx, id);
+        }
+    }
 }
 
 pub fn buy_paid_set(

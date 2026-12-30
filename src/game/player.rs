@@ -469,6 +469,7 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     super::daily_mails::settle(ctx); // Birthdays and what a past season owes, into the mailbox
     sign_in::owed(ctx); // Today as day 1 of a sign-in an update brought since the day's login
     super::dungeon::new_events(ctx); // An event's dungeon that runs again starts over
+    super::character_achievements::mark_bought_sets(ctx); // Bought paid sets on their characters
     let rsp = main_data(ctx);
     ctx.session.raw(&rsp, ctx.pkt); // No seq: the notices start at 1
     ctx.session.main_data_sent = true;

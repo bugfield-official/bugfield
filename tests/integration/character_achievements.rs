@@ -4,7 +4,7 @@
 //! AlreadyGotReward refusals, CharNotExist for a character not owned.
 
 use bugfield::proto::{Message, MsgId, Status, pb};
-use bugfield::store::Db;
+use bugfield::store::{Db, System};
 
 use crate::common::{
     CHAR, Client, Frame, SECOND, enter_field, game_data, give, held, login, next_named,
@@ -335,6 +335,7 @@ async fn the_paid_set_is_bought_at_the_characters_shop() {
     assert_eq!(held(&frames, RHOMBITE), 600);
     assert!(list(&mut c, CHAR).await.is_unlocked_payment);
     assert!(!list(&mut c, SECOND).await.is_unlocked_payment);
+    assert_eq!(marked(&mut c).await, [CHAR], "the character carries it too");
 
     // Bought by the other request, the shop does not sell it again.
     let other = pb::GetCharacterAchievementUnlockPaymentReq {
@@ -344,6 +345,42 @@ async fn the_paid_set_is_bought_at_the_characters_shop() {
     assert_eq!(r.status, Status::Ok as i32);
     let r = buy_at_shop(&mut c, SECOND).await;
     assert_eq!(r.status, Status::HasUnlocked as i32);
+    assert_eq!(marked(&mut c).await, [CHAR, SECOND]);
+}
+
+/// The characters whose paid set is marked bought on the character itself
+/// (Character.isUnlockPayment), as the login data has them.
+async fn marked(c: &mut Client) -> Vec<u32> {
+    let main: pb::PlayerMainDataRsp = ask(c, &pb::PlayerMainDataReq {}).await;
+    let mut ids: Vec<u32> = (main.characters.iter())
+        .filter(|ch| ch.is_unlock_payment)
+        .map(|ch| ch.character_id)
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
+/// A set bought before the character carried the mark: the login marks it, once, and no other.
+#[tokio::test]
+async fn a_set_bought_before_is_marked_at_login() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let pid = rows[0].player_id;
+        let paid = pb::Achieve::default().encode_to_vec();
+        db.put_record(pid, System::CharacterAchievements, 3, CHAR.into(), &paid)
+            .unwrap();
+    })
+    .await;
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(marked(&mut c).await, [CHAR]);
+    assert!(list(&mut c, CHAR).await.is_unlocked_payment);
+    assert!(!list(&mut c, SECOND).await.is_unlocked_payment);
+    drop(c);
+    let (mut c, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert_eq!(
+        marked(&mut c).await,
+        [CHAR],
+        "a second login changes nothing"
+    );
 }
 
 /// A won field encounter counts for each team member's "Battle together" and the captain's
