@@ -40,6 +40,15 @@ gate = "127.0.0.1:11001"
 clientlog = "127.0.0.1:21001"
 pay = "127.0.0.1:19701"
 
+# A second dispatch for beta testers, in this same server: the same gate, accounts and players.
+# Its clients are told its content in place of [versions] content, PC content and Android
+# android_content, each a version on the update host for its platform's program; a platform
+# without one is told the usual version.
+# [beta_dispatch]
+# listen = "127.0.0.1:18882"
+# content = "2026-12-30-00-00-00"
+# android_content = "2026-12-30-00-00-00"
+
 # What the dispatch tells the game: the services as players reach them (e.g.
 # play.bugfield.org:11001, not [listen]'s address), and where update files and pictures are.
 [public]

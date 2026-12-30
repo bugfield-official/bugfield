@@ -104,6 +104,7 @@ pub fn settings() -> Settings {
         temp_pack_max: 53,
         token_ttl: 3600,
         account: None,
+        beta_dispatch: None,
         gate: Default::default(),
         http: Default::default(),
         // The stage scene is open at any hour (`stage_always_open` under `world` below), so tests

@@ -27,6 +27,8 @@ pub struct Settings {
     pub token_ttl: i64,
     /// The launcher's account service; `None` without an [account] section.
     pub account: Option<AccountSettings>,
+    /// The beta testers' dispatch; `None` without a [beta_dispatch] section.
+    pub beta_dispatch: Option<BetaDispatch>,
     pub world: WorldSettings,
     pub gate: GateSettings,
     pub http: HttpSettings,
@@ -71,6 +73,24 @@ struct RawAccount {
 
 fn default_device_days() -> i64 {
     30
+}
+
+/// A second dispatch for beta testers ([beta_dispatch]), served by the same server: the same
+/// gate, accounts and players. Its clients are told its content in place of [versions] content:
+/// PC `content`, Android `android_content`; a platform without one, the usual version.
+#[derive(Debug, Clone)]
+pub struct BetaDispatch {
+    pub listen: SocketAddr,
+    pub content: Option<String>,
+    pub android_content: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawBetaDispatch {
+    listen: String,
+    content: Option<String>,
+    android_content: Option<String>,
 }
 
 /// How players share a scene ([world]).
@@ -512,6 +532,7 @@ struct Raw {
     #[serde(default)]
     auth: RawAuth,
     account: Option<RawAccount>,
+    beta_dispatch: Option<RawBetaDispatch>,
     #[serde(default)]
     world: WorldSettings,
     #[serde(default)]
@@ -617,6 +638,37 @@ impl Settings {
                 })
             }
         };
+        let beta_dispatch = match raw.beta_dispatch {
+            None => None,
+            Some(b) => {
+                let listen = b
+                    .listen
+                    .parse()
+                    .with_context(|| format!("[beta_dispatch] listen = {:?}", b.listen))?;
+                anyhow::ensure!(
+                    b.content.is_some() || b.android_content.is_some(),
+                    "[beta_dispatch] names no content: set content, android_content or both"
+                );
+                for (key, value) in [
+                    ("content", &b.content),
+                    ("android_content", &b.android_content),
+                ] {
+                    anyhow::ensure!(
+                        value.as_ref().is_none_or(|v| !v.trim().is_empty()),
+                        "[beta_dispatch] {key} is empty"
+                    );
+                }
+                anyhow::ensure!(
+                    b.android_content.is_none() || raw.versions.android_program.is_some(),
+                    "[beta_dispatch] android_content needs [versions] android_program"
+                );
+                Some(BetaDispatch {
+                    listen,
+                    content: b.content,
+                    android_content: b.android_content,
+                })
+            }
+        };
         anyhow::ensure!(
             raw.log.max_mb > 0 && raw.log.keep > 0,
             "[log] max_mb and keep must be above 0"
@@ -632,6 +684,7 @@ impl Settings {
             temp_pack_max: raw.game.temp_pack_max,
             token_ttl: raw.auth.token_ttl,
             account,
+            beta_dispatch,
             world: raw.world,
             gate: raw.gate,
             http: raw.http,
@@ -658,11 +711,31 @@ impl Settings {
     /// its platform's program and the shared content patch. Android (os 1) has its own
     /// program when `android_program` is set; every other client gets `program`.
     pub fn version_for(&self, os: &str) -> String {
-        let program = match (os, &self.android_program) {
-            ("1", Some(android)) => android,
-            _ => &self.program,
-        };
-        format!("{program}_{}", self.content)
+        format!("{}_{}", self.program_for(os), self.content)
+    }
+
+    /// The version the beta dispatch reports: the client's program (as `version_for`) with the
+    /// beta content of its platform, Android's for a client given the Android program and PC's
+    /// for every other; the usual content where its platform has none, or without a
+    /// [beta_dispatch].
+    pub fn beta_version_for(&self, os: &str) -> String {
+        let beta = self.beta_dispatch.as_ref().and_then(|b| {
+            if self.android_program_for(os).is_some() {
+                b.android_content.as_ref()
+            } else {
+                b.content.as_ref()
+            }
+        });
+        format!("{}_{}", self.program_for(os), beta.unwrap_or(&self.content))
+    }
+
+    fn program_for(&self, os: &str) -> &str {
+        self.android_program_for(os).unwrap_or(&self.program)
+    }
+
+    /// The Android program, for an Android client (os 1) when one is set.
+    fn android_program_for(&self, os: &str) -> Option<&str> {
+        self.android_program.as_deref().filter(|_| os == "1")
     }
 
     pub fn db_path(&self) -> PathBuf {

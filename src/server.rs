@@ -1,5 +1,6 @@
 //! Starting the server: game data, the store, the world directory, the game task, every
-//! service in [listen], and the account service of [account].
+//! service in [listen], the beta testers' dispatch of [beta_dispatch] and the account service
+//! of [account].
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -19,6 +20,7 @@ use crate::game::{Event, Game, Shared, World, photos, redeem};
 use crate::gamedata::GameData;
 use crate::log;
 use crate::log::{Log, unix_now};
+use crate::net::http::Door;
 use crate::net::limits::Reads;
 use crate::net::{gate, http, https, sink};
 use crate::pictures::Pictures;
@@ -166,6 +168,17 @@ pub async fn start_with(
         }
     });
 
+    let web = |door| {
+        Arc::new(http::Web {
+            settings: settings.clone(),
+            log: log.clone(),
+            door,
+            store: store.clone(),
+            banners: banners.clone(),
+            pictures: pictures.clone(),
+            reads: Reads::new(settings.photos.reads_per_minute),
+        })
+    };
     let mut bound = BTreeMap::new();
     for (name, addr) in &settings.listen {
         let listener = TcpListener::bind(addr)
@@ -179,22 +192,8 @@ pub async fn start_with(
                 log.clone(),
                 settings.gate.clone(),
             ))),
-            "dispatch" | "pay" => {
-                let web = Arc::new(http::Web {
-                    settings: settings.clone(),
-                    log: log.clone(),
-                    name: if name == "dispatch" {
-                        "dispatch"
-                    } else {
-                        "pay"
-                    },
-                    store: store.clone(),
-                    banners: banners.clone(),
-                    pictures: pictures.clone(),
-                    reads: Reads::new(settings.photos.reads_per_minute),
-                });
-                drop(tokio::spawn(http::serve(listener, web)));
-            }
+            "dispatch" => drop(tokio::spawn(http::serve(listener, web(Door::Dispatch)))),
+            "pay" => drop(tokio::spawn(http::serve(listener, web(Door::Pay)))),
             "clientlog" => drop(tokio::spawn(sink::serve(
                 listener,
                 "clientlog",
@@ -202,6 +201,13 @@ pub async fn start_with(
             ))),
             other => anyhow::bail!("[listen] {other}: unknown service"),
         }
+    }
+    if let Some(beta) = &settings.beta_dispatch {
+        let listener = TcpListener::bind(beta.listen)
+            .await
+            .with_context(|| format!("[beta_dispatch] listen {}", beta.listen))?;
+        bound.insert(Door::BetaDispatch.name().into(), listener.local_addr()?);
+        drop(tokio::spawn(http::serve(listener, web(Door::BetaDispatch))));
     }
     if let Some(account) = &settings.account {
         let acceptor = https::tls_acceptor(&account.cert, &account.key, log.clone())?;

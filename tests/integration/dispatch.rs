@@ -6,9 +6,10 @@
 use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
-use bugfield::config::HttpSettings;
+use bugfield::config::{BetaDispatch, HttpSettings};
 use bugfield::log::Log;
 use bugfield::store::{Db, StoreHandle};
+use serde_json::Value;
 
 use crate::common::{settings, shared_data};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -505,4 +506,178 @@ async fn the_game_and_the_launcher_are_told_the_update_host() {
     .unwrap();
     assert_eq!(game, [updates.as_str(), updates.as_str()]);
     assert_eq!(launcher, updates.as_str());
+}
+
+/// A server with a beta dispatch of these contents beside the usual one, over `dir` (its data and
+/// var), and an Android program `a`: the server, the usual dispatch, the beta one.
+async fn beta_over(
+    dir: &std::path::Path,
+    content: Option<&str>,
+    android_content: Option<&str>,
+) -> (
+    bugfield::server::Running,
+    std::net::SocketAddr,
+    std::net::SocketAddr,
+) {
+    let mut st = settings();
+    st.data = dir.to_path_buf();
+    st.var = dir.to_path_buf();
+    st.android_program = Some("a".into());
+    st.beta_dispatch = Some(BetaDispatch {
+        listen: "127.0.0.1:0".parse().unwrap(),
+        content: content.map(String::from),
+        android_content: android_content.map(String::from),
+    });
+    let store = StoreHandle::start(Db::open_in_memory().unwrap());
+    let running = bugfield::server::start_with(st, shared_data(), Log::null(), store)
+        .await
+        .unwrap();
+    let (usual, beta) = (running.bound["dispatch"], running.bound["beta_dispatch"]);
+    assert_ne!(usual, beta);
+    (running, usual, beta)
+}
+
+/// Each client's `currentVersion` on the update check and the region answer, at `addr`.
+fn versions_at(addr: std::net::SocketAddr) -> Vec<(&'static str, &'static str, Value)> {
+    let mut out = Vec::new();
+    for path in ["/dispatch/client_hot_update", "/dispatch/region_info"] {
+        for form in [ANDROID_FORM, PC_FORM, "version=p&os=7", "version=p", ""] {
+            out.push((
+                path,
+                form,
+                post_form(addr, path, form)["currentVersion"].clone(),
+            ));
+        }
+    }
+    out
+}
+
+/// The beta dispatch tells each platform its beta content, the usual content where it has none;
+/// the usual dispatch beside it goes on telling every client the usual version.
+#[tokio::test]
+async fn the_beta_dispatch_tells_each_platform_its_beta_content() {
+    for (content, android_content, pc_want, android_want) in [
+        (Some("pb"), Some("ab"), "p_pb", "a_ab"),
+        (None, Some("ab"), "p_c", "a_ab"),
+        (Some("pb"), None, "p_pb", "a_c"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let (_running, usual, beta) = beta_over(dir.path(), content, android_content).await;
+        let (usual, beta) =
+            tokio::task::spawn_blocking(move || (versions_at(usual), versions_at(beta)))
+                .await
+                .unwrap();
+        for (path, form, version) in usual {
+            let want = if form == ANDROID_FORM { "a_c" } else { "p_c" };
+            assert_eq!(version, want, "usual {path} {form}");
+        }
+        for (path, form, version) in beta {
+            let want = if form == ANDROID_FORM {
+                android_want
+            } else {
+                pc_want
+            };
+            assert_eq!(
+                version, want,
+                "beta {path} {form} ({content:?}, {android_content:?})"
+            );
+        }
+    }
+}
+
+/// Apart from the version, both dispatches answer alike: the same gate, client log, update host,
+/// pay and photo addresses, the launcher's answer, the notices, notice pictures and maintenance.
+#[tokio::test]
+async fn both_dispatches_lead_to_the_same_server() {
+    let dir = tempfile::tempdir().unwrap();
+    let notices = dir.path().join("notices");
+    std::fs::create_dir_all(&notices).unwrap();
+    std::fs::write(notices.join("a.png"), b"png bytes").unwrap();
+    let (_running, usual, beta) = beta_over(dir.path(), Some("pb"), Some("ab")).await;
+    let maintenance = dir.path().join("maintenance.txt");
+    tokio::task::spawn_blocking(move || {
+        let without = |mut v: Value| {
+            let answer = v.as_object_mut().unwrap();
+            answer.remove("currentVersion");
+            answer.remove("serverTime");
+            v
+        };
+        let paths = [
+            "/dispatch/client_hot_update",
+            "/dispatch/region_info",
+            "/dispatch/get_notice_list",
+        ];
+        for closed in [false, true] {
+            if closed {
+                std::fs::write(&maintenance, "Back soon\n").unwrap();
+            }
+            for path in paths {
+                for form in [ANDROID_FORM, PC_FORM] {
+                    let (u, b) = (post_form(usual, path, form), post_form(beta, path, form));
+                    assert_eq!(without(u), without(b), "{path} {form} closed {closed}");
+                }
+            }
+            let region = post_form(beta, "/dispatch/region_info", ANDROID_FORM);
+            assert_eq!(region["is_server_open"], !closed);
+            assert_eq!(region["text"], if closed { "Back soon" } else { "" });
+        }
+        let gate = settings().public["gate"].clone();
+        let region = post_form(beta, "/dispatch/region_info", ANDROID_FORM);
+        let told = format!(
+            "{}:{}",
+            region["gate_tcp_ip"].as_str().unwrap(),
+            region["gate_tcp_port"]
+        );
+        assert_eq!(told, gate);
+        for path in [
+            "/bugfield/launcher",
+            "/Notices/a.png",
+            "/Notices/missing.png",
+        ] {
+            assert_eq!(get(usual, path), get(beta, path), "{path}");
+        }
+        assert_eq!(
+            get(beta, "/Notices/a.png"),
+            ("HTTP/1.1 200 OK".into(), b"png bytes".to_vec())
+        );
+    })
+    .await
+    .unwrap();
+}
+
+/// Without a [beta_dispatch], no beta port is open.
+#[tokio::test]
+async fn without_a_beta_dispatch_no_beta_port_is_open() {
+    let dir = tempfile::tempdir().unwrap();
+    let (running, _addr) = dispatch_for(dir.path(), Some("a")).await;
+    assert!(!running.bound.contains_key("beta_dispatch"));
+    assert!(running.bound.contains_key("dispatch"));
+}
+
+/// The server does not start when the beta port is taken, nor with `beta_dispatch` in [listen]
+/// (it is a section of its own).
+#[tokio::test]
+async fn a_beta_dispatch_that_cannot_open_stops_the_server() {
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut st = settings();
+    st.android_program = Some("a".into());
+    st.beta_dispatch = Some(BetaDispatch {
+        listen: taken.local_addr().unwrap(),
+        content: None,
+        android_content: Some("ab".into()),
+    });
+    let store = StoreHandle::start(Db::open_in_memory().unwrap());
+    let Err(e) = bugfield::server::start_with(st, shared_data(), Log::null(), store).await else {
+        panic!("started on a taken port");
+    };
+    assert!(format!("{e:#}").contains("[beta_dispatch] listen"), "{e:#}");
+
+    let mut st = settings();
+    st.listen
+        .insert("beta_dispatch".into(), "127.0.0.1:0".parse().unwrap());
+    let store = StoreHandle::start(Db::open_in_memory().unwrap());
+    let Err(e) = bugfield::server::start_with(st, shared_data(), Log::null(), store).await else {
+        panic!("started with beta_dispatch in [listen]");
+    };
+    assert!(format!("{e:#}").contains("unknown service"), "{e:#}");
 }

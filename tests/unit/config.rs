@@ -170,6 +170,126 @@ fn each_platform_has_its_own_program() {
     }
 }
 
+/// Settings with an Android program `a` and this [beta_dispatch] body after its address.
+fn with_beta(body: &str) -> anyhow::Result<Settings> {
+    load(&format!(
+        "android_program = \"a\"\n[beta_dispatch]\nlisten = \"127.0.0.1:18882\"\n{body}"
+    ))
+}
+
+/// [beta_dispatch] is off unless set, the shipped file too.
+#[test]
+fn the_beta_dispatch_is_off_unless_set() {
+    assert!(load("").unwrap().beta_dispatch.is_none());
+    let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("bugfield.toml");
+    assert!(Settings::load(&shipped).unwrap().beta_dispatch.is_none());
+}
+
+/// Its address and a content for either platform or both; [versions] content stays as it is.
+#[test]
+fn the_beta_dispatch_reads_its_address_and_contents() {
+    for (body, pc, android) in [
+        ("content = \"pb\"\n", Some("pb"), None),
+        ("android_content = \"ab\"\n", None, Some("ab")),
+        (
+            "content = \"pb\"\nandroid_content = \"ab\"\n",
+            Some("pb"),
+            Some("ab"),
+        ),
+    ] {
+        let s = with_beta(body).unwrap();
+        let beta = s.beta_dispatch.unwrap();
+        assert_eq!(beta.listen.to_string(), "127.0.0.1:18882", "{body}");
+        assert_eq!(beta.content.as_deref(), pc, "{body}");
+        assert_eq!(beta.android_content.as_deref(), android, "{body}");
+        assert_eq!(s.content, "c", "{body}");
+    }
+}
+
+/// A wrong [beta_dispatch] stops the server: a bad or missing address, no content at all, an
+/// empty one, a name that is no setting, and Android content without an Android program.
+#[test]
+fn a_wrong_beta_dispatch_stops_the_server() {
+    for wrong in [
+        "[beta_dispatch]\nlisten = \"nowhere\"\ncontent = \"pb\"\n",
+        "[beta_dispatch]\nlisten = \"127.0.0.1\"\ncontent = \"pb\"\n",
+        "[beta_dispatch]\ncontent = \"pb\"\n",
+    ] {
+        assert!(
+            load(&format!("android_program = \"a\"\n{wrong}")).is_err(),
+            "{wrong}"
+        );
+    }
+    for wrong in [
+        "",
+        "content = \"\"\n",
+        "android_content = \"\"\n",
+        "content = \" \"\nandroid_content = \"ab\"\n",
+        "content = \"pb\"\nandroid_content = \" \"\n",
+        "content = \"pb\"\npc_content = \"pb\"\n",
+        "content = 1\n",
+    ] {
+        assert!(with_beta(wrong).is_err(), "{wrong:?}");
+    }
+    let no_android_program = "[beta_dispatch]\nlisten = \"127.0.0.1:18882\"\n";
+    assert!(load(&format!("{no_android_program}android_content = \"ab\"\n")).is_err());
+    let pc_only = load(&format!("{no_android_program}content = \"pb\"\n")).unwrap();
+    assert_eq!(
+        pc_only.beta_dispatch.unwrap().content.as_deref(),
+        Some("pb")
+    );
+}
+
+/// The beta version: each platform its own program with its beta content, the usual content
+/// where it has none; Android is a client of os 1, every other or missing os is PC. The usual
+/// dispatch's versions stay as they are.
+#[test]
+fn the_beta_version_takes_each_platforms_beta_content() {
+    let pcs = ["0", "2", "", "01"];
+    let both = with_beta("content = \"pb\"\nandroid_content = \"ab\"\n").unwrap();
+    assert_eq!(both.beta_version_for("1"), "a_ab");
+    let android_only = with_beta("android_content = \"ab\"\n").unwrap();
+    assert_eq!(android_only.beta_version_for("1"), "a_ab");
+    let pc_only = with_beta("content = \"pb\"\n").unwrap();
+    assert_eq!(pc_only.beta_version_for("1"), "a_c");
+    for os in pcs {
+        assert_eq!(both.beta_version_for(os), "p_pb", "os {os:?}");
+        assert_eq!(android_only.beta_version_for(os), "p_c", "os {os:?}");
+        assert_eq!(pc_only.beta_version_for(os), "p_pb", "os {os:?}");
+    }
+    for s in [&both, &android_only, &pc_only] {
+        assert_eq!(s.version_for("1"), "a_c");
+        for os in pcs {
+            assert_eq!(s.version_for(os), "p_c", "os {os:?}");
+        }
+    }
+}
+
+/// Without an Android program, an Android client is given the PC program, and so PC's beta
+/// content.
+#[test]
+fn without_an_android_program_every_client_takes_pcs_beta_content() {
+    let s = load("[beta_dispatch]\nlisten = \"127.0.0.1:18882\"\ncontent = \"pb\"\n").unwrap();
+    for os in ["0", "1", "2", ""] {
+        assert_eq!(s.beta_version_for(os), "p_pb", "os {os:?}");
+    }
+}
+
+/// Without a [beta_dispatch], the beta version is the usual one for every platform.
+#[test]
+fn without_a_beta_dispatch_the_beta_version_is_the_usual_one() {
+    for extra in ["", "android_program = \"a\"\n"] {
+        let s = load(extra).unwrap();
+        for os in ["0", "1", "2", ""] {
+            assert_eq!(
+                s.beta_version_for(os),
+                s.version_for(os),
+                "{extra:?} os {os:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_log_leaves_request_lines_out_and_keeps_seven_files_of_200_mb_unless_set() {
     let usual = LogSettings {

@@ -6,7 +6,8 @@
 //! in the game's YooAsset layout) are not served here: they are on the update host, a host of
 //! their own, which [public] hot_oss_url names to the game (the update check) and to the
 //! launcher (`/bugfield/launcher`). The update check answers `<program of the form's
-//! os>_<content>`: each platform has its own program, so its own folder there.
+//! os>_<content>`: each platform has its own program, so its own folder there. The beta
+//! dispatch ([beta_dispatch]) answers the same, with a platform's beta content where it has one.
 //!
 //! Notices (the game's login screen, the launcher's news): `get_notice_list` answers the ones
 //! running (store::board), each in the `language` the game asks or else English, with
@@ -35,10 +36,35 @@ use crate::pictures::Pictures;
 use crate::store::StoreHandle;
 use crate::store::board::{BoardNotice, ENGLISH};
 
+/// Which service a [`Web`] is: what it answers, and the name its log lines carry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Door {
+    /// [listen] dispatch: the update check, region, notices and the pictures.
+    Dispatch,
+    /// [beta_dispatch]: the dispatch's answers, with a platform's beta content where it has one.
+    BetaDispatch,
+    /// [listen] pay: answers nothing.
+    Pay,
+}
+
+impl Door {
+    pub fn name(self) -> &'static str {
+        match self {
+            Door::Dispatch => "dispatch",
+            Door::BetaDispatch => "beta_dispatch",
+            Door::Pay => "pay",
+        }
+    }
+
+    fn dispatches(self) -> bool {
+        self != Door::Pay
+    }
+}
+
 pub struct Web {
     pub settings: Arc<Settings>,
     pub log: Log,
-    pub name: &'static str,
+    pub door: Door,
     pub store: StoreHandle,
     /// The game's event banners anyone sees, for `/bugfield/launcher`.
     pub banners: Arc<EventBanners>,
@@ -59,7 +85,8 @@ const PIECE: usize = 64 * 1024;
 pub async fn serve(listener: TcpListener, web: Arc<Web>) {
     let slots = Slots::new(CONNECTIONS, PER_ADDRESS);
     loop {
-        let (sock, peer, slot) = next_connection(&listener, &slots, &web.log, web.name).await;
+        let (sock, peer, slot) =
+            next_connection(&listener, &slots, &web.log, web.door.name()).await;
         let web = web.clone();
         tokio::spawn(async move {
             let _slot = slot;
@@ -114,7 +141,7 @@ impl Web {
     fn route(&self, path: &str, form: &[(String, String)], address: IpAddr) -> Option<Value> {
         let st = &self.settings;
         let public = |k: &str| st.public.get(k).cloned().unwrap_or_default();
-        if self.name != "dispatch" {
+        if !self.door.dispatches() {
             return None;
         }
         // The client's platform (0 PC, 1 Android) picks the program it is told to update to.
@@ -122,7 +149,10 @@ impl Web {
             .iter()
             .find_map(|(k, v)| (k == "os").then_some(v.as_str()))
             .unwrap_or("0");
-        let version = st.version_for(os);
+        let version = match self.door {
+            Door::BetaDispatch => st.beta_version_for(os),
+            _ => st.version_for(os),
+        };
         if path == "/bugfield/launcher" {
             // What the launcher sets up before the game starts: the account service's port
             // (null: no account service) and where update files are, as the game is told,
@@ -211,7 +241,12 @@ impl Web {
                 Ok(Some(request)) => request,
                 Ok(None) => return Ok(()),
                 Err(Malformed) => {
-                    log!(self.log, "http-malformed", at = self.name, peer = peer);
+                    log!(
+                        self.log,
+                        "http-malformed",
+                        at = self.door.name(),
+                        peer = peer
+                    );
                     let sock = rd.get_mut();
                     send(
                         sock,
@@ -236,7 +271,7 @@ impl Web {
                 continue;
             }
             let form = parse_form(&String::from_utf8_lossy(&request.body));
-            let reply = if self.name == "dispatch" && path.ends_with("/get_notice_list") {
+            let reply = if self.door.dispatches() && path.ends_with("/get_notice_list") {
                 Some(self.notice_list(&form).await)
             } else {
                 self.route(&path, &form, address)
@@ -249,7 +284,7 @@ impl Web {
                 log!(
                     self.log,
                     "http",
-                    at = self.name,
+                    at = self.door.name(),
                     peer = peer,
                     method = method,
                     path = path,
@@ -298,7 +333,7 @@ impl Web {
             log!(
                 self.log,
                 "http",
-                at = self.name,
+                at = self.door.name(),
                 peer = peer,
                 method = method,
                 path = path,
@@ -339,7 +374,7 @@ impl Web {
     /// (letters, digits, `.`, `_`, `-`; not starting with `.`), so a request can never leave
     /// that folder.
     fn served_file(&self, path: &str) -> Option<(std::path::PathBuf, &'static str)> {
-        if self.name != "dispatch" {
+        if !self.door.dispatches() {
             return None;
         }
         if let Some((code, small)) = photo_asked(path) {
