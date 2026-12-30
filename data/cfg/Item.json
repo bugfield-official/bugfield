@@ -88077,6 +88077,13 @@
 "IconID": 7150,
 "Quality": 1,
 "NewBagItemTag": 43
+},
+{
+"ID": 713915,
+"TextID": 713915,
+"IconID": 713915,
+"Quality": 1,
+"NewBagItemTag": 12
 }
 ]
 },

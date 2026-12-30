@@ -237,7 +237,8 @@ async fn a_paired_action_needs_its_intimacy() {
 }
 
 /// Bugfield's own emotes, each unlocked by an item an event gives: Toast Rush is for one, Hug Slam
-/// for any two and Sorry, Sorry! for two with intimacy 100.
+/// for any two and Sorry, Sorry! for two with intimacy 100. Wipe the Glass plays the game's own
+/// action 1003, which no emote of the game used.
 #[test]
 fn an_events_emote_is_unlocked_by_its_item() {
     let actions = &game_data().actions;
@@ -251,6 +252,7 @@ fn an_events_emote_is_unlocked_by_its_item() {
         (713_901, 3_901, 3_901, None),
         (713_904, 3_904, 30_610, two(Some(100))),
         (720_000, 10_700, 10_043, two(None)),
+        (713_915, 3_915, 1_003, None),
     ] {
         assert_eq!(actions.by_item.get(&item), Some(&action), "item {item}");
         assert!(game_data().items.item(item).is_some(), "item {item}");
@@ -258,10 +260,43 @@ fn an_events_emote_is_unlocked_by_its_item() {
         let rule = actions.rule(action).unwrap();
         assert_eq!(rule.unlock_item, Some(item));
         assert!(!rule.free() && rule.learnable, "{action}");
-        // Toast Rush stands in the list of moving emotes too, as 100000 more.
+        // Toast Rush and Wipe the Glass stand in the list of moving emotes too, as 100000 more.
         let same = [emote, 100_000 + emote].contains(&rule.expression);
         assert!(same, "{action} is of emote {}", rule.expression);
     }
+}
+
+/// An emote's item by mail: the emote is refused before the claim, and told and usable after it.
+#[tokio::test]
+async fn an_emotes_item_by_mail_unlocks_it() {
+    const ITEM: u32 = 713_915;
+    const ACTION: u32 = 1_003;
+    let (srv, players) = server_with(&["a"], |db, _| {
+        queue_items(db, "New Year", &format!("108:1200,{ITEM}:1"));
+    })
+    .await;
+    let (mut c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let told = |frames: &[Frame]| -> Vec<u32> {
+        (frames.iter())
+            .filter(|f| f.name == "AchieveActionUnLockNotice")
+            .flat_map(|f| f.msg::<pb::AchieveActionUnLockNotice>().action_id_lst)
+            .collect()
+    };
+    assert!(!told(&frames).contains(&ACTION), "locked at first");
+    enter_field(&mut c).await;
+    c.send(&pb::SendActionReq { action_id: ACTION }).await;
+    assert_eq!(
+        status_of(&mut c, "SendActionRsp").await,
+        Status::ActionNotUnlock as i32
+    );
+
+    let got = claimed(&mut c, "New Year").await;
+    assert_eq!(told(&got), [ACTION], "told once");
+    c.send(&pb::SendActionReq { action_id: ACTION }).await;
+    assert_eq!(status_of(&mut c, "SendActionRsp").await, Status::Ok as i32);
+    drop(c);
+    let (_c, frames) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert!(told(&frames).contains(&ACTION), "kept");
 }
 
 /// Sticker items, and one's sticker with a number of its own.

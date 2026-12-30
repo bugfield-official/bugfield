@@ -116358,6 +116358,16 @@
 "UnlockConditionContentID": 80220634,
 "NewAchieveCondition": 56,
 "NewFunctionOfAchievement": 13
+},
+{
+"ID": 9003915,
+"Param": [
+713915
+],
+"CountParam": 1,
+"UnlockConditionContentID": 9003915,
+"NewAchieveCondition": 2,
+"NewFunctionOfAchievement": 22
 }
 ]
 }

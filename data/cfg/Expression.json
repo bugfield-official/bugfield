@@ -3121,6 +3121,35 @@
 }
 ],
 "NewExpressionType": 4
+},
+{
+"ID": 3915,
+"TextID": 3915,
+"IconID": 3915,
+"ExpressionGroupInfo": [
+{
+"Index": 1,
+"ActionID": 1003,
+"AchieveConditionID": 9003915,
+"IsShow": true,
+"IsStudy": true
+}
+]
+},
+{
+"ID": 103915,
+"TextID": 3915,
+"IconID": 3915,
+"ExpressionGroupInfo": [
+{
+"Index": 1,
+"ActionID": 1003,
+"AchieveConditionID": 9003915,
+"IsShow": true,
+"IsStudy": true
+}
+],
+"NewExpressionType": 4
 }
 ]
 },
