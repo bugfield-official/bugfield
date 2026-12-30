@@ -2,9 +2,9 @@
 //! (500101-500123), and how they are given out (GlobalConfig):
 //!
 //!   DayFiveQuestMaxNum        how many a player has open
-//!   DayFiveQuestBonus1 to 3   [times, weekly, open]: a job of this bonus pays its reward that
+//!   DayFiveQuestBonus1 to 3   [times, weekly, daily]: a job of this bonus pays its reward that
 //!                             many times over; how many such jobs a week may be claimed, and
-//!                             how many of them are open at once
+//!                             how many a day
 
 use anyhow::{Context, Result, ensure};
 
@@ -18,8 +18,8 @@ pub struct Bonus {
     pub times: u32,
     /// How many of its jobs pay so in a week.
     pub weekly: u32,
-    /// How many of its jobs are open at once.
-    pub open: u32,
+    /// How many of its jobs pay so in a day.
+    pub daily: u32,
 }
 
 #[derive(Debug, Default)]
@@ -43,10 +43,10 @@ impl SideJobs {
         };
         let bonus = |key: &str| -> Result<Bonus> {
             match numbers(key)?[..] {
-                [times, weekly, open] if times > 0 => Ok(Bonus {
+                [times, weekly, daily] if times > 0 => Ok(Bonus {
                     times,
                     weekly,
-                    open,
+                    daily,
                 }),
                 ref other => anyhow::bail!("{key}: {other:?} is no bonus"),
             }

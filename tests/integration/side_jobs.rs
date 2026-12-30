@@ -1,5 +1,5 @@
 //! Side Jobs (game::side_jobs): five a day with their bonuses, a claim paid as many times over as
-//! its bonus says and replaced at once, and the bonuses' week.
+//! its bonus says and replaced at once, and the bonuses' day and week.
 
 use std::collections::BTreeSet;
 
@@ -35,6 +35,8 @@ const CHESTS_GARDEN: u32 = 500_123;
 const WISH_PART_TIME: u32 = 521_008;
 
 const FULL: [u32; 3] = [3, 5, 10];
+/// What a bonus may give on a fresh day: its daily claims.
+const DAY_FULL: [u32; 3] = [1, 2, 5];
 
 fn is_job(id: u32) -> bool {
     game_data().side_jobs.quests.contains(&id)
@@ -75,6 +77,16 @@ fn used(db: &Db, player_id: u32, week: i64, claims: [i64; 3]) {
         db.put_counter(player_id, &format!("side_job_bonus_{i}"), n)
             .unwrap();
         db.put_counter(player_id, &format!("side_job_bonus_{i}_week"), week)
+            .unwrap();
+    }
+}
+
+/// The player claimed this many jobs of each bonus in the game day that began at `day`.
+fn used_today(db: &Db, player_id: u32, day: i64, claims: [i64; 3]) {
+    for (i, n) in (1..).zip(claims) {
+        db.put_counter(player_id, &format!("side_job_bonus_{i}_today"), n)
+            .unwrap();
+        db.put_counter(player_id, &format!("side_job_bonus_{i}_day"), day)
             .unwrap();
     }
 }
@@ -159,10 +171,10 @@ fn paid(r: &pb::ClaimQuestRewardRsp) -> Vec<(u32, i64)> {
 fn the_tables_jobs_and_bonuses() {
     let jobs = &game_data().side_jobs;
     assert_eq!((jobs.quests.len(), jobs.open), (22, 5));
-    let bonus = |times, weekly, open| Bonus {
+    let bonus = |times, weekly, daily| Bonus {
         times,
         weekly,
-        open,
+        daily,
     };
     assert_eq!(
         jobs.bonuses,
@@ -175,20 +187,28 @@ fn the_tables_jobs_and_bonuses() {
     }
 }
 
-/// The highest bonus with a place and something left; each place counts the jobs open.
+/// The highest bonus that may still give more than it has open (`left`: what is left today, at
+/// most what is left of the week).
 #[test]
 fn a_new_jobs_bonus() {
     let bonuses = game_data().side_jobs.bonuses;
-    let cases: [(&str, [u32; 3], &[u32], u32); 11] = [
-        ("the first", FULL, &[], 20),
-        ("one x20 at a time", FULL, &[20], 10),
-        ("two x10", FULL, &[20, 10], 10),
-        ("then x5", FULL, &[20, 10, 10], 5),
-        ("and x5", FULL, &[20, 10, 10, 5], 5),
-        ("a x20's place is free", FULL, &[10, 10, 5, 5], 20),
-        ("a x10's place is free", FULL, &[5, 20, 5, 10], 10),
-        ("no x20 left", [0, 5, 10], &[], 10),
-        ("one x10 left, and it is open", [1, 1, 7], &[20, 10], 5),
+    let cases: [(&str, [u32; 3], &[u32], u32); 13] = [
+        ("the first", DAY_FULL, &[], 20),
+        ("one x20 a day", DAY_FULL, &[20], 10),
+        ("two x10", DAY_FULL, &[20, 10], 10),
+        ("then x5", DAY_FULL, &[20, 10, 10], 5),
+        ("and x5", DAY_FULL, &[20, 10, 10, 5], 5),
+        ("a x20 not taken today", DAY_FULL, &[10, 10, 5, 5], 20),
+        ("a x10 not taken today", DAY_FULL, &[5, 20, 5, 10], 10),
+        ("the day's x20 claimed", [0, 2, 5], &[10, 10, 5, 5], 5),
+        (
+            "one of the day's x10 claimed",
+            [1, 1, 5],
+            &[20, 10, 5, 5],
+            5,
+        ),
+        ("no x20 left this week", [0, 2, 5], &[], 10),
+        ("one x10 left, and it is open", [1, 1, 5], &[20, 10], 5),
         ("the last x5 is open", [0, 0, 1], &[5], 1),
         ("none left", [0, 0, 0], &[], 1),
     ];
@@ -249,14 +269,14 @@ async fn no_jobs_before_their_story() {
     );
 }
 
-/// Each bonus pays the job's 150 that many times over, uses one of its week, and the job that
-/// takes the place is a different one with the same bonus.
+/// Each bonus pays the job's 150 that many times over and uses one of its week and of its day;
+/// the job that takes the place is a different one, with the highest bonus the day still has.
 #[tokio::test]
 async fn a_claim_pays_by_its_bonus_and_starts_another_job() {
-    for (bonus, pay, left_after) in [
-        (20, 3000, [2, 5, 10]),
-        (10, 1500, [3, 4, 10]),
-        (5, 750, [3, 5, 9]),
+    for (bonus, pay, left_after, next, drawn) in [
+        (20, 3000, [2, 5, 10], 5, [5, 5, 5, 10, 10]),
+        (10, 1500, [3, 4, 10], 5, [5, 5, 5, 10, 20]),
+        (5, 750, [3, 5, 9], 5, [5, 5, 10, 10, 20]),
     ] {
         let rest: Vec<u32> = match bonus {
             20 => vec![10, 10, 5, 5],
@@ -278,7 +298,11 @@ async fn a_claim_pays_by_its_bonus_and_starts_another_job() {
         let q = r.quest.unwrap();
         assert_eq!((q.status, q.complete_count), (FINISH, 1));
         let (new, left) = replacement(&after);
-        assert_eq!((new.status, new.bonus_times), (IN_PROGRESS, bonus));
+        assert_eq!(
+            (new.status, new.bonus_times),
+            (IN_PROGRESS, next),
+            "after x{bonus}"
+        );
         assert!(
             ![EMOTE, SPEND_GOLD, STAMINA, FLOWERS, 500_109].contains(&new.quest_id),
             "{}",
@@ -292,8 +316,72 @@ async fn a_claim_pays_by_its_bonus_and_starts_another_job() {
         let (_c, main, _) = login_main(srv.gate, row, token).await;
         let (jobs, left) = shown(&main);
         assert_eq!((jobs.len(), left), (5, left_after));
-        assert_eq!(bonuses(&jobs), [5, 5, 10, 10, 20]);
+        assert_eq!(bonuses(&jobs), drawn);
     }
+}
+
+/// The day's claims of a bonus: today's draw has no more of it; yesterday's do not count.
+#[tokio::test]
+async fn the_bonuses_day() {
+    let yesterday = game_day_start() - 86_400;
+    let (srv, players) = server_with(&["today", "yesterday", "week"], move |db, rows| {
+        for (r, day) in rows
+            .iter()
+            .zip([game_day_start(), yesterday, game_day_start()])
+        {
+            give(db, r.player_id, UNLOCK, 1);
+            used_today(db, r.player_id, day, [1, 1, 0]);
+        }
+        used(db, rows[2].player_id, this_week(), [3, 4, 0]);
+    })
+    .await;
+    let cases = [
+        ("the day's x20 and one x10 claimed", [5, 5, 5, 5, 10]),
+        ("yesterday's claims", [5, 5, 10, 10, 20]),
+        ("the week's x20 used up, one x10 left", [5, 5, 5, 5, 10]),
+    ];
+    for ((row, token), (what, want)) in players.iter().zip(cases) {
+        let (_c, main, _) = login_main(srv.gate, row, token).await;
+        assert_eq!(bonuses(&shown(&main).0), want, "{what}");
+    }
+}
+
+/// A claim after the day's x20: the job taking its place has none, the next game day it is back.
+#[tokio::test]
+async fn the_days_x20_once_a_day() {
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let others = [SPEND_GOLD, STAMINA, FLOWERS, 500_109];
+        let mut jobs = vec![job(EMOTE, 20, COMPLETED)];
+        jobs.extend(
+            others
+                .into_iter()
+                .zip([10, 10, 5, 5])
+                .map(|(id, b)| job(id, b, IN_PROGRESS)),
+        );
+        has_jobs(db, rows[0].player_id, game_day_start(), &jobs);
+    })
+    .await;
+    let (row, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, row, token).await;
+    let (r, after) = claim(&mut c, EMOTE).await;
+    assert_eq!(paid(&r), [(PAY, 3000)]);
+    assert_eq!(replacement(&after).0.bonus_times, 5, "no second x20 today");
+    drop(c);
+    drop(srv);
+
+    // The next game day, with that claim yesterday: one x20 again, two left of the week.
+    let (srv, players) = server_with(&["a"], |db, rows| {
+        let yesterday = game_day_start() - 86_400;
+        give(db, rows[0].player_id, UNLOCK, 1);
+        db.put_counter(rows[0].player_id, "side_jobs_day", yesterday)
+            .unwrap();
+        used(db, rows[0].player_id, this_week(), [1, 0, 0]);
+        used_today(db, rows[0].player_id, yesterday, [1, 0, 0]);
+    })
+    .await;
+    let (_c, main, _) = login_main(srv.gate, &players[0].0, &players[0].1).await;
+    let (jobs, left) = shown(&main);
+    assert_eq!((bonuses(&jobs), left), (vec![5, 5, 10, 10, 20], [2, 5, 10]));
 }
 
 /// With every bonus used this week a job pays once, and those drawn have none.
