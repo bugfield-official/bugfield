@@ -45,8 +45,7 @@ async fn pulls_cost_tickets_and_give_items_with_their_extras() {
     let d = &rsp.items[0];
     // The pity count drops by one, unless the pull was itself an SSR Salvager (1%), when it
     // restarts.
-    let item = d.main_item.as_ref().unwrap().item_id;
-    let ssr_salvager = is_card(d) && crate::common::game_data().items.quality(item) >= 4;
+    let ssr_salvager = is_ssr_salvager(d);
     let info = rsp.info.unwrap();
     assert_eq!(
         (info.gacha_id, info.gacha_times, info.guarantee),
@@ -82,6 +81,10 @@ async fn pulls_cost_tickets_and_give_items_with_their_extras() {
     .await;
     let rsp: pb::GachaRsp = reply_named(&mut c, "GachaRsp").await.msg();
     assert_eq!(rsp.items.len(), 10);
+    // Pulls since the last SSR Salvager, of all 11 (the 10-pull's in the order pulled).
+    let since_ssr = (std::iter::once(d).chain(&rsp.items).rev())
+        .take_while(|i| !is_ssr_salvager(i))
+        .count() as u32;
     assert!(
         rsp.items.iter().any(is_card) || is_card(d),
         "a Salvager in 11 pulls"
@@ -119,7 +122,11 @@ async fn pulls_cost_tickets_and_give_items_with_their_extras() {
         50,
         "Regular's pulls leave Beginners' pity"
     );
-    assert!(g(REGULAR).guarantee < 70 || ssr_salvager);
+    assert_eq!(
+        g(REGULAR).guarantee,
+        70 - since_ssr,
+        "Regular's pity: 70 less the pulls since its last SSR Salvager"
+    );
     assert!(
         l.gachas.iter().any(|g| g.gacha_id == 4000),
         "Rota is listed"
