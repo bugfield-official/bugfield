@@ -120,6 +120,8 @@ pub struct WorldSettings {
     pub fireworks: bool,
     /// Their clock runs this many seconds ahead, to see them at another time of the day.
     pub fireworks_ahead_s: i64,
+    /// A show of our own for a while, and parties of its own ([world.fireworks_show]).
+    pub fireworks_show: Option<FireworksShow>,
     /// Real milliseconds per second of a fishing cast's wait (costTime): 1000; tests use 0.
     pub fishing_ms_per_s: u64,
 }
@@ -137,9 +139,31 @@ impl Default for WorldSettings {
             rain_in_plaza_only: false,
             fireworks: true,
             fireworks_ahead_s: 0,
+            fireworks_show: None,
             fishing_ms_per_s: 1000,
         }
     }
+}
+
+/// A show of our own over the plazas ([world.fireworks_show]): the parties that start from `from`
+/// and before `until` show FireworksParty row `party` instead of the game's, and one more party
+/// begins at each of the `extra` times. Times are unix seconds.
+///
+/// ```toml
+/// [world.fireworks_show]
+/// party = 10007
+/// from = 1798732800   # 2026-12-31 16:00 UTC
+/// until = 1798992000  # 2027-01-03 16:00 UTC
+/// extra = [1798732800]
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FireworksShow {
+    pub party: u32,
+    pub from: i64,
+    pub until: i64,
+    #[serde(default)]
+    pub extra: Vec<i64>,
 }
 
 /// What the game gate allows one connection and all of them ([gate]). The limits must let a

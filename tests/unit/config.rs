@@ -326,3 +326,49 @@ fn a_wrong_log_section_stops_the_server() {
         assert!(load(&format!("[log]\n{wrong}")).is_err(), "{wrong}");
     }
 }
+
+#[test]
+fn no_show_of_our_own_unless_set() {
+    assert_eq!(load("").unwrap().world.fireworks_show, None);
+    let shipped = concat!(env!("CARGO_MANIFEST_DIR"), "/bugfield.toml");
+    let shipped = bugfield::config::Settings::load(std::path::Path::new(shipped)).unwrap();
+    assert_eq!(shipped.world.fireworks_show, None);
+}
+
+#[test]
+fn a_show_of_our_own_reads_its_row_while_and_extra_parties() {
+    let show = load("[world.fireworks_show]\nparty = 10007\nfrom = 1798732800\nuntil = 1798992000\nextra = [1798732800]\n")
+        .unwrap()
+        .world
+        .fireworks_show
+        .unwrap();
+    assert_eq!(
+        show,
+        bugfield::config::FireworksShow {
+            party: 10_007,
+            from: 1_798_732_800,
+            until: 1_798_992_000,
+            extra: vec![1_798_732_800],
+        }
+    );
+    let plain = load("[world.fireworks_show]\nparty = 10007\nfrom = 1\nuntil = 2\n").unwrap();
+    assert_eq!(
+        plain.world.fireworks_show.unwrap().extra,
+        Vec::<i64>::new(),
+        "no extra parties"
+    );
+}
+
+#[test]
+fn a_wrong_show_stops_the_server() {
+    for body in [
+        "party = 10007\nfrom = 1\n",
+        "party = 10007\nfrom = 1\nuntil = 2\nwhen = 3\n",
+        "party = \"10007\"\nfrom = 1\nuntil = 2\n",
+    ] {
+        assert!(
+            load(&format!("[world.fireworks_show]\n{body}")).is_err(),
+            "{body}"
+        );
+    }
+}

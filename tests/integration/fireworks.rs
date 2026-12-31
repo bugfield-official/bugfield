@@ -1,7 +1,7 @@
 //! Fireworks over the plazas (game::fireworks): the reminder, the start, and who comes later.
 //! The parties' clock is set ahead, so each comes seconds after the server starts.
 
-use bugfield::config::{Settings, WorldSettings};
+use bugfield::config::{FireworksShow, Settings, WorldSettings};
 use bugfield::gamedata::fireworks::{DURATION, PARTY};
 use bugfield::log::unix_now;
 use bugfield::proto::pb;
@@ -136,4 +136,124 @@ async fn a_party_already_going_on() {
         .unwrap();
     let ago = unix_now() - party.fireworks_start_time;
     assert!((300..=310).contains(&ago), "{ago} s ago");
+}
+
+/// The show of our own while it runs: a party of the evening that starts in its while shows its
+/// row, to everyone and in a plaza entered later.
+#[tokio::test]
+async fn a_party_in_the_shows_while_is_the_shows() {
+    let db = Db::open_in_memory().unwrap();
+    let mut set = set_to(START, 3);
+    let start = unix_now() + set.world.fireworks_ahead_s + 3;
+    set.world.fireworks_show = Some(FireworksShow {
+        party: 10_007,
+        from: start - 3_600,
+        until: start + 3_600,
+        extra: vec![],
+    });
+    let (srv, players) = server_on_settings(db, &["a"], set, |_, _| {}).await;
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let told = try_named(&mut a, "FireworksStartNotice", 6000)
+        .await
+        .unwrap();
+    let party = told
+        .msg::<pb::FireworksStartNotice>()
+        .fireworks_info
+        .unwrap();
+    assert_eq!(party.fireworks_id, 10_007);
+    let home = plaza(&mut a, players[0].0.label).await;
+    assert_eq!(home.fireworks_info, Some(party));
+}
+
+/// After its while the evening's party is the game's again.
+#[tokio::test]
+async fn a_party_after_the_shows_while_is_the_games() {
+    let db = Db::open_in_memory().unwrap();
+    let mut set = set_to(START, 3);
+    let start = unix_now() + set.world.fireworks_ahead_s + 3;
+    set.world.fireworks_show = Some(FireworksShow {
+        party: 10_007,
+        from: start - 7_200,
+        until: start - 3_600,
+        extra: vec![],
+    });
+    let (srv, players) = server_on_settings(db, &["a"], set, |_, _| {}).await;
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let told = try_named(&mut a, "FireworksStartNotice", 6000)
+        .await
+        .unwrap();
+    let party = told
+        .msg::<pb::FireworksStartNotice>()
+        .fireworks_info
+        .unwrap();
+    assert_eq!(party.fireworks_id, PARTY);
+}
+
+/// An extra party begins at its time, at any hour, with the show's row; a plaza entered during
+/// it has it, and it is told once.
+#[tokio::test]
+async fn an_extra_party_begins_at_its_time() {
+    let db = Db::open_in_memory().unwrap();
+    game_data();
+    let at = unix_now() + 3;
+    let mut set = settings();
+    set.world.fireworks = true;
+    set.world.fireworks_ahead_s = 0;
+    set.world.fireworks_show = Some(FireworksShow {
+        party: 10_007,
+        from: at - 60,
+        until: at + 60,
+        extra: vec![at],
+    });
+    let (srv, players) = server_on_settings(db, &["a"], set, |_, _| {}).await;
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    let told = try_named(&mut a, "FireworksStartNotice", 6000)
+        .await
+        .unwrap();
+    let party = told
+        .msg::<pb::FireworksStartNotice>()
+        .fireworks_info
+        .unwrap();
+    assert_eq!(
+        (
+            party.fireworks_id,
+            party.fireworks_start_time,
+            i64::from(party.fireworks_duration_time)
+        ),
+        (10_007, at, DURATION)
+    );
+    assert!(
+        try_named(&mut a, "FireworksStartNotice", 1500)
+            .await
+            .is_none(),
+        "once"
+    );
+    assert_eq!(
+        plaza(&mut a, players[0].0.label).await.fireworks_info,
+        Some(party)
+    );
+}
+
+/// With fireworks off an extra party does not begin either.
+#[tokio::test]
+async fn an_extra_party_keeps_to_fireworks_off() {
+    let db = Db::open_in_memory().unwrap();
+    game_data();
+    let at = unix_now() + 2;
+    let mut set = settings();
+    set.world.fireworks = false;
+    set.world.fireworks_show = Some(FireworksShow {
+        party: 10_007,
+        from: at - 60,
+        until: at + 60,
+        extra: vec![at],
+    });
+    let (srv, players) = server_on_settings(db, &["a"], set, |_, _| {}).await;
+    let (mut a, _) = login(srv.gate, &players[0].0, &players[0].1).await;
+    assert!(
+        try_named(&mut a, "FireworksStartNotice", 4000)
+            .await
+            .is_none()
+    );
+    assert_eq!(plaza(&mut a, players[0].0.label).await.fireworks_info, None);
 }
