@@ -16,14 +16,16 @@
 //! gamedata::ChannelRules): matchmaking fills a public channel to its default, a channel
 //! chosen by number takes players up to its buffer, following a player up to its maximum; the
 //! stage scene has larger ones. Either way in is refused SCENE_NOT_UNLOCK while the stage is
-//! closed or the field's quest is not done (game::gates).
+//! closed or the field's quest is not done (game::gates). Matchmaking (the Hot Channel button,
+//! Auto-Join Popular Channel) puts a player in the scene's hot channel (game::hot), in the
+//! plaza possibly another player's.
 
 use prost::Message;
 
 use super::world::{ChannelKey, Join, Member};
 use super::{
     Ctx, Game, HandlerResult, Refused, areas, challenge, character, chat, chests, explore, fallen,
-    fireworks, furniture, gates, likes, music, puzzles, quests, refuse, temp_pack, vehicles,
+    fireworks, furniture, gates, hot, likes, music, puzzles, quests, refuse, temp_pack, vehicles,
     visits, weather,
 };
 use crate::ensure;
@@ -113,7 +115,8 @@ fn full(scene_id: u32, channel: u32) -> Refused {
 
 /// Counter: the player's "Auto-Join Popular Channel" setting (the settings screen, through
 /// GenericGameAReq 8 / 9). On (POPULAR), a scene change that names no channel goes to the
-/// most active public channel with room; off (OWN), to the player's own channel. The values
+/// scene's hot channel (game::hot), the plaza's too, and so does a login (login_location); off
+/// (OWN), to the player's own channel. The values
 /// are the client's: its toggle shows on only for 0 (UI_Setting_ViewCtrl.UpdateGameData:
 /// Toggle.Set(value == 0)) and stores the flip as `isOn ^ 1` (OnSetChannel). Off until
 /// changed.
@@ -148,12 +151,14 @@ fn may_switch(ctx: &Ctx) -> Result<(), Refused> {
 }
 
 /// The channel to put a player in for `scene_id` and a requested channel label, by the game's
-/// rules: matchmaking fills a public channel to 30 (the stage 100), a channel picked by number
-/// takes players while it has fewer than 50 (120), another player's channel while it has fewer
-/// than 70 (150). No label: the channel window's Hot Channel button names the scene the player
-/// is in and where they stand (`pos`), and is matchmade; any other scene change (a teleport,
-/// going home from another player's plaza) goes by the player's setting (prefers_popular), and
-/// the plaza is always their own. Choosing a channel waits for may_switch.
+/// rules: matchmaking fills a channel to 30 (the stage 100), a channel picked by number takes
+/// players while it has fewer than 50 (120), another player's channel while it has fewer than
+/// 70 (150). No label: the channel window's Hot Channel button names the scene the player is in
+/// and where they stand (`pos`) and goes to its hot channel (game::hot); any other scene change
+/// (a teleport, back from a field or a dungeon, going home from another player's plaza) goes
+/// there too while the player's setting is on (prefers_popular), else to their own channel.
+/// Choosing a channel waits for may_switch. A hot plaza of another player is entered as a
+/// visit (change_scene_channel).
 pub fn pick_channel(
     ctx: &Ctx,
     scene_id: u32,
@@ -165,16 +170,13 @@ pub fn pick_channel(
         return Ok(me);
     }
     if label == 0 {
-        let hot = pos.is_some() && w.location(me).is_some_and(|(s, _)| s == scene_id);
-        if !hot && (scene_id == PLAZA || !prefers_popular(ctx)) {
+        let button = pos.is_some() && w.location(me).is_some_and(|(s, _)| s == scene_id);
+        if button {
+            may_switch(ctx)?;
+        } else if !prefers_popular(ctx) {
             return Ok(me);
         }
-        if hot {
-            may_switch(ctx)?;
-        }
-        return w
-            .open_channel(me, scene_id)
-            .ok_or_else(|| full(scene_id, 0));
+        return hot::channel(w, me, scene_id, unix_ms(), |_| true).ok_or_else(|| full(scene_id, 0));
     }
     may_switch(ctx)?;
     if w.is_public(label) {
@@ -202,9 +204,11 @@ pub const RESUME_SECS: i64 = 10 * 60;
 pub const LAST_LOGOUT: &str = "last_logout";
 
 /// Where a player logs in: a player in the tutorial field stays there (they have not finished
-/// it); others in their own plaza, unless they left less than RESUME_SECS ago; then where they
-/// left, except that a full public channel becomes one with room, a closed stage or a shut field
-/// the plaza, and another player's channel a public one (their plaza: their own).
+/// it); others in the plaza, unless they left less than RESUME_SECS ago: its hot channel while
+/// Auto-Join Popular Channel is on (a plaza of another player only when it is at hand,
+/// plaza_at_hand), else their own; back sooner, where they left, except that a full public
+/// channel becomes one with room, a closed stage or a shut field the plaza, and another
+/// player's channel a public one (their plaza: their own).
 pub fn login_location(ctx: &Ctx) -> (u32, u32) {
     let (scene_id, channel) = (ctx.player.row.scene_id, ctx.player.row.channel_id);
     let (me, w) = (ctx.player.id(), &*ctx.world);
@@ -213,7 +217,11 @@ pub fn login_location(ctx: &Ctx) -> (u32, u32) {
         return (scene_id, channel);
     }
     if !back_soon(ctx) {
-        return home;
+        if !prefers_popular(ctx) {
+            return home;
+        }
+        let at_hand = |owner| plaza_at_hand(ctx, owner);
+        return hot::channel(w, me, PLAZA, unix_ms(), at_hand).map_or(home, |c| (PLAZA, c));
     }
     if scene_id == PLAZA {
         let public = w.is_public(channel) && w.has_room(me, (PLAZA, channel), Join::Number);
@@ -226,6 +234,45 @@ pub fn login_location(ctx: &Ctx) -> (u32, u32) {
         return (scene_id, channel);
     }
     w.open_channel(me, scene_id).map_or(home, |c| (scene_id, c))
+}
+
+/// Whether `owner`'s plaza can be shown without reading the database: the player's own, an
+/// online owner's, or the copy its channel keeps of an offline owner's.
+fn plaza_at_hand(ctx: &Ctx, owner: u32) -> bool {
+    owner == ctx.player.id()
+        || ctx.others.contains_key(&owner)
+        || ctx.world.plaza_copy((PLAZA, owner)).is_some()
+}
+
+/// Another player's plaza for a player put in its channel without asking for it (a login into
+/// a hot plaza): from its online owner, else from the copy its channel keeps. None in the
+/// player's own plaza, a public channel or any other scene.
+pub fn plaza_in(ctx: &Ctx, scene_id: u32, channel_id: u32) -> Option<pb::SceneData> {
+    if scene_id != PLAZA || channel_id == ctx.player.id() || ctx.world.is_public(channel_id) {
+        return None;
+    }
+    match ctx.others.get(&channel_id) {
+        Some(owner) => owner.scene(PLAZA).and_then(plaza_of),
+        None => decoded(ctx.world.plaza_copy((PLAZA, channel_id))?),
+    }
+}
+
+fn plaza_of(row: &SceneRow) -> Option<pb::SceneData> {
+    decoded(&row.data)
+}
+
+fn decoded(data: &[u8]) -> Option<pb::SceneData> {
+    pb::SceneData::decode(data).ok()
+}
+
+/// A visit to another player's plaza counts (game::visits): `plaza` is theirs as shown, whose
+/// stored count the channel starts from.
+pub fn count_visit(ctx: &mut Ctx, scene_id: u32, channel_id: u32, plaza: Option<&pb::SceneData>) {
+    if scene_id == PLAZA && channel_id != ctx.player.id() && ctx.world.known(channel_id).is_some() {
+        let stored =
+            (plaza.and_then(|d| d.scene_garden_data.as_ref())).map_or(0, |g| g.access_player_num);
+        visits::count(ctx, channel_id, stored);
+    }
 }
 
 /// Whether the player's last session ended less than RESUME_SECS ago.
@@ -610,16 +657,7 @@ pub fn enter(ctx: &mut Ctx, e: Entry) {
     }
     let others = join_world(ctx, e.scene_id, e.channel_id);
     let shown = others.len();
-    // A visit to another player's plaza counts (game::visits).
-    if e.scene_id == PLAZA
-        && e.channel_id != ctx.player.id()
-        && ctx.world.known(e.channel_id).is_some()
-    {
-        let stored = (e.plaza.as_ref())
-            .and_then(|d| d.scene_garden_data.as_ref())
-            .map_or(0, |g| g.access_player_num);
-        visits::count(ctx, e.channel_id, stored);
-    }
+    count_visit(ctx, e.scene_id, e.channel_id, e.plaza.as_ref());
     let notice = scene_data_notice(ctx, e.scene_id, e.channel_id, e.plaza, others);
     let me = notice
         .data
@@ -745,12 +783,19 @@ pub fn change_scene_channel(ctx: &mut Ctx, req: pb::ChangeSceneChannelReq) -> Ha
         return Ok(());
     }
     // Another player's plaza (and its lock, game::visits): from memory if they are online, else
-    // the database.
-    let plaza_of = |s: &SceneRow| pb::SceneData::decode(s.data.as_slice()).ok();
+    // the copy its channel keeps of it, else the database (then kept for the next visitors).
+    let key = (PLAZA, owner);
     let password = req.password;
     if let Some(other) = ctx.others.get(&owner) {
         let plaza = other.scene(PLAZA).and_then(plaza_of);
-        let info = other.record(System::Gardens, 0, 0).unwrap_or_default();
+        let info: pb::GardenBaseInfo = other.record(System::Gardens, 0, 0).unwrap_or_default();
+        visits::admit(ctx, owner, &info, &password)?;
+        enter(ctx, entry(plaza));
+        ctx.world.set_plaza_lock(key, info);
+        return Ok(());
+    }
+    if let (Some(copy), Some(info)) = (ctx.world.plaza_copy(key), ctx.world.plaza_lock(key)) {
+        let (plaza, info) = (decoded(copy), info.clone());
         visits::admit(ctx, owner, &info, &password)?;
         enter(ctx, entry(plaza));
         return Ok(());
@@ -767,6 +812,7 @@ pub fn change_scene_channel(ctx: &mut Ctx, req: pb::ChangeSceneChannelReq) -> Ha
         move |game: &mut Game, read| {
             let (row, info) = read.unwrap_or_default();
             let plaza = row.as_ref().and_then(plaza_of);
+            let copy = row.map(|r| r.data);
             let info = (info.as_deref())
                 .and_then(|b| pb::GardenBaseInfo::decode(b).ok())
                 .unwrap_or_default();
@@ -782,7 +828,16 @@ pub fn change_scene_channel(ctx: &mut Ctx, req: pb::ChangeSceneChannelReq) -> Ha
                     return;
                 }
                 match visits::admit(ctx, owner, &info, &password) {
-                    Ok(()) => enter(ctx, entry(plaza)),
+                    Ok(()) => {
+                        enter(ctx, entry(plaza));
+                        ctx.world.set_plaza_lock(key, info);
+                        // An owner who logged in meanwhile shows their plaza from their own state.
+                        if !ctx.others.contains_key(&owner)
+                            && let Some(copy) = copy
+                        {
+                            ctx.world.keep_plaza_copy(key, copy);
+                        }
+                    }
                     Err(r) => ctx.refused("ChangeSceneChannelReq", r, |status| {
                         pb::ChangeSceneChannelRsp {
                             status,

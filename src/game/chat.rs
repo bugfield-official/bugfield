@@ -133,6 +133,21 @@ impl History {
             .unwrap_or_default()
     }
 
+    /// How many different players for whom `present` holds wrote in a scene channel at
+    /// `since_ms` or later (game::hot).
+    pub fn chatters(&self, key: ChannelKey, since_ms: i64, present: impl Fn(u32) -> bool) -> usize {
+        let Some(list) = self.channels.get(&key) else {
+            return 0;
+        };
+        let mut who: Vec<u32> = (list.iter())
+            .filter(|m| m.send_time >= since_ms && present(m.player_id))
+            .map(|m| m.player_id)
+            .collect();
+        who.sort_unstable();
+        who.dedup();
+        who.len()
+    }
+
     /// A message said in a scene channel, kept with its newest CHANNEL_KEPT.
     pub fn keep_in_channel(&mut self, key: ChannelKey, msg: pb::ChatMsgData) {
         keep(self.channels.entry(key).or_default(), msg, CHANNEL_KEPT);

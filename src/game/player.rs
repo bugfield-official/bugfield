@@ -293,6 +293,8 @@ pub fn player_login(ctx: &mut Ctx, _req: pb::PlayerLoginReq) -> HandlerResult {
     super::tools::mend_slots(ctx);
     super::ability::pay_crystals(ctx)?;
     let left_in = ctx.player.row.scene_id;
+    // Online now: visitors in the player's plaza are shown it from the player's own state.
+    ctx.world.drop_plaza_copy(ctx.player.id());
     let (scene_id, channel_id) = scene::login_location(ctx);
     if (scene_id, channel_id) != (left_in, ctx.player.row.channel_id) {
         ctx.player.set_location(scene_id, channel_id, &mut ctx.uow);
@@ -481,8 +483,10 @@ pub fn player_main_data(ctx: &mut Ctx, _req: pb::PlayerMainDataReq) -> HandlerRe
     std::mem::take(&mut ctx.bag); // The whole bag was just sent: no second notice for the refill
     login_notices(ctx);
     let (scene_id, channel_id) = (ctx.player.row.scene_id, ctx.player.row.channel_id);
+    let plaza = scene::plaza_in(ctx, scene_id, channel_id);
     let others = scene::join_world(ctx, scene_id, channel_id);
-    let scene = scene::scene_data_notice(ctx, scene_id, channel_id, None, others);
+    scene::count_visit(ctx, scene_id, channel_id, plaza.as_ref());
+    let scene = scene::scene_data_notice(ctx, scene_id, channel_id, plaza, others);
     ctx.notify(&scene);
     let room = chat::join_room(ctx, chat::login_room(ctx));
     let room_id = room.channel_id;

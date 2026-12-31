@@ -24,6 +24,7 @@ mod gamedata;
 mod gate;
 mod gates;
 mod handbook;
+mod hot;
 mod http;
 mod inventory;
 mod investigations;

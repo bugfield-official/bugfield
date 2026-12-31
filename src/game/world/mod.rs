@@ -157,6 +157,12 @@ struct Channel {
     likes: Option<i64>,
     /// The plaza's visits, once someone visited while it was up (game::visits).
     visits: Option<i64>,
+    /// The plaza owner's lock as it was when a visitor came in or the owner last changed it
+    /// (game::visits, game::hot).
+    plaza_lock: Option<pb::GardenBaseInfo>,
+    /// An offline owner's stored plaza (their SceneRow data), read for the first visitor and
+    /// used for the next ones and for logins into it (game::scene).
+    plaza_copy: Option<Vec<u8>>,
     /// Campfires burning here (game::campfires).
     fires: Vec<Fire>,
     /// The die each player threw, while it lies here (game::dice).
@@ -886,6 +892,43 @@ impl World {
     pub fn set_plaza_visits(&mut self, key: ChannelKey, visits: i64) {
         if let Some(ch) = self.channels.get_mut(&key) {
             ch.visits = Some(visits);
+        }
+    }
+
+    /// The scene's channels that have players, with how many.
+    pub fn occupied(&self, scene_id: u32) -> impl Iterator<Item = (u32, usize)> + '_ {
+        (self.channels.iter())
+            .filter(move |((s, _), ch)| *s == scene_id && !ch.members.is_empty())
+            .map(|((_, c), ch)| (*c, ch.members.len()))
+    }
+
+    /// A plaza channel's lock, as it was when a visitor came in or its owner changed it; None
+    /// while nobody but its owner came.
+    pub fn plaza_lock(&self, key: ChannelKey) -> Option<&pb::GardenBaseInfo> {
+        self.channels.get(&key)?.plaza_lock.as_ref()
+    }
+
+    pub fn set_plaza_lock(&mut self, key: ChannelKey, info: pb::GardenBaseInfo) {
+        if let Some(ch) = self.channels.get_mut(&key) {
+            ch.plaza_lock = Some(info);
+        }
+    }
+
+    /// The offline owner's stored plaza kept by its channel, if any.
+    pub fn plaza_copy(&self, key: ChannelKey) -> Option<&[u8]> {
+        self.channels.get(&key)?.plaza_copy.as_deref()
+    }
+
+    pub fn keep_plaza_copy(&mut self, key: ChannelKey, data: Vec<u8>) {
+        if let Some(ch) = self.channels.get_mut(&key) {
+            ch.plaza_copy = Some(data);
+        }
+    }
+
+    /// The owner is online: their plaza comes from their own state from now on.
+    pub fn drop_plaza_copy(&mut self, owner: u32) {
+        if let Some(ch) = self.channels.get_mut(&(PLAZA, owner)) {
+            ch.plaza_copy = None;
         }
     }
 
