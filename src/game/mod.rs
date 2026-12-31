@@ -591,6 +591,11 @@ impl Game {
             }
             quests::on(&mut ctx, quests::Event::LoginDay);
         }
+        // Day 1 of a sign-in whose dates opened while the player is online.
+        if ctx.session.main_data_sent && sign_in::opened_online(&mut ctx) {
+            let sign_ins = sign_in::data_notice(&ctx);
+            ctx.notify(&sign_ins);
+        }
         // The Monthly Pass's pay of the day, after the day's other notices.
         if ctx.session.main_data_sent {
             pots::new_day(&mut ctx);
