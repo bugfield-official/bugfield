@@ -65,6 +65,7 @@ pub mod gear_lock;
 pub mod generic;
 pub mod growth;
 pub mod handbook;
+pub mod hot;
 pub mod inventory;
 pub mod investigations;
 pub mod items;

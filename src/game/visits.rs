@@ -93,6 +93,11 @@ fn lock(info: &pb::GardenBaseInfo, now: i64) -> Lock<'_> {
     }
 }
 
+/// Whether the plaza lets everyone in at `now` (no lock, or a password lock that ran out).
+pub fn is_open(info: &pb::GardenBaseInfo, now: i64) -> bool {
+    lock(info, now) == Lock::Open
+}
+
 /// The player's plaza summary (GardenBaseInfo), its lock as it stands now.
 pub fn garden_info(ctx: &Ctx) -> pb::GardenBaseInfo {
     let mut info: pb::GardenBaseInfo = ctx.player.record(System::Gardens, 0, 0).unwrap_or_default();
@@ -148,6 +153,8 @@ pub fn switch(ctx: &mut Ctx, req: pb::SwitchGardenStatusReq) -> HandlerResult {
     };
     ctx.player
         .put_record(System::Gardens, 0, 0, &info, &mut ctx.uow);
+    // Visitors inside stay; who may come next, and whether it can be the hot channel, changes.
+    ctx.world.set_plaza_lock((PLAZA, me), info.clone());
     log!(
         ctx.shared.log,
         "plaza-lock",

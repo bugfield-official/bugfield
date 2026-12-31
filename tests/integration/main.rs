@@ -58,6 +58,7 @@ mod gear_lock;
 mod generic;
 mod growth;
 mod handbook;
+mod hot;
 mod investigations;
 mod items;
 mod jobs;

@@ -491,3 +491,49 @@ fn a_kept_status_is_on_the_card() {
     w.keep(99, status(5002, 1)); // In no channel: nothing to keep it for
     w.end_kept(99, 5002);
 }
+
+/// A plaza channel keeps its owner's lock and an offline owner's stored plaza while anyone is
+/// in it (game::scene, game::hot); both go with the channel, and the copy when the owner comes
+/// online.
+#[test]
+fn a_plaza_keeps_its_lock_and_copy_while_anyone_is_there() {
+    let plaza = (bugfield::gamedata::PLAZA, 7);
+    let mut w = world(10);
+    let open = pb::GardenBaseInfo {
+        is_open: true,
+        ..Default::default()
+    };
+    w.set_plaza_lock(plaza, open.clone());
+    w.keep_plaza_copy(plaza, vec![1, 2, 3]);
+    assert_eq!(
+        (w.plaza_lock(plaza), w.plaza_copy(plaza)),
+        (None, None),
+        "nobody there: nothing kept"
+    );
+    let (a, _ra) = member(1, 0);
+    let (b, _rb) = member(2, 0);
+    w.join(1, plaza, a);
+    w.join(2, plaza, b);
+    w.set_plaza_lock(plaza, open.clone());
+    w.keep_plaza_copy(plaza, vec![1, 2, 3]);
+    assert_eq!(w.plaza_lock(plaza), Some(&open));
+    assert_eq!(w.plaza_copy(plaza), Some(&[1u8, 2, 3][..]));
+    assert_eq!(w.occupied(plaza.0).collect::<Vec<_>>(), [(7, 2)]);
+    w.drop_plaza_copy(7);
+    assert_eq!(w.plaza_copy(plaza), None, "the owner came online");
+    assert_eq!(w.plaza_lock(plaza), Some(&open), "the lock stays");
+    w.keep_plaza_copy(plaza, vec![4]);
+    w.leave(1);
+    assert_eq!(
+        w.plaza_copy(plaza),
+        Some(&[4u8][..]),
+        "one visitor still there"
+    );
+    w.leave(2);
+    assert_eq!(
+        (w.plaza_lock(plaza), w.plaza_copy(plaza)),
+        (None, None),
+        "the last one left"
+    );
+    assert_eq!(w.occupied(plaza.0).count(), 0);
+}

@@ -176,10 +176,10 @@ async fn a_scene_change_starts_at_the_teleport_point_or_the_spawn() {
 /// The settings screen's "Auto-Join Popular Channel" (GenericGameAReq 8 / 9).
 ///
 /// In the client's values its toggle is on for 0, and a flip sends `isOn ^ 1`. The setting is
-/// off (1) until changed. While it is off, a teleport to a field goes to the player's own
-/// channel. The channel window's Hot Channel button (no channel, the scene the player is in,
-/// where they stand) is matchmade either way. Going to the plaza always goes to the player's
-/// own, also from a public one.
+/// off (1) until changed. While it is off, a teleport goes to the player's own channel, the
+/// plaza's too. The channel window's Hot Channel button (no channel, the scene the player is in,
+/// where they stand) goes to the hot channel either way (game::hot; tests/integration/hot.rs).
+/// While it is on, a teleport goes there too, the plaza's included.
 #[tokio::test]
 async fn the_channel_setting_decides_where_a_teleport_goes() {
     let (srv, players) = server(&["a"]).await;
@@ -242,8 +242,8 @@ async fn the_channel_setting_decides_where_a_teleport_goes() {
     assert_eq!(go(&mut c, 3, None).await, 1, "on: a public channel");
     assert_eq!(
         go(&mut c, 9999, None).await,
-        me,
-        "the plaza: still their own"
+        1,
+        "on: the plaza's hot channel"
     );
 }
 
