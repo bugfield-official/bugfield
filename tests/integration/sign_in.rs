@@ -3,7 +3,9 @@
 //! now: claims, refusals, the claimed days as bits.
 
 use std::sync::Arc;
+use std::time::Duration;
 
+use bugfield::game::periods::{Period, day_number};
 use bugfield::gamedata::GameData;
 use bugfield::gamedata::sign_in::SignIn;
 use bugfield::log::unix_now;
@@ -11,8 +13,8 @@ use bugfield::proto::{Message, Status, pb};
 use bugfield::store::{Db, System};
 
 use crate::common::{
-    Client, Frame, data_dir, game_data, game_day, game_day_start, login_main, next_named,
-    server_on_data, server_with, settings,
+    Client, Frame, TestServer, data_dir, game_data, game_day, game_day_start, login_main,
+    next_named, server_on_data, server_with, settings, until_quiet,
 };
 
 const BEGINNER: u32 = 2001;
@@ -21,6 +23,8 @@ const WELCOME: u32 = 2003;
 const CHARACTER: u32 = 401_001;
 const STARDUST: u32 = 111;
 const SKIN_COUPON: u32 = 107;
+/// The devs' seven days from 2027-01-01 (ActivitySign 2026).
+const JANUARY: u32 = 260_830_108;
 /// Bugfield's own seven days.
 const NOT_OVER_YET: u32 = 2101;
 /// The Activities records kind for sign-ins.
@@ -459,22 +463,180 @@ async fn the_days_first_login_counts_a_new_sign_in_once() {
     assert_eq!(of(&after, dated().activity).unwrap().login_day, 1);
 }
 
-/// One that opened after the day began (04:00) waits for the next day, as it does for a player
-/// who logged in before it opened.
-#[tokio::test]
-async fn a_sign_in_that_opens_during_the_day_begins_the_next() {
-    let mut data = GameData::load(&data_dir().join("cfg"), 28_800).unwrap();
-    let new = dated().activity;
-    for s in data.sign_ins.list.iter_mut().filter(|s| s.activity == new) {
-        s.opens = Some(game_day_start() + 1);
+/// The tables' sign-ins open at 00:00 server time, inside a game day (from 04:00): the January
+/// one 2026-12-31 16:00 UTC, twenty hours into the game day the logins before it counted.
+#[test]
+fn a_sign_in_opens_inside_a_game_day() {
+    let january = game_data().sign_ins.get(JANUARY).unwrap();
+    let opens = january.opens.unwrap();
+    assert_eq!(opens, 1_798_732_800, "2026-12-31 16:00 UTC");
+    let tz = settings().time_zone.into();
+    assert_eq!(
+        day_number(opens, tz),
+        day_number(opens - 1, tz),
+        "the same game day"
+    );
+    assert_eq!(opens - Period::Day.start_at(opens, tz), 20 * 3_600);
+}
+
+/// The tables, for a server of its own.
+fn tables() -> GameData {
+    GameData::load(&data_dir().join("cfg"), 28_800).unwrap()
+}
+
+/// `data` with sign-in `which` opening at `opens` and closing a day later.
+fn opening(mut data: GameData, which: u32, opens: i64) -> Arc<GameData> {
+    for s in (data.sign_ins.list.iter_mut()).filter(|s| s.activity == which) {
+        (s.opens, s.closes) = (Some(opens), Some(opens + 86_400));
     }
+    Arc::new(data)
+}
+
+/// One that opened after the day's login was counted begins at the next login the same day:
+/// today is its day 1, once.
+#[tokio::test]
+async fn a_sign_in_that_opened_during_the_day_begins_at_the_next_login() {
+    let new = dated().activity;
+    let data = opening(tables(), new, game_day_start() + 1);
     let db = Db::open_in_memory().unwrap();
-    let (srv, players) = server_on_data(db, &["me"], settings(), Arc::new(data), |db, ps| {
+    let (srv, players) = server_on_data(db, &["me"], settings(), data, |db, ps| {
         counted(db, ps[0].player_id, game_day());
     })
     .await;
     let (p, token) = &players[0];
-    let (_c, _, notices) = login_main(srv.gate, p, token).await;
+    let (mut c, _, notices) = login_main(srv.gate, p, token).await;
     let told = sign_in_notices(&notices);
-    assert_eq!(of(&told[0], new).unwrap().login_day, 0);
+    assert_eq!(told.len(), 1, "one notice");
+    let st = of(&told[0], new).unwrap();
+    let now = unix_now();
+    assert_eq!(st.login_day, 1);
+    assert!((now - 5..=now).contains(&st.init_time), "begun now");
+    assert_eq!(claim(&mut c, new, 1).await.status, Status::Ok as i32);
+    let tomorrow = claim(&mut c, new, 2).await.status;
+    assert_eq!(tomorrow, Status::RepeatGetReward as i32);
+
+    drop(c);
+    let (mut c, _, notices) = login_main(srv.gate, p, token).await;
+    let again = of(&sign_in_notices(&notices)[0], new).unwrap();
+    assert_eq!((again.login_day, again.reward_id), (1, 2), "counted once");
+    assert!(c.silent(300).await, "no second notice");
+}
+
+/// Seconds from now a sign-in opens: time enough to start a server and log in before it.
+const OPENS_IN_S: i64 = 3;
+
+async fn until(t: i64) {
+    while unix_now() < t {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+/// A server whose sign-in `which` opens soon, and its one player logged in before that, their
+/// day counted.
+async fn online_when_it_opens(which: u32) -> (TestServer, Client, i64) {
+    let data = tables();
+    let opens = unix_now() + OPENS_IN_S;
+    let db = Db::open_in_memory().unwrap();
+    let data = opening(data, which, opens);
+    let (srv, players) = server_on_data(db, &["me"], settings(), data, |db, ps| {
+        counted(db, ps[0].player_id, game_day());
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (c, _, notices) = login_main(srv.gate, p, token).await;
+    assert!(
+        of(&sign_in_notices(&notices)[0], which).is_none(),
+        "not running yet"
+    );
+    until(opens).await;
+    (srv, c, opens)
+}
+
+/// A player online when one opens: their next request begins it, and a notice tells them, once.
+#[tokio::test]
+async fn a_sign_in_that_opens_while_online_begins_at_the_next_request() {
+    let new = dated().activity;
+    let (_srv, mut c, opens) = online_when_it_opens(new).await;
+    c.send(&pb::PlayerVitalityReq {}).await;
+    let told: pb::ActivitySignInDataNotice =
+        next_named(&mut c, "ActivitySignInDataNotice").await.msg();
+    let st = of(&told, new).unwrap();
+    assert_eq!(st.login_day, 1);
+    assert!((opens..=unix_now()).contains(&st.init_time), "begun now");
+    assert_eq!(claim(&mut c, new, 1).await.status, Status::Ok as i32);
+    assert!(
+        sign_in_notices(&until_quiet(&mut c).await).is_empty(),
+        "told once"
+    );
+    let tomorrow = claim(&mut c, new, 2).await.status;
+    assert_eq!(tomorrow, Status::RepeatGetReward as i32);
+}
+
+/// A claim as the first request after it opened begins it first, then is judged: day 1 is
+/// given, and the notice shows day 1 claimed.
+#[tokio::test]
+async fn a_claim_right_after_it_opens_is_given() {
+    let new = dated().activity;
+    let (_srv, mut c, _) = online_when_it_opens(new).await;
+    let r = claim(&mut c, new, 1).await;
+    assert_eq!((r.status, r.reward_id), (Status::Ok as i32, 2));
+    assert_eq!(items(&r), dated().days[&1]);
+    let told: pb::ActivitySignInDataNotice =
+        next_named(&mut c, "ActivitySignInDataNotice").await.msg();
+    let st = of(&told, new).unwrap();
+    assert_eq!((st.login_day, st.reward_id), (1, 2));
+    assert!(
+        sign_in_notices(&until_quiet(&mut c).await).is_empty(),
+        "told once"
+    );
+}
+
+/// A refused claim as the first request after it opened still begins it, and the notice (before
+/// the refusal) tells day 1.
+#[tokio::test]
+async fn a_refused_claim_right_after_it_opens_still_begins_it() {
+    let new = dated().activity;
+    let (_srv, mut c, _) = online_when_it_opens(new).await;
+    c.send(&pb::ActivitySignInReq {
+        activity_id: new,
+        day: 2,
+    })
+    .await;
+    let frames = until_quiet(&mut c).await;
+    let rsp: pb::ActivitySignInRsp = (frames.iter())
+        .find(|f| f.name == "ActivitySignInRsp")
+        .expect("an answer")
+        .msg();
+    assert_eq!(rsp.status, Status::RepeatGetReward as i32, "tomorrow's");
+    let told = sign_in_notices(&frames);
+    assert_eq!(told.len(), 1, "told once");
+    let st = of(&told[0], new).unwrap();
+    assert_eq!((st.login_day, st.reward_id), (1, 0));
+    assert_eq!(claim(&mut c, new, 1).await.status, Status::Ok as i32);
+}
+
+/// A sign-in that opens just after the day's first login was counted begins at the next
+/// request, as for a player counted earlier in the day.
+#[tokio::test]
+async fn a_sign_in_opening_after_the_days_first_login_begins_at_the_next_request() {
+    let new = dated().activity;
+    let data = tables();
+    let opens = unix_now() + OPENS_IN_S;
+    let db = Db::open_in_memory().unwrap();
+    let data = opening(data, new, opens);
+    let (srv, players) = server_on_data(db, &["me"], settings(), data, |db, ps| {
+        counted(db, ps[0].player_id, game_day() - 1);
+    })
+    .await;
+    let (p, token) = &players[0];
+    let (mut c, _, _) = login_main(srv.gate, p, token).await;
+    // The day's count follows the main data, before it opens.
+    let counted: pb::ActivitySignInDataNotice =
+        next_named(&mut c, "ActivitySignInDataNotice").await.msg();
+    assert!(of(&counted, new).is_none(), "counted before it opened");
+    until(opens).await;
+    c.send(&pb::PlayerVitalityReq {}).await;
+    let told: pb::ActivitySignInDataNotice =
+        next_named(&mut c, "ActivitySignInDataNotice").await.msg();
+    assert_eq!(of(&told, new).unwrap().login_day, 1);
 }

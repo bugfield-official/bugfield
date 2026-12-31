@@ -11,8 +11,9 @@
 //!                with the main data's notices (after the action unlocks); then, on the first
 //!                login of a game day, the days are counted and it comes again with the new
 //!                state (both: day 4, then day 5)
-//!                A sign-in that came with an update after the day's first login has today as its
-//!                day 1 from the next login on (`owed`)
+//!                A sign-in the day's counted login did not see, brought by an update or opened by
+//!                its dates since, has today as its day 1: at the next login (`owed`), or at the
+//!                next request of a player online when it opened (`opened_online`)
 //!   new day      online across 04:00: counted at the next request, and the notice again
 //!   ActivitySignInReq{activityId, day} -> {day, rewardId, rewards}: the day's items
 //!                (ActivitySign) and the claimed days now (rewardId: bit N for day N; days 1-5
@@ -94,21 +95,46 @@ pub fn new_day(ctx: &mut Ctx) -> bool {
     true
 }
 
-/// Day 1 of the sign-ins that run since the day began and that today's login did not count: an
-/// update brought them after it.
-pub fn owed(ctx: &mut Ctx) {
-    if ctx.player.counter(COUNTED_DAY) != periods::today(ctx) {
-        return; // Today's login counts every one of them
+/// Day 1 of the running sign-ins the player has not begun, once today's login was counted: one
+/// an update brought after that login, or one whose dates opened since. Returns whether one
+/// began.
+pub fn owed(ctx: &mut Ctx) -> bool {
+    begin(ctx, |_| true)
+}
+
+/// `owed` for the sign-ins that opened during today's game day, the only ones that can begin
+/// while the player is online (an update restarts the server). It reads records only on a day
+/// one opened, so it runs after every request.
+pub fn opened_online(ctx: &mut Ctx) -> bool {
+    let day_start = Period::Day.start(ctx);
+    begin(ctx, |s| s.opens.is_some_and(|t| t > day_start))
+}
+
+/// Day 1 of the running sign-ins `which` picks that the player has not begun, once today's login
+/// was counted.
+fn begin(ctx: &mut Ctx, which: impl Fn(&SignIn) -> bool) -> bool {
+    let (shared, now) = (ctx.shared, unix_now());
+    let mut picked = (shared.data.sign_ins.open_at(now))
+        .filter(|s| which(s))
+        .peekable();
+    if picked.peek().is_none() || ctx.player.counter(COUNTED_DAY) != periods::today(ctx) {
+        return false; // Today's login, when it is counted, counts every one of them
     }
-    let (now, day_start) = (unix_now(), Period::Day.start(ctx));
-    let missed: Vec<SignIn> = (ctx.data().sign_ins.open_at(now))
-        .filter(|s| s.opens.is_none_or(|t| t <= day_start))
+    let new: Vec<&SignIn> = picked
         .filter(|s| state(ctx.player, s).init_time == 0)
-        .cloned()
         .collect();
-    for s in &missed {
+    for s in &new {
         count_day(ctx, s, now);
     }
+    if !new.is_empty() {
+        log!(
+            shared.log,
+            "sign-in-begun",
+            player = ctx.player.id(),
+            sign_ins = new.iter().map(|s| s.activity).collect::<Vec<_>>()
+        );
+    }
+    !new.is_empty()
 }
 
 fn count_day(ctx: &mut Ctx, s: &SignIn, now: i64) {
@@ -137,6 +163,18 @@ fn save(ctx: &mut Ctx, st: &pb::PlayerActivitySignIn) {
 }
 
 pub fn sign_in(ctx: &mut Ctx, req: pb::ActivitySignInReq) -> HandlerResult {
+    // One that opened since the last request begins before the claim is judged, and the client
+    // is told whatever the answer.
+    let begun = opened_online(ctx);
+    let claimed = claim(ctx, req);
+    if begun {
+        let notice = data_notice(ctx);
+        ctx.notify(&notice);
+    }
+    claimed
+}
+
+fn claim(ctx: &mut Ctx, req: pb::ActivitySignInReq) -> HandlerResult {
     let (id, day) = (req.activity_id, req.day);
     let Some(s) = (ctx.data().sign_ins.get(id))
         .filter(|s| s.open_at(unix_now()))
